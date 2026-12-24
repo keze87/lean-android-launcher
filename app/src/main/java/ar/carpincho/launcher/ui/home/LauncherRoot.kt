@@ -133,6 +133,7 @@ import ar.carpincho.launcher.domain.model.GridItem
 import ar.carpincho.launcher.domain.model.HomeGestureAction
 import ar.carpincho.launcher.domain.model.IconShape
 import ar.carpincho.launcher.domain.model.InstalledApp
+import ar.carpincho.launcher.domain.model.AppSortMode
 import ar.carpincho.launcher.domain.model.SurfaceStyle
 import ar.carpincho.launcher.state.AddAppOutcome
 import ar.carpincho.launcher.ui.components.AppContextMenuSheet
@@ -221,12 +222,6 @@ fun LauncherRoot(
         .collectAsStateWithLifecycle(initialValue = initialSnapshot.sortMode)
     val cyclicPages by remember(vm) { vm.state.map { it.cyclicPages }.distinctUntilChanged() }
         .collectAsStateWithLifecycle(initialValue = initialSnapshot.cyclicPages)
-    val statePages by remember(vm) { vm.state.map { it.pages }.distinctUntilChanged() }
-        .collectAsStateWithLifecycle(initialValue = initialSnapshot.pages)
-    val recentAppKeys by remember(vm) { vm.state.map { it.recentAppKeys }.distinctUntilChanged() }
-        .collectAsStateWithLifecycle(initialValue = initialSnapshot.recentAppKeys)
-    val appLaunchCounts by remember(vm) { vm.state.map { it.appLaunchCounts }.distinctUntilChanged() }
-        .collectAsStateWithLifecycle(initialValue = initialSnapshot.appLaunchCounts)
     val displayPages by vm.displayPages.collectAsStateWithLifecycle()
     val isLoaded by vm.isLoaded.collectAsStateWithLifecycle()
     val installedApps by vm.installedApps.collectAsStateWithLifecycle()
@@ -345,15 +340,7 @@ fun LauncherRoot(
     // Volver al inicio ante pulsación del botón HOME del sistema
     LaunchedEffect(homeIntentTrigger) {
         if (homeIntentTrigger == 0) return@LaunchedEffect
-        overlayState.showSearch = false
-        overlayState.showWidgetPicker = false
-        overlayState.showAddAppDialog = false
-        overlayState.showWeatherDetail = false
-        overlayState.openFolderTarget = null
-        overlayState.openFolderAnchor = null
-        overlayState.contextMenuTarget = null
-        overlayState.folderMenuTarget = null
-        overlayState.pendingFolderRename = null
+        overlayState.dismissAllOverlays()
         overlayState.isEditMode = false
         overlayState.selectedWidgetId = null
         if (currentRealPage != 0) {
@@ -539,6 +526,12 @@ fun LauncherRoot(
         val needsGlassBackdrop = !effectiveUseSystemWallpaper &&
             appearance.surfaceStyle != SurfaceStyle.STANDARD &&
             !isReducedGlass
+        val homeBackdropBumpRunnable = remember(hostView, homeBackdropState) {
+            Runnable { homeBackdropState.bumpVersionIfDue(SystemClock.uptimeMillis()) }
+        }
+        val sceneBackdropBumpRunnable = remember(hostView, sceneBackdropState) {
+            Runnable { sceneBackdropState.bumpVersionIfDue(SystemClock.uptimeMillis()) }
+        }
         homeBackdropState.layer = if (needsGlassBackdrop) blurredWallpaperLayer else null
         homeBackdropState.downscaleFactor = sharedBlurDownscale
         homeBackdropState.isPreBlurred = true
@@ -564,9 +557,7 @@ fun LauncherRoot(
                             drawLayer(wallpaperBackdropLayer)
                         }
                     }
-                    hostView.post {
-                        homeBackdropState.bumpVersionIfDue(SystemClock.uptimeMillis())
-                    }
+                    hostView.post(homeBackdropBumpRunnable)
                     drawLayer(wallpaperBackdropLayer)
                 }
         } else {
@@ -654,9 +645,7 @@ fun LauncherRoot(
                             }
                         }
                         sceneFrozenForOverlay = true
-                        hostView.post {
-                            sceneBackdropState.bumpVersionIfDue(SystemClock.uptimeMillis())
-                        }
+                        hostView.post(sceneBackdropBumpRunnable)
                         drawLayer(sceneBackdropLayer)
                     } else {
                         drawContent()
@@ -666,6 +655,13 @@ fun LauncherRoot(
             Modifier.fillMaxSize()
         }
 
+        val needsLaunchCounts = sortMode == AppSortMode.MOST_USED || (dockConfig.enabled && dockConfig.useSuggestedApps)
+        val appLaunchCounts = if (needsLaunchCounts) {
+            remember(vm) { vm.state.map { it.appLaunchCounts }.distinctUntilChanged() }
+                .collectAsStateWithLifecycle(initialValue = initialSnapshot.appLaunchCounts).value
+        } else {
+            emptyMap()
+        }
         val launchCountsImmutable = remember(appLaunchCounts) { appLaunchCounts.toImmutableMap() }
         var isTouchingScrollableWidget by remember { mutableStateOf(false) }
 
@@ -707,11 +703,7 @@ fun LauncherRoot(
                     useSystemWallpaper = effectiveUseSystemWallpaper,
                     onPaletteExtracted = vm::updateWallpaperPalette,
                     onWallpaperLoadFailed = vm.wallpaper::onWallpaperLoadFailed,
-                    onBackdropTransformTick = {
-                        hostView.post {
-                            homeBackdropState.bumpVersionIfDue(SystemClock.uptimeMillis())
-                        }
-                    },
+                    onBackdropTransformTick = { hostView.post(homeBackdropBumpRunnable) },
                     externalTiltState = tiltOffsetState,
                     pauseTilt = false,
                     isPowerSaveMode = systemEffects.isPowerSaveMode
@@ -873,6 +865,12 @@ fun LauncherRoot(
                 homeLayout.dockPlacement == ar.carpincho.launcher.domain.model.DockPlacement.START ||
                     homeLayout.dockPlacement == ar.carpincho.launcher.domain.model.DockPlacement.END
                 )
+            val recentAppKeys = if (dockConfig.enabled && dockConfig.useSuggestedApps && !overlayState.isEditMode) {
+                remember(vm) { vm.state.map { it.recentAppKeys }.distinctUntilChanged() }
+                    .collectAsStateWithLifecycle(initialValue = initialSnapshot.recentAppKeys).value
+            } else {
+                emptyList()
+            }
             val dockImmutableItems = remember(
                 dockItems,
                 dockConfig.useSuggestedApps,
@@ -1670,6 +1668,8 @@ fun LauncherRoot(
         }
 
         if (overlayState.showAddAppDialog) {
+            val statePages by remember(vm) { vm.state.map { it.pages }.distinctUntilChanged() }
+                .collectAsStateWithLifecycle(initialValue = initialSnapshot.pages)
             val addableApps = remember(visibleApps, statePages, dockItems) {
                 GridEngine.filterAddableApps(visibleApps, statePages, dockItems).toImmutableList()
             }

@@ -6,7 +6,6 @@
  */
 package ar.carpincho.launcher.ui.components
 
-import android.app.ActivityManager
 import android.app.UiModeManager
 import android.content.BroadcastReceiver
 import android.content.Context

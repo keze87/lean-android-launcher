@@ -101,7 +101,9 @@ import ar.carpincho.launcher.ui.components.EmptyStateKind
 import ar.carpincho.launcher.ui.components.GlassSurfaceContainer
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
+import android.os.SystemClock
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import ar.carpincho.launcher.ui.components.GlassBackdropState
@@ -867,6 +869,10 @@ fun AppearanceSettingsContent(
 private fun GlassSurfacePreviewCard(appearance: AppearanceConfig) {
     val previewBackdropLayer = rememberGraphicsLayer()
     val previewBackdropState = remember { GlassBackdropState() }
+    val hostView = LocalView.current
+    val previewBumpRunnable = remember(hostView, previewBackdropState) {
+        Runnable { previewBackdropState.bumpVersionIfDue(SystemClock.uptimeMillis()) }
+    }
     val previewReducedGlass = LocalReducedGlassEffects.current
     previewBackdropState.layer = if (previewReducedGlass) null else previewBackdropLayer
     Box(
@@ -889,7 +895,7 @@ private fun GlassSurfacePreviewCard(appearance: AppearanceConfig) {
                     previewBackdropLayer.record {
                         this@drawWithContent.drawContent()
                     }
-                    previewBackdropState.bumpVersion()
+                    hostView.post(previewBumpRunnable)
                     drawLayer(previewBackdropLayer)
                 }
                 .background(

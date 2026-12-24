@@ -5,7 +5,6 @@
  */
 package ar.carpincho.launcher.ui.home
 
-import android.app.ActivityManager
 import android.app.WallpaperColors
 import android.app.WallpaperManager
 import android.content.Context

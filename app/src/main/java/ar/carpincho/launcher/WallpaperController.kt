@@ -6,7 +6,6 @@ package ar.carpincho.launcher
 
 import ar.carpincho.launcher.R
 
-import android.app.ActivityManager
 import android.content.Context
 import android.net.Uri
 import ar.carpincho.launcher.data.wallhaven.AndroidNetworkPolicy

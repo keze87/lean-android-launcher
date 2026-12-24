@@ -23,7 +23,6 @@ import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.net.URI
-import java.net.URL
 import java.security.MessageDigest
 import java.util.Locale
 import okhttp3.Request

@@ -1690,17 +1690,17 @@ private fun rememberFormattedTime(
     amPmSize: TextUnit
 ): AnnotatedString {
     val timeFormatter = remember(use24HourFormat, locale) {
-        if (use24HourFormat) SimpleDateFormat("HH:mm", locale) else null
+        SimpleDateFormat(if (use24HourFormat) "HH:mm" else "h:mm", locale)
     }
     val amPmFormatter = remember(use24HourFormat) {
         if (use24HourFormat) null else SimpleDateFormat("a", Locale.US)
     }
-    return remember(nowMs, timeFormatter, amPmFormatter, locale, amPmColor, amPmSize) {
+    return remember(nowMs, timeFormatter, amPmFormatter, amPmColor, amPmSize) {
         val date = Date(nowMs)
-        if (timeFormatter != null) {
+        if (use24HourFormat) {
             AnnotatedString(timeFormatter.format(date))
         } else {
-            val hourMin = formatTwelveHourClockPart(nowMs, locale)
+            val hourMin = timeFormatter.format(date)
             // Sufijo compacto AM/PM para evitar saltos o desbordes del formato extenso "a. m." / "p. m."
             val amPm = amPmFormatter!!.format(date).uppercase(Locale.US)
             buildAnnotatedString {
