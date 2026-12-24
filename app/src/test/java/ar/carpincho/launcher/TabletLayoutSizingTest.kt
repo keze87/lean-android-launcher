@@ -268,7 +268,7 @@ class TabletLayoutSizingTest {
         assertEquals(LayoutProfile.COMPACT_LANDSCAPE, LayoutProfile.resolve(widthDp = 840, heightDp = 500))
         assertEquals(LayoutProfile.COMPACT_PORTRAIT, LayoutProfile.resolve(widthDp = 360, heightDp = 800))
         assertEquals(LayoutProfile.COMPACT_PORTRAIT, LayoutProfile.resolve(widthDp = 420, heightDp = 800))
-        assertEquals(LayoutProfile.EXPANDED_LANDSCAPE, LayoutProfile.resolve(widthDp = 600, heightDp = 600))
+        assertEquals(LayoutProfile.EXPANDED_PORTRAIT, LayoutProfile.resolve(widthDp = 600, heightDp = 600))
         assertEquals(LayoutProfile.EXPANDED_PORTRAIT, LayoutProfile.resolve(widthDp = 640, heightDp = 800))
         assertEquals(LayoutProfile.EXPANDED_PORTRAIT, LayoutProfile.resolve(widthDp = 768, heightDp = 1024))
         assertEquals(LayoutProfile.EXPANDED_PORTRAIT, LayoutProfile.resolve(widthDp = 860, heightDp = 1400))

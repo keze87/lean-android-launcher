@@ -126,7 +126,7 @@ class WallpaperController(
         }
     }
 
-    fun preloadWallpaperInBackground(url: String) {
+    fun preloadWallpaperInBackground(url: String, windowWidthPx: Int = 0, windowHeightPx: Int = 0) {
         val clean = url.trim()
         if (clean.isEmpty()) return
         val cfg = stateManager.state.value.wallpaperConfig
@@ -137,8 +137,8 @@ class WallpaperController(
         }
         val dm = appContext.resources.displayMetrics
         val size = wallpaperDecodeSize(
-            screenW = dm.widthPixels,
-            screenH = dm.heightPixels,
+            screenW = if (windowWidthPx > 0) windowWidthPx else dm.widthPixels,
+            screenH = if (windowHeightPx > 0) windowHeightPx else dm.heightPixels,
             pageCount = stateManager.state.value.pages.size,
             tilt = cfg.enableTiltParallax,
             isLowRam = isLowRam

@@ -29,8 +29,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ar.carpincho.launcher.data.persistence.SystemWallpaperBootMirror
 import ar.carpincho.launcher.ui.home.LauncherDimens
 import ar.carpincho.launcher.ui.home.LauncherRoot
+import ar.carpincho.launcher.ui.resolveEffectiveOrientation
 import ar.carpincho.launcher.ui.home.LauncherViewModel
-import ar.carpincho.launcher.ui.toActivityInfoOrientation
 import ar.carpincho.launcher.ui.home.computeHomeLayout
 import ar.carpincho.launcher.ui.settings.SettingsActivity
 import ar.carpincho.launcher.ui.settings.SettingsDestination
@@ -168,7 +168,16 @@ class MainActivity : ComponentActivity() {
 
             LaunchedEffect(isLoaded, appearance.orientationMode) {
                 if (isLoaded) {
-                    requestedOrientation = appearance.orientationMode.toActivityInfoOrientation()
+                    val isExternal = runCatching {
+                        display?.displayId != android.view.Display.DEFAULT_DISPLAY
+                    }.getOrDefault(false)
+                    val cfg = resources.configuration
+                    requestedOrientation = resolveEffectiveOrientation(
+                        mode = appearance.orientationMode,
+                        widthDp = cfg.screenWidthDp,
+                        heightDp = cfg.screenHeightDp,
+                        isExternalDisplay = isExternal
+                    )
                 }
             }
 

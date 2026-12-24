@@ -12,3 +12,18 @@ fun ScreenOrientationMode.toActivityInfoOrientation(): Int = when (this) {
     ScreenOrientationMode.PORTRAIT -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
     ScreenOrientationMode.LANDSCAPE -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
 }
+
+/**
+ * Evita bloquear la orientación en pantallas grandes (tablets/foldables abiertos) o monitores externos.
+ */
+fun resolveEffectiveOrientation(
+    mode: ScreenOrientationMode,
+    widthDp: Int,
+    heightDp: Int,
+    isExternalDisplay: Boolean
+): Int {
+    if (isExternalDisplay || minOf(widthDp, heightDp) >= 600) {
+        return ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+    }
+    return mode.toActivityInfoOrientation()
+}

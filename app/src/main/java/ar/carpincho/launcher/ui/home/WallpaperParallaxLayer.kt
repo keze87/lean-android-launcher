@@ -444,6 +444,14 @@ private fun SystemWallpaperPaletteEffect(
     }
 }
 
+/**
+ * Desactiva el parallax por inclinación en pantallas externas (monitores de escritorio no se inclinan).
+ */
+internal fun shouldEnableTiltParallax(
+    settingEnabled: Boolean,
+    isExternalDisplay: Boolean
+): Boolean = settingEnabled && !isExternalDisplay
+
 @Composable
 fun WallpaperParallaxLayer(
     wallpaperUrl: String?,
@@ -471,7 +479,14 @@ fun WallpaperParallaxLayer(
     val currentOnWallpaperLoadFailed by rememberUpdatedState(onWallpaperLoadFailed)
     val reducedMotion = LocalReducedMotion.current
 
-    val tiltEnabled = enableParallax && enableTiltParallax && !useSystemWallpaper && !isPowerSaveMode && !reducedMotion
+    val isExternalDisplay = remember(context) {
+        runCatching { context.display.displayId != android.view.Display.DEFAULT_DISPLAY }.getOrDefault(false)
+    }
+    val tiltEnabled = enableParallax &&
+        shouldEnableTiltParallax(enableTiltParallax, isExternalDisplay) &&
+        !useSystemWallpaper &&
+        !isPowerSaveMode &&
+        !reducedMotion
     val tiltActive = tiltEnabled && !pauseTilt
     val tiltOffsetState = rememberTiltOffsetState(context, lifecycleOwner, tiltEnabled, tiltActive, externalTiltState)
     val currentOnBackdropTick by rememberUpdatedState(onBackdropTransformTick)

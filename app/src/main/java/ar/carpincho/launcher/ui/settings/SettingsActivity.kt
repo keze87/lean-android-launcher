@@ -67,7 +67,7 @@ import ar.carpincho.launcher.ui.components.LocalReducedGlassEffects
 import ar.carpincho.launcher.ui.components.LocalReducedMotion
 import ar.carpincho.launcher.ui.components.rememberSystemEffectsState
 import ar.carpincho.launcher.ui.home.LauncherViewModel
-import ar.carpincho.launcher.ui.toActivityInfoOrientation
+import ar.carpincho.launcher.ui.resolveEffectiveOrientation
 import ar.carpincho.launcher.ui.theme.CarpinchoTheme
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableSet
@@ -210,8 +210,16 @@ class SettingsActivity : ComponentActivity() {
             val systemEffects = rememberSystemEffectsState(this@SettingsActivity)
             val isReducedGlass = systemEffects.reducedGlass(state.appearance.reduceGlassEffects)
 
-            androidx.compose.runtime.LaunchedEffect(state.appearance.orientationMode) {
-                requestedOrientation = state.appearance.orientationMode.toActivityInfoOrientation()
+            androidx.compose.runtime.LaunchedEffect(state.appearance.orientationMode, screenWidthDp, screenHeightDp) {
+                val isExternal = runCatching {
+                    display?.displayId != android.view.Display.DEFAULT_DISPLAY
+                }.getOrDefault(false)
+                requestedOrientation = resolveEffectiveOrientation(
+                    mode = state.appearance.orientationMode,
+                    widthDp = screenWidthDp,
+                    heightDp = screenHeightDp,
+                    isExternalDisplay = isExternal
+                )
             }
 
             CarpinchoTheme(

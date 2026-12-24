@@ -76,11 +76,14 @@ enum class LayoutProfile(val label: String) {
     companion object {
         fun resolve(widthDp: Int, heightDp: Int): LayoutProfile {
             val shortestSide = minOf(widthDp, heightDp)
+            val safeHeight = heightDp.coerceAtLeast(1).toFloat()
+            val ratio = widthDp.toFloat() / safeHeight
             return when {
                 shortestSide < 600 && widthDp > heightDp -> COMPACT_LANDSCAPE
                 shortestSide < 600 -> COMPACT_PORTRAIT
-                heightDp > widthDp -> EXPANDED_PORTRAIT
-                else -> EXPANDED_LANDSCAPE
+                // Pantallas casi cuadradas (foldables desplegados) se mantienen en EXPANDED_PORTRAIT al rotar
+                ratio >= 1.25f -> EXPANDED_LANDSCAPE
+                else -> EXPANDED_PORTRAIT
             }
         }
     }
