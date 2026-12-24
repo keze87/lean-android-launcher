@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Qué hace: Recursos base (inglés) para etiquetas de enums de configuración. -->
+<!-- Cómo se usa: Consumido por LocalizedLabels.kt desde Compose mediante stringResource(). -->
+<resources>
+    <!-- IconShape -->
+    <string name="enum_icon_shape_circle">Circle</string>
+    <string name="enum_icon_shape_squircle">Squircle</string>
+    <string name="enum_icon_shape_rounded_square">Rounded square</string>
+    <string name="enum_icon_shape_teardrop">Teardrop</string>
+    <string name="enum_icon_shape_hexagon">Hexagon</string>
+    <string name="enum_icon_shape_pill">Pill</string>
+    <string name="enum_icon_shape_cookie">Cookie</string>
+
+    <!-- HomeGestureAction -->
+    <string name="enum_gesture_none">Disabled</string>
+    <string name="enum_gesture_notifications">Notification panel</string>
+    <string name="enum_gesture_search">Search apps</string>
+    <string name="enum_gesture_rotate_wallpaper">Rotate wallpaper</string>
+    <string name="enum_gesture_open_settings">Open Settings</string>
+    <string name="enum_gesture_open_wallpapers">Open Wallpapers</string>
+    <string name="enum_gesture_quick_settings">Quick Settings</string>
+    <string name="enum_gesture_toggle_dock">Show/hide dock</string>
+
+    <!-- DockPosition -->
+    <string name="enum_dock_pos_auto">Auto</string>
+    <string name="enum_dock_pos_bottom">Bottom</string>
+    <string name="enum_dock_pos_start">Left</string>
+    <string name="enum_dock_pos_end">Right</string>
+
+    <!-- PageIndicatorStyle -->
+    <string name="enum_page_indicator_dots">Dots</string>
+    <string name="enum_page_indicator_pill">Pill</string>
+    <string name="enum_page_indicator_hidden">Hidden</string>
+
+    <!-- PageDeletionPolicy -->
+    <string name="enum_page_delete_adjacent">Move to adjacent page</string>
+    <string name="enum_page_delete_first">Move to first page</string>
+    <string name="enum_page_delete_items">Delete items</string>
+
+    <!-- AppSortMode -->
+    <string name="enum_sort_manual">Manual</string>
+    <string name="enum_sort_asc">A-Z</string>
+    <string name="enum_sort_desc">Z-A</string>
+    <string name="enum_sort_most_used">Most used</string>
+
+    <!-- ThemeMode -->
+    <string name="enum_theme_system">Follow system</string>
+    <string name="enum_theme_light">Light</string>
+    <string name="enum_theme_dark">Dark</string>
+    <string name="enum_theme_wallpaper">Match wallpaper</string>
+
+    <!-- SurfaceStyle -->
+    <string name="enum_surface_standard">Standard</string>
+    <string name="enum_surface_frosted">Frosted glass</string>
+    <string name="enum_surface_liquid_crystal">Liquid crystal</string>
+
+    <!-- ScreenOrientationMode -->
+    <string name="enum_orientation_system">Allow rotation</string>
+    <string name="enum_orientation_portrait">Lock portrait</string>
+    <string name="enum_orientation_landscape">Lock landscape</string>
+</resources>

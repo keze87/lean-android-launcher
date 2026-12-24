@@ -477,7 +477,7 @@ fun PagesAndDockSettingsContent(
                             selected = state.sortMode == mode,
                             onClick = { onSelectSortMode(mode) },
                             colors = chipColors,
-                            label = { Text(mode.label) }
+                            label = { Text(stringResource(mode.labelRes())) }
                         )
                     }
                 }
@@ -559,7 +559,7 @@ fun PagesAndDockSettingsContent(
                                 selected = activeDock.position == pos,
                                 onClick = { onUpdateDock(activeDock.copy(position = pos)) },
                                 colors = chipColors,
-                                label = { Text(pos.label, maxLines = 1) }
+                                label = { Text(stringResource(pos.labelRes()), maxLines = 1) }
                             )
                         }
                     }
@@ -624,7 +624,7 @@ fun PagesAndDockSettingsContent(
                             selected = activeGrid.pageIndicatorStyle == style,
                             onClick = { onUpdatePageIndicatorStyle(style) },
                             colors = chipColors,
-                            label = { Text(style.label) }
+                            label = { Text(stringResource(style.labelRes())) }
                         )
                     }
                 }
@@ -636,7 +636,7 @@ fun PagesAndDockSettingsContent(
                             selected = deletionPolicy == policy,
                             onClick = { deletionPolicy = policy },
                             colors = chipColors,
-                            label = { Text(policy.label) }
+                            label = { Text(stringResource(policy.labelRes())) }
                         )
                     }
                 }
@@ -695,7 +695,7 @@ fun AppearanceSettingsContent(
                             selected = appearance.themeMode == mode,
                             onClick = { onUpdateAppearance(appearance.copy(themeMode = mode)) },
                             colors = chipColors,
-                            label = { Text(mode.label) }
+                            label = { Text(stringResource(mode.labelRes())) }
                         )
                     }
                 }
@@ -722,7 +722,7 @@ fun AppearanceSettingsContent(
                             selected = appearance.orientationMode == mode,
                             onClick = { onUpdateAppearance(appearance.copy(orientationMode = mode)) },
                             colors = chipColors,
-                            label = { Text(mode.label) }
+                            label = { Text(stringResource(mode.labelRes())) }
                         )
                     }
                 }
@@ -739,7 +739,7 @@ fun AppearanceSettingsContent(
                             selected = appearance.iconShape == shape,
                             onClick = { onUpdateAppearance(appearance.copy(iconShape = shape)) },
                             colors = chipColors,
-                            label = { Text(shape.label) }
+                            label = { Text(stringResource(shape.labelRes())) }
                         )
                     }
                 }
@@ -757,7 +757,7 @@ fun AppearanceSettingsContent(
                             selected = appearance.folderIconShape == shape,
                             onClick = { onUpdateAppearance(appearance.copy(folderIconShape = shape)) },
                             colors = chipColors,
-                            label = { Text(shape.label) }
+                            label = { Text(stringResource(shape.labelRes())) }
                         )
                     }
                 }
@@ -839,7 +839,7 @@ fun AppearanceSettingsContent(
                                 )
                             },
                             colors = chipColors,
-                            label = { Text(style.label) }
+                            label = { Text(stringResource(style.labelRes())) }
                         )
                     }
                 }
@@ -1455,7 +1455,7 @@ fun GesturesSettingsContent(
                             selected = gestures.swipeDown == action,
                             onClick = { onUpdateGestures(gestures.copy(swipeDown = action)) },
                             colors = chipColors,
-                            label = { Text(action.label) }
+                            label = { Text(stringResource(action.labelRes())) }
                         )
                     }
                 }
@@ -1470,7 +1470,7 @@ fun GesturesSettingsContent(
                             selected = gestures.swipeUp == action,
                             onClick = { onUpdateGestures(gestures.copy(swipeUp = action)) },
                             colors = chipColors,
-                            label = { Text(action.label) }
+                            label = { Text(stringResource(action.labelRes())) }
                         )
                     }
                 }
@@ -1485,7 +1485,7 @@ fun GesturesSettingsContent(
                             selected = gestures.doubleTap == action,
                             onClick = { onUpdateGestures(gestures.copy(doubleTap = action)) },
                             colors = chipColors,
-                            label = { Text(action.label) }
+                            label = { Text(stringResource(action.labelRes())) }
                         )
                     }
                 }

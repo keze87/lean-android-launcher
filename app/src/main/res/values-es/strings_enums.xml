@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Qué hace: Recursos en español (Argentina) para etiquetas de enums de configuración. -->
+<!-- Cómo se usa: Android selecciona este archivo cuando el idioma activo es español. -->
+<resources>
+    <!-- IconShape -->
+    <string name="enum_icon_shape_circle">Circular</string>
+    <string name="enum_icon_shape_squircle">Squircle</string>
+    <string name="enum_icon_shape_rounded_square">Cuadrada redondeada</string>
+    <string name="enum_icon_shape_teardrop">Gota</string>
+    <string name="enum_icon_shape_hexagon">Hexágono</string>
+    <string name="enum_icon_shape_pill">Cápsula</string>
+    <string name="enum_icon_shape_cookie">Galleta</string>
+
+    <!-- HomeGestureAction -->
+    <string name="enum_gesture_none">Desactivado</string>
+    <string name="enum_gesture_notifications">Panel de notificaciones</string>
+    <string name="enum_gesture_search">Buscar apps</string>
+    <string name="enum_gesture_rotate_wallpaper">Rotar fondo</string>
+    <string name="enum_gesture_open_settings">Abrir Ajustes</string>
+    <string name="enum_gesture_open_wallpapers">Abrir Fondos</string>
+    <string name="enum_gesture_quick_settings">Ajustes rápidos</string>
+    <string name="enum_gesture_toggle_dock">Mostrar/ocultar dock</string>
+
+    <!-- DockPosition -->
+    <string name="enum_dock_pos_auto">Automático</string>
+    <string name="enum_dock_pos_bottom">Abajo</string>
+    <string name="enum_dock_pos_start">Izquierda</string>
+    <string name="enum_dock_pos_end">Derecha</string>
+
+    <!-- PageIndicatorStyle -->
+    <string name="enum_page_indicator_dots">Puntos</string>
+    <string name="enum_page_indicator_pill">Píldora</string>
+    <string name="enum_page_indicator_hidden">Oculto</string>
+
+    <!-- PageDeletionPolicy -->
+    <string name="enum_page_delete_adjacent">Mover a página vecina</string>
+    <string name="enum_page_delete_first">Mover a primera página</string>
+    <string name="enum_page_delete_items">Eliminar elementos</string>
+
+    <!-- AppSortMode -->
+    <string name="enum_sort_manual">Manual</string>
+    <string name="enum_sort_asc">A-Z</string>
+    <string name="enum_sort_desc">Z-A</string>
+    <string name="enum_sort_most_used">Más usadas</string>
+
+    <!-- ThemeMode -->
+    <string name="enum_theme_system">Seguir al sistema</string>
+    <string name="enum_theme_light">Claro</string>
+    <string name="enum_theme_dark">Oscuro</string>
+    <string name="enum_theme_wallpaper">Igual que el fondo</string>
+
+    <!-- SurfaceStyle -->
+    <string name="enum_surface_standard">Estándar</string>
+    <string name="enum_surface_frosted">Vidrio esmerilado</string>
+    <string name="enum_surface_liquid_crystal">Cristal líquido</string>
+
+    <!-- ScreenOrientationMode -->
+    <string name="enum_orientation_system">Permitir rotación</string>
+    <string name="enum_orientation_portrait">Forzar vertical</string>
+    <string name="enum_orientation_landscape">Forzar horizontal</string>
+</resources>
