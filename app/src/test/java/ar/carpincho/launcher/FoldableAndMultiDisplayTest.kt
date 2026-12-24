@@ -56,4 +56,20 @@ class FoldableAndMultiDisplayTest {
         assertFalse(shouldEnableTiltParallax(settingEnabled = true, isExternalDisplay = true))
         assertFalse(shouldEnableTiltParallax(settingEnabled = false, isExternalDisplay = false))
     }
+
+    @Test
+    fun `SettingsActivity deriva su perfil localmente sin pisar el estado global de MainActivity`() {
+        val file = java.io.File("src/main/java/ar/carpincho/launcher/ui/settings/SettingsActivity.kt")
+            .takeIf { it.isFile }
+            ?: java.io.File("app/src/main/java/ar/carpincho/launcher/ui/settings/SettingsActivity.kt")
+        val content = file.readText()
+        assertFalse(
+            "SettingsActivity no debe llamar updateWindowMetrics sobre el estado compartido",
+            content.contains("updateWindowMetrics(")
+        )
+        assertTrue(
+            "SettingsActivity debe derivar LayoutProfile.resolve localmente",
+            content.contains("LayoutProfile.resolve(screenWidthDp, screenHeightDp)")
+        )
+    }
 }

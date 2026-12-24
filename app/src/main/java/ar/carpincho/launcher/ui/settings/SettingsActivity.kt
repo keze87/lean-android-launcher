@@ -66,6 +66,7 @@ import ar.carpincho.launcher.ui.components.LocalHighContrastText
 import ar.carpincho.launcher.ui.components.LocalReducedGlassEffects
 import ar.carpincho.launcher.ui.components.LocalReducedMotion
 import ar.carpincho.launcher.ui.components.rememberSystemEffectsState
+import ar.carpincho.launcher.domain.model.LayoutProfile
 import ar.carpincho.launcher.ui.home.LauncherViewModel
 import ar.carpincho.launcher.ui.resolveEffectiveOrientation
 import ar.carpincho.launcher.ui.theme.CarpinchoTheme
@@ -126,7 +127,6 @@ class SettingsActivity : ComponentActivity() {
 
         setContent {
             val state by viewModel.state.collectAsStateWithLifecycle()
-            val activeProfile by viewModel.activeProfile.collectAsStateWithLifecycle()
             val wallpaperPalette by viewModel.wallpaperPalette.collectAsStateWithLifecycle()
 
             val snackbarHostState = remember { SnackbarHostState() }
@@ -184,8 +184,8 @@ class SettingsActivity : ComponentActivity() {
             } else {
                 config.screenHeightDp
             }
-            LaunchedEffect(screenWidthDp, screenHeightDp) {
-                viewModel.updateWindowMetrics(screenWidthDp, screenHeightDp)
+            val activeProfile = remember(screenWidthDp, screenHeightDp) {
+                LayoutProfile.resolve(screenWidthDp, screenHeightDp)
             }
             val isTwoPaneTablet = screenWidthDp >= SettingsTokens.TwoPaneBreakpointDp
             val detailDestination = if (isTwoPaneTablet && destination == SettingsDestination.HOME) {
@@ -548,7 +548,6 @@ class SettingsActivity : ComponentActivity() {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        viewModel.updateWindowMetrics(newConfig.screenWidthDp, newConfig.screenHeightDp)
     }
 
     override fun onNewIntent(intent: Intent) {
