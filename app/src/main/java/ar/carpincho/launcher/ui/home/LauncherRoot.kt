@@ -277,10 +277,14 @@ fun LauncherRoot(
     val showAddPageCardInEdit = overlayState.isEditMode && !isCyclic
     val pagerPageCount = if (isCyclic) GridEngine.CYCLIC_VIRTUAL_COUNT else pageCount + (if (showAddPageCardInEdit) 1 else 0)
     val pagerState = rememberPagerState(initialPage = 0, pageCount = { pagerPageCount })
-    val currentRealPage = if (isCyclic) {
-        GridEngine.cyclicPageIndex(pagerState.currentPage, pageCount)
-    } else {
-        pagerState.currentPage.coerceIn(0, (pageCount - 1).coerceAtLeast(0))
+    val currentRealPage by remember(pagerState, pageCount, isCyclic) {
+        derivedStateOf {
+            if (isCyclic) {
+                GridEngine.cyclicPageIndex(pagerState.currentPage, pageCount)
+            } else {
+                pagerState.currentPage.coerceIn(0, (pageCount - 1).coerceAtLeast(0))
+            }
+        }
     }
 
     var lastRealPage by remember { mutableIntStateOf(0) }
@@ -1037,13 +1041,21 @@ fun LauncherRoot(
                                 }
                                 val pageIdx = if (isCyclic) GridEngine.cyclicPageIndex(virtualIdx, pageCount) else virtualIdx
                                 val page = displayPages.getOrNull(pageIdx) ?: return@HorizontalPager
-                                val allowNativeWidgets = GridEngine.shouldHostNativeWidgetsOnVirtualPage(
-                                    virtualIdx = virtualIdx,
-                                    currentVirtualPage = pagerState.currentPage,
-                                    currentPageOffsetFraction = pagerState.currentPageOffsetFraction,
-                                    pageCount = pageCount,
-                                    isCyclic = isCyclic
-                                )
+                                val allowNativeWidgets by remember(virtualIdx, pageCount, isCyclic, pagerState) {
+                                    derivedStateOf {
+                                        if (!isCyclic || pageCount != 2) {
+                                            true
+                                        } else {
+                                            GridEngine.shouldHostNativeWidgetsOnVirtualPage(
+                                                virtualIdx = virtualIdx,
+                                                currentVirtualPage = pagerState.currentPage,
+                                                currentPageOffsetFraction = pagerState.currentPageOffsetFraction,
+                                                pageCount = pageCount,
+                                                isCyclic = isCyclic
+                                            )
+                                        }
+                                    }
+                                }
                                 Box(
                                     modifier = Modifier
                                         .fillMaxSize()
