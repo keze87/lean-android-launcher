@@ -164,6 +164,39 @@ class AppSuggestionsEngineTest {
     }
 
     @Test
+    fun `proyeccion oculta pagina vacia solo si queda otra con elementos`() {
+        val p1 = HomePageModel(
+            id = "page-1",
+            items = persistentListOf(
+                GridItem.AppItem(id = "a1", componentKey = "com.keep/.Main", packageName = "com.keep", col = 0, row = 0)
+            )
+        )
+        val p2OnlySuggested = HomePageModel(
+            id = "page-2",
+            items = persistentListOf(
+                GridItem.AppItem(id = "a2", componentKey = "com.suggested/.Main", packageName = "com.suggested", col = 0, row = 0)
+            )
+        )
+
+        val droppedEmpty = AppSuggestionsEngine.projectPagesForSuggestedDock(
+            pages = listOf(p1, p2OnlySuggested),
+            suggestedComponentKeys = setOf("com.suggested/.Main"),
+            isEditMode = false
+        )
+        assertEquals(listOf("page-1"), droppedEmpty.map { it.id })
+
+        // Si TODAS las páginas quedan vacías, conserva al menos una página válida para el pager
+        val keepOne = AppSuggestionsEngine.projectPagesForSuggestedDock(
+            pages = listOf(p2OnlySuggested),
+            suggestedComponentKeys = setOf("com.suggested/.Main"),
+            isEditMode = false
+        )
+        assertEquals(1, keepOne.size)
+        assertEquals("page-2", keepOne.first().id)
+        assertTrue(keepOne.first().items.isEmpty())
+    }
+
+    @Test
     fun `removableDockItemId devuelve null para ids sinteticos y conserva ids persistidos`() {
         val synthetic = AppSuggestionsEngine.suggestedDockItemId("com.chat/.Main")
         assertTrue(AppSuggestionsEngine.isSuggestedDockItemId(synthetic))

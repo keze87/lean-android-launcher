@@ -30,6 +30,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ar.carpincho.launcher.data.persistence.SystemWallpaperBootMirror
 import ar.carpincho.launcher.ui.home.LauncherDimens
 import ar.carpincho.launcher.ui.home.LauncherRoot
+import ar.carpincho.launcher.ui.home.isInitialWorkspaceReady
 import ar.carpincho.launcher.ui.resolveEffectiveOrientation
 import ar.carpincho.launcher.ui.home.LauncherViewModel
 import ar.carpincho.launcher.ui.home.computeHomeLayout
@@ -165,7 +166,8 @@ class MainActivity : ComponentActivity() {
             val appearance by viewModel.appearance.collectAsStateWithLifecycle()
             val useSystemWallpaper by viewModel.useSystemWallpaper.collectAsStateWithLifecycle()
             val isLoaded by viewModel.isLoaded.collectAsStateWithLifecycle()
-            ReportDrawnWhen { isLoaded }
+            val appsCatalogVersion by viewModel.appsCatalogVersion.collectAsStateWithLifecycle()
+            ReportDrawnWhen { isInitialWorkspaceReady(isLoaded, appsCatalogVersion) }
             val wallpaperPalette by viewModel.wallpaperPalette.collectAsStateWithLifecycle()
             val containerSize = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize
 

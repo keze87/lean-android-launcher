@@ -113,7 +113,10 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
 import ar.carpincho.launcher.R
 import ar.carpincho.launcher.data.apps.AppRepository
@@ -237,7 +240,31 @@ fun LauncherRoot(
         .collectAsStateWithLifecycle(initialValue = initialSnapshot.gridConfigFor(activeProfile))
     val dockConfig by remember(vm, activeProfile) { vm.state.map { it.dockConfigFor(activeProfile) }.distinctUntilChanged() }
         .collectAsStateWithLifecycle(initialValue = initialSnapshot.dockConfigFor(activeProfile))
-    val pageCount = displayPages.size.coerceAtLeast(1)
+    val needsLaunchCounts = sortMode == AppSortMode.MOST_USED || (dockConfig.enabled && dockConfig.useSuggestedApps)
+    val appLaunchCounts = if (needsLaunchCounts) {
+        remember(vm) { vm.state.map { it.appLaunchCounts }.distinctUntilChanged() }
+            .collectAsStateWithLifecycle(initialValue = initialSnapshot.appLaunchCounts).value
+    } else {
+        emptyMap()
+    }
+    val recentAppKeys = if (dockConfig.enabled && dockConfig.useSuggestedApps && !overlayState.isEditMode) {
+        remember(vm) { vm.state.map { it.recentAppKeys }.distinctUntilChanged() }
+            .collectAsStateWithLifecycle(initialValue = initialSnapshot.recentAppKeys).value
+    } else {
+        emptyList()
+    }
+    val dockPresentation = rememberDockPresentation(
+        displayPages = displayPages,
+        dockItems = dockItems,
+        dockConfig = dockConfig,
+        isEditMode = overlayState.isEditMode,
+        visibleApps = visibleApps,
+        recentAppKeys = recentAppKeys,
+        appLaunchCounts = appLaunchCounts
+    )
+    val projectedDisplayPages = dockPresentation.projectedDisplayPages
+    val dockImmutableItems = dockPresentation.dockImmutableItems
+    val pageCount = projectedDisplayPages.size.coerceAtLeast(1)
     val isCyclic = cyclicPages && pageCount > 1
     val showAddPageCardInEdit = overlayState.isEditMode && !isCyclic
     val pagerPageCount = if (isCyclic) GridEngine.CYCLIC_VIRTUAL_COUNT else pageCount + (if (showAddPageCardInEdit) 1 else 0)
@@ -353,7 +380,13 @@ fun LauncherRoot(
         }
     }
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+    val workspaceReady = isInitialWorkspaceReady(isLoaded, appsCatalogVersion)
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxSize()
+            .semantics { testTagsAsResourceId = true }
+            .then(if (workspaceReady) Modifier.testTag("launcher_workspace_ready") else Modifier)
+    ) {
         val wDp = maxWidth.value.toInt()
         val hDp = maxHeight.value.toInt()
         val separatingFold = ar.carpincho.launcher.ui.components.rememberSeparatingFoldInfo()
@@ -419,8 +452,8 @@ fun LauncherRoot(
             }
         }
         val prewarmRequests = remember(
-            displayPages,
-            dockItems,
+            projectedDisplayPages,
+            dockImmutableItems,
             lastRealPage,
             isCyclic,
             openFolderKeys,
@@ -429,8 +462,8 @@ fun LauncherRoot(
             folderIconPx
         ) {
             buildPrewarmRequests(
-                pages = displayPages,
-                dockItems = dockItems,
+                pages = projectedDisplayPages,
+                dockItems = dockImmutableItems,
                 currentPageIndex = lastRealPage,
                 isCyclic = isCyclic,
                 openFolderAppKeys = openFolderKeys,
@@ -601,13 +634,6 @@ fun LauncherRoot(
                 onFrameRecorded = { sceneFrozenForOverlay = true }
             )
 
-        val needsLaunchCounts = sortMode == AppSortMode.MOST_USED || (dockConfig.enabled && dockConfig.useSuggestedApps)
-        val appLaunchCounts = if (needsLaunchCounts) {
-            remember(vm) { vm.state.map { it.appLaunchCounts }.distinctUntilChanged() }
-                .collectAsStateWithLifecycle(initialValue = initialSnapshot.appLaunchCounts).value
-        } else {
-            emptyMap()
-        }
         val launchCountsImmutable = remember(appLaunchCounts) { appLaunchCounts.toImmutableMap() }
         var isTouchingScrollableWidget by remember { mutableStateOf(false) }
 
@@ -811,23 +837,6 @@ fun LauncherRoot(
                 homeLayout.dockPlacement == ar.carpincho.launcher.domain.model.DockPlacement.START ||
                     homeLayout.dockPlacement == ar.carpincho.launcher.domain.model.DockPlacement.END
                 )
-            val recentAppKeys = if (dockConfig.enabled && dockConfig.useSuggestedApps && !overlayState.isEditMode) {
-                remember(vm) { vm.state.map { it.recentAppKeys }.distinctUntilChanged() }
-                    .collectAsStateWithLifecycle(initialValue = initialSnapshot.recentAppKeys).value
-            } else {
-                emptyList()
-            }
-            val dockPresentation = rememberDockPresentation(
-                displayPages = displayPages,
-                dockItems = dockItems,
-                dockConfig = dockConfig,
-                isEditMode = overlayState.isEditMode,
-                visibleApps = visibleApps,
-                recentAppKeys = recentAppKeys,
-                appLaunchCounts = appLaunchCounts
-            )
-            val projectedDisplayPages = dockPresentation.projectedDisplayPages
-            val dockImmutableItems = dockPresentation.dockImmutableItems
             var dockBoundsInRoot by remember { mutableStateOf<Rect?>(null) }
             var gridBoundsInRoot by remember { mutableStateOf<Rect?>(null) }
             var isDraggingOverDock by remember { mutableStateOf(false) }
@@ -959,7 +968,7 @@ fun LauncherRoot(
                                         "edit-add-page-card"
                                     } else {
                                         val realIdx = if (isCyclic) GridEngine.cyclicPageIndex(virtualIdx, pageCount) else virtualIdx
-                                        val pageId = displayPages.getOrNull(realIdx)?.id ?: "page-$realIdx"
+                                        val pageId = projectedDisplayPages.getOrNull(realIdx)?.id ?: "page-$realIdx"
                                         if (isCyclic) "cyclic-$virtualIdx-$pageId" else pageId
                                     }
                                 },

@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -72,7 +73,12 @@ fun PageIndicatorBar(
 
     val indicatorHeight = resolvePageIndicatorHeightDp(isEditMode).dp
     BoxWithConstraints(
-        modifier = modifier.padding(vertical = if (isEditMode) 0.dp else 4.dp),
+        modifier = modifier
+            .padding(vertical = if (isEditMode) 0.dp else 4.dp)
+            .testTag("launcher_page_indicator")
+            .semantics {
+                contentDescription = "page-${currentPage + 1}-of-$pageCount"
+            },
         contentAlignment = Alignment.Center
     ) {
         val effectiveStyle = resolveEffectivePageIndicatorStyle(style, pageCount, maxWidth.value)

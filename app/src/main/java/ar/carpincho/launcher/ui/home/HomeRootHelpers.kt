@@ -53,3 +53,12 @@ internal fun shouldTriggerHomeVerticalGesture(
     isTouchingScrollableWidget: Boolean,
     alreadyTriggered: Boolean
 ): Boolean = !isEditMode && !isTouchingScrollableWidget && !alreadyTriggered
+
+/**
+ * Indica si el escritorio inicial está listo para reportar TTFD (estado persistido restaurado y catálogo inicial cargado).
+ * No espera a todos los iconos ni a tareas secundarias de fondo/red para no inflar artificialmente el TTFD.
+ */
+fun isInitialWorkspaceReady(
+    isPersistedStateLoaded: Boolean,
+    appsCatalogVersion: Long
+): Boolean = isPersistedStateLoaded && appsCatalogVersion > 0L

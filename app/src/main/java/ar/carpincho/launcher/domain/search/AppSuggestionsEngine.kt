@@ -78,15 +78,16 @@ object AppSuggestionsEngine {
 
     /**
      * Oculta visualmente de las páginas solo las apps sueltas actualmente sugeridas en el dock,
-     * sin mutar el estado persistido ni tocar carpetas. Se desactiva en modo edición.
+     * sin mutar el estado persistido ni tocar carpetas. Si una página queda vacía por completo y
+     * todavía existe otra con contenido, la omite en la proyección temporal. Se desactiva en modo edición.
      */
     fun projectPagesForSuggestedDock(
         pages: List<HomePageModel>,
         suggestedComponentKeys: Set<String>,
         isEditMode: Boolean
     ): List<HomePageModel> {
-        if (isEditMode || suggestedComponentKeys.isEmpty()) return pages
-        return pages.map { page ->
+        if (isEditMode || suggestedComponentKeys.isEmpty() || pages.isEmpty()) return pages
+        val projected = pages.map { page ->
             val projectedItems = page.items.filterNot { item ->
                 item is GridItem.AppItem && item.componentKey in suggestedComponentKeys
             }
@@ -95,6 +96,12 @@ object AppSuggestionsEngine {
             } else {
                 page.copy(items = projectedItems.toImmutableList())
             }
+        }
+        val nonEmpty = projected.filter { it.items.isNotEmpty() }
+        return when {
+            nonEmpty.isEmpty() -> listOf(projected.first())
+            nonEmpty.size == projected.size -> projected
+            else -> nonEmpty
         }
     }
 }
