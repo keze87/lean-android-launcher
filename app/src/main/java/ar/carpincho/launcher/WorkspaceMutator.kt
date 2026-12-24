@@ -557,7 +557,7 @@ class WorkspaceMutator(
         }
     }
 
-    fun addAppToDock(app: InstalledApp) {
+    fun addAppToDock(app: InstalledApp, targetIndex: Int? = null) {
         val candidateDockId = "dock-${UUID.randomUUID().toString().take(8)}"
         val added = stateManager.mutateState { current ->
             val dockItem = DockItem.DockApp(
@@ -565,13 +565,18 @@ class WorkspaceMutator(
                 componentKey = app.componentKey,
                 packageName = app.packageName
             )
-            val nextDock = DockEngine.addItemToDock(
+            val appended = DockEngine.addItemToDock(
                 current.dockItems,
                 dockItem,
                 current.dockConfigFor(activeProfile.value).maxSlots
             )
-            if (nextDock == current.dockItems) {
+            if (appended == current.dockItems) {
                 return@mutateState StateMutation(current, false)
+            }
+            val nextDock = if (targetIndex != null && targetIndex in 0 until appended.lastIndex) {
+                DockEngine.reorderDockItems(appended, appended.lastIndex, targetIndex)
+            } else {
+                appended
             }
             val nextState = reconcileAndSort(
                 current = current,

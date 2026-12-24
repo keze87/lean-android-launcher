@@ -57,7 +57,7 @@ class SettingsSearchEngineTest {
         R.string.settings_dock_position to "Posición del dock",
         R.string.settings_dock_search_pill to "Barra de búsqueda en el dock",
         R.string.settings_dock_suggested_apps to "Apps sugeridas en el dock",
-        R.string.settings_dock_suggested_apps_sub to "Reemplaza los íconos fijados por tus apps recientes y más usadas",
+        R.string.settings_dock_suggested_apps_sub to "Completa solo los huecos libres del dock con apps recientes que no estén fijadas ni en la primera página (si está lleno, no agrega nada)",
         R.string.settings_pages_manage to "Administrar páginas",
         R.string.settings_pages_infinite to "Páginas cíclicas",
         R.string.settings_pages_indicator to "Estilo del indicador",

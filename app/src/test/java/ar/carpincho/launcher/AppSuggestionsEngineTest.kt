@@ -1,4 +1,4 @@
-// Qué hace: Pruebas unitarias TDD para AppSuggestionsEngine, proyección temporal del dock sugerido y acciones sobre IDs sintéticos.
+// Qué hace: Pruebas unitarias TDD para AppSuggestionsEngine (solo huecos libres del dock, exclusión de primera página, decaimiento por recencia y estabilidad de slots).
 // Cómo se usa: ./gradlew testDebugUnitTest --tests "ar.carpincho.launcher.AppSuggestionsEngineTest".
 package ar.carpincho.launcher
 
@@ -29,22 +29,32 @@ class AppSuggestionsEngineTest {
     )
 
     @Test
-    fun `prioriza apps recientes y frecuentes excluyendo ocultas`() {
+    fun `prioriza recientes sobre conteos viejos altos y usa conteo para desempatar`() {
         val visible = listOf(
-            app("com.alpha", "Alpha"),
-            app("com.beta", "Beta"),
-            app("com.gamma", "Gamma"),
+            app("com.stale", "Stale"),
+            app("com.oldfreq", "OldFreq"),
+            app("com.oldrare", "OldRare"),
+            app("com.recent", "Recent"),
             app("com.hidden", "Hidden")
         )
         val result = AppSuggestionsEngine.suggest(
             visibleApps = visible,
-            recentAppKeys = listOf("com.beta/.Main", "com.alpha/.Main"),
-            launchCounts = mapOf("com.gamma/.Main" to 10, "com.alpha/.Main" to 2),
+            recentAppKeys = listOf("com.recent/.Main"),
+            launchCounts = mapOf(
+                "com.stale/.Main" to 200,
+                "com.oldfreq/.Main" to 12,
+                "com.oldrare/.Main" to 2,
+                "com.recent/.Main" to 1,
+                "com.hidden/.Main" to 500
+            ),
             hiddenPackages = setOf("com.hidden"),
-            limit = 3
+            limit = 4
         )
 
-        assertEquals(listOf("com.gamma/.Main", "com.alpha/.Main", "com.beta/.Main"), result.map { it.componentKey })
+        assertEquals(
+            listOf("com.recent/.Main", "com.stale/.Main", "com.oldfreq/.Main", "com.oldrare/.Main"),
+            result.map { it.componentKey }
+        )
     }
 
     @Test
@@ -67,7 +77,7 @@ class AppSuggestionsEngineTest {
 
         val result = AppSuggestionsEngine.suggest(
             visibleApps = visible,
-            recentAppKeys = listOf("com.pinned/.Main", "com.foldered/.Main", "com.free2/.Main"),
+            recentAppKeys = listOf("com.pinned/.Main", "com.foldered/.Main", "com.free2/.Main", "com.free1/.Main"),
             launchCounts = mapOf("com.pinned/.Main" to 99, "com.foldered/.Main" to 50),
             hiddenPackages = emptySet(),
             excludedComponentKeys = excluded,
@@ -78,7 +88,7 @@ class AppSuggestionsEngineTest {
     }
 
     @Test
-    fun `sin historial mantiene fallback alfabetico`() {
+    fun `sin historial devuelve lista vacia en vez de fallback alfabetico`() {
         val visible = listOf(
             app("com.zeta", "Zeta"),
             app("com.alpha", "Alpha"),
@@ -90,110 +100,141 @@ class AppSuggestionsEngineTest {
             recentAppKeys = emptyList(),
             launchCounts = emptyMap(),
             hiddenPackages = emptySet(),
-            limit = 2
+            limit = 3
         )
 
-        assertEquals(listOf("com.alpha/.Main", "com.mid/.Main"), result.map { it.componentKey })
+        assertTrue(result.isEmpty())
     }
 
     @Test
-    fun `proyeccion oculta solo AppItem sugeridas, preserva carpetas y no muta paginas`() {
-        val suggestedApp = GridItem.AppItem(
-            id = "item-1",
-            componentKey = "com.chat/.Main",
-            packageName = "com.chat",
-            col = 0,
-            row = 0
-        )
-        val regularApp = GridItem.AppItem(
-            id = "item-2",
-            componentKey = "com.notes/.Main",
-            packageName = "com.notes",
-            col = 1,
-            row = 0
-        )
-        val folderWithSuggested = GridItem.FolderItem(
-            id = "folder-1",
-            name = "Trabajo",
-            appKeys = persistentListOf("com.chat/.Main", "com.mail/.Main"),
-            col = 2,
-            row = 0
-        )
-        val originalPages = listOf(
-            HomePageModel(
-                id = "page-1",
-                items = persistentListOf(suggestedApp, regularApp, folderWithSuggested)
-            )
+    fun `no rellena con apps sin historial aunque sobren huecos`() {
+        val visible = listOf(
+            app("com.alpha", "Alpha"),
+            app("com.beta", "Beta"),
+            app("com.gamma", "Gamma")
         )
 
-        val projected = AppSuggestionsEngine.projectPagesForSuggestedDock(
-            pages = originalPages,
-            suggestedComponentKeys = setOf("com.chat/.Main"),
-            isEditMode = false
+        val result = AppSuggestionsEngine.suggest(
+            visibleApps = visible,
+            recentAppKeys = listOf("com.beta/.Main"),
+            launchCounts = emptyMap(),
+            limit = 3
         )
 
-        assertEquals(listOf("item-2", "folder-1"), projected.first().items.map { it.id })
-        // Estado original intacto
-        assertEquals(listOf("item-1", "item-2", "folder-1"), originalPages.first().items.map { it.id })
-
-        // Al dejar de estar sugerida reaparece automáticamente en su lugar original
-        val restored = AppSuggestionsEngine.projectPagesForSuggestedDock(
-            pages = originalPages,
-            suggestedComponentKeys = emptySet(),
-            isEditMode = false
-        )
-        assertEquals(listOf("item-1", "item-2", "folder-1"), restored.first().items.map { it.id })
+        assertEquals(listOf("com.beta/.Main"), result.map { it.componentKey })
     }
 
     @Test
-    fun `proyeccion se desactiva en modo edicion`() {
-        val page = HomePageModel(
+    fun `firstPageComponentKeys excluye solo AppItem sueltas de la primera pagina`() {
+        val page1 = HomePageModel(
             id = "page-1",
             items = persistentListOf(
-                GridItem.AppItem(id = "item-1", componentKey = "com.chat/.Main", packageName = "com.chat", col = 0, row = 0)
+                GridItem.AppItem(id = "a1", componentKey = "com.home/.Main", packageName = "com.home", col = 0, row = 0),
+                GridItem.FolderItem(
+                    id = "f1",
+                    name = "Carpeta",
+                    appKeys = persistentListOf("com.infolder/.Main"),
+                    col = 1,
+                    row = 0
+                )
             )
         )
-
-        val projected = AppSuggestionsEngine.projectPagesForSuggestedDock(
-            pages = listOf(page),
-            suggestedComponentKeys = setOf("com.chat/.Main"),
-            isEditMode = true
-        )
-
-        assertEquals(listOf("item-1"), projected.first().items.map { it.id })
-    }
-
-    @Test
-    fun `proyeccion oculta pagina vacia solo si queda otra con elementos`() {
-        val p1 = HomePageModel(
-            id = "page-1",
-            items = persistentListOf(
-                GridItem.AppItem(id = "a1", componentKey = "com.keep/.Main", packageName = "com.keep", col = 0, row = 0)
-            )
-        )
-        val p2OnlySuggested = HomePageModel(
+        val page2 = HomePageModel(
             id = "page-2",
             items = persistentListOf(
-                GridItem.AppItem(id = "a2", componentKey = "com.suggested/.Main", packageName = "com.suggested", col = 0, row = 0)
+                GridItem.AppItem(id = "a2", componentKey = "com.page2/.Main", packageName = "com.page2", col = 0, row = 0)
             )
         )
 
-        val droppedEmpty = AppSuggestionsEngine.projectPagesForSuggestedDock(
-            pages = listOf(p1, p2OnlySuggested),
-            suggestedComponentKeys = setOf("com.suggested/.Main"),
-            isEditMode = false
-        )
-        assertEquals(listOf("page-1"), droppedEmpty.map { it.id })
+        val excluded = AppSuggestionsEngine.firstPageComponentKeys(listOf(page1, page2))
+        assertEquals(setOf("com.home/.Main"), excluded)
+        assertTrue(AppSuggestionsEngine.firstPageComponentKeys(emptyList()).isEmpty())
+    }
 
-        // Si TODAS las páginas quedan vacías, conserva al menos una página válida para el pager
-        val keepOne = AppSuggestionsEngine.projectPagesForSuggestedDock(
-            pages = listOf(p2OnlySuggested),
-            suggestedComponentKeys = setOf("com.suggested/.Main"),
-            isEditMode = false
+    @Test
+    fun `resolveDockSuggestions solo llena huecos libres y respeta fijadas y primera pagina`() {
+        val pinned = DockItem.DockApp(id = "dock-1", componentKey = "com.pinned/.Main", packageName = "com.pinned")
+        val page1 = HomePageModel(
+            id = "page-1",
+            items = persistentListOf(
+                GridItem.AppItem(id = "a1", componentKey = "com.page1/.Main", packageName = "com.page1", col = 0, row = 0)
+            )
         )
-        assertEquals(1, keepOne.size)
-        assertEquals("page-2", keepOne.first().id)
-        assertTrue(keepOne.first().items.isEmpty())
+        val page2 = HomePageModel(
+            id = "page-2",
+            items = persistentListOf(
+                GridItem.AppItem(id = "a2", componentKey = "com.page2/.Main", packageName = "com.page2", col = 0, row = 0)
+            )
+        )
+        val visible = listOf(
+            app("com.pinned", "Pinned"),
+            app("com.page1", "Page1"),
+            app("com.page2", "Page2"),
+            app("com.chat", "Chat"),
+            app("com.music", "Music")
+        )
+
+        val suggested = AppSuggestionsEngine.resolveDockSuggestions(
+            pages = listOf(page1, page2),
+            dockItems = listOf(pinned),
+            maxSlots = 3,
+            visibleApps = visible,
+            recentAppKeys = listOf("com.pinned/.Main", "com.page1/.Main", "com.page2/.Main", "com.chat/.Main", "com.music/.Main"),
+            launchCounts = emptyMap()
+        )
+        assertEquals(listOf("com.page2/.Main", "com.chat/.Main"), suggested.map { it.componentKey })
+
+        // Dock lleno -> 0 sugerencias
+        val fullDock = listOf(
+            pinned,
+            DockItem.DockApp(id = "dock-2", componentKey = "com.chat/.Main", packageName = "com.chat"),
+            DockItem.DockApp(id = "dock-3", componentKey = "com.music/.Main", packageName = "com.music")
+        )
+        val none = AppSuggestionsEngine.resolveDockSuggestions(
+            pages = listOf(page1, page2),
+            dockItems = fullDock,
+            maxSlots = 3,
+            visibleApps = visible,
+            recentAppKeys = listOf("com.page2/.Main"),
+            launchCounts = mapOf("com.page2/.Main" to 10)
+        )
+        assertTrue(none.isEmpty())
+    }
+
+    @Test
+    fun `preserveSuggestedOrder conserva la posicion de las sugeridas que siguen`() {
+        val visible = listOf(
+            app("com.a", "A"),
+            app("com.b", "B"),
+            app("com.c", "C"),
+            app("com.d", "D")
+        )
+
+        val preserved = AppSuggestionsEngine.preserveSuggestedOrder(
+            previousKeys = listOf("com.c/.Main", "com.a/.Main"),
+            candidates = listOf(
+                app("com.d", "D"),
+                app("com.a", "A"),
+                app("com.c", "C"),
+                app("com.b", "B")
+            ),
+            limit = 3
+        )
+        assertEquals(listOf("com.c/.Main", "com.a/.Main", "com.d/.Main"), preserved.map { it.componentKey })
+
+        // Si una app desaparece de candidates, libera su lugar para el siguiente candidato
+        val replaced = AppSuggestionsEngine.preserveSuggestedOrder(
+            previousKeys = listOf("com.c/.Main", "com.a/.Main"),
+            candidates = listOf(
+                app("com.b", "B"),
+                app("com.a", "A")
+            ),
+            limit = 2
+        )
+        assertEquals(listOf("com.a/.Main", "com.b/.Main"), replaced.map { it.componentKey })
+        assertTrue(
+            AppSuggestionsEngine.preserveSuggestedOrder(listOf("com.a/.Main"), visible, limit = 0).isEmpty()
+        )
     }
 
     @Test

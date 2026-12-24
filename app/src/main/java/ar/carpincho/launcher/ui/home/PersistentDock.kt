@@ -260,6 +260,7 @@ fun PersistentDock(
     placement: DockPlacement = DockPlacement.BOTTOM,
     dockCornerDp: Int = 30,
     onAppLongPress: ((InstalledApp, DockItem.DockApp, FolderAnchorBoundsPx?) -> Unit)? = null,
+    onPinSuggestedApp: ((InstalledApp, Int?) -> Unit)? = null,
     onDropItemToGrid: ((String, Offset) -> Boolean)? = null,
     isExternalDropTarget: Boolean = false,
     onBoundsChanged: (Rect) -> Unit = {},
@@ -267,6 +268,9 @@ fun PersistentDock(
 ) {
     var menuForDockId by remember { mutableStateOf<String?>(null) }
     var dockBoundsInRoot by remember { mutableStateOf<Rect?>(null) }
+    val pinnedCount = remember(dockItems) {
+        dockItems.count { !ar.carpincho.launcher.domain.search.AppSuggestionsEngine.isSuggestedDockItemId(it.id) }
+    }
 
     val normalizedDock = dockConfig.normalized()
     val isSideDock = placement == DockPlacement.START || placement == DockPlacement.END
@@ -423,6 +427,7 @@ fun PersistentDock(
                     val draggingIndex = draggingItemId?.let { id -> dockItems.indexOfFirst { it.id == id } } ?: -1
                     dockItems.forEachIndexed { index, item ->
                         key(item.id) {
+                        val isSuggested = ar.carpincho.launcher.domain.search.AppSuggestionsEngine.isSuggestedDockItemId(item.id)
                         val isDraggingThis = isEditMode && draggingItemId == item.id
                         val isDropTarget = isEditMode && draggingItemId != null && !isDraggingThis && index == dragTargetIdx
                         val shiftSlots = if (isEditMode && draggingIndex >= 0 && !isDraggingThis) {
@@ -498,8 +503,16 @@ fun PersistentDock(
                                                     slotStepPx = slotStepPx,
                                                     itemCount = dockItems.size
                                                 )
-                                                if (targetIdx != index) {
-                                                    currentOnReorder(index, targetIdx)
+                                                if (isSuggested) {
+                                                    val suggestedApp = (item as? DockItem.DockApp)?.let { appsByKey[it.componentKey] }
+                                                    if (suggestedApp != null) {
+                                                        onPinSuggestedApp?.invoke(suggestedApp, targetIdx.coerceAtMost(pinnedCount))
+                                                    }
+                                                } else {
+                                                    val clampedTarget = targetIdx.coerceAtMost((pinnedCount - 1).coerceAtLeast(0))
+                                                    if (clampedTarget != index) {
+                                                        currentOnReorder(index, clampedTarget)
+                                                    }
                                                 }
                                             }
                                             draggingItemId = null
@@ -738,7 +751,34 @@ fun PersistentDock(
                                 }
                             }
 
-                            if (isEditMode) {
+                            if (isEditMode && isSuggested) {
+                                val suggestedApp = (item as? DockItem.DockApp)?.let { appsByKey[it.componentKey] }
+                                Box(
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .clickable(enabled = suggestedApp != null) {
+                                            if (suggestedApp != null) {
+                                                onPinSuggestedApp?.invoke(suggestedApp, null)
+                                            }
+                                        },
+                                    contentAlignment = Alignment.TopEnd
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(20.dp)
+                                            .clip(CircleShape)
+                                            .background(MaterialTheme.colorScheme.secondaryContainer),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Add,
+                                            contentDescription = stringResource(R.string.context_pin_dock),
+                                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                            modifier = Modifier.size(13.dp)
+                                        )
+                                    }
+                                }
+                            } else if (isEditMode) {
                                 Box(
                                     modifier = Modifier
                                         .size(48.dp)
@@ -771,12 +811,31 @@ fun PersistentDock(
                                         item.appKeys
                                     )
                                 }
-                                ar.carpincho.launcher.ui.components.NotificationBadgeDot(count = badgeCount)
+                                if (badgeCount > 0) {
+                                    ar.carpincho.launcher.ui.components.NotificationBadgeDot(count = badgeCount)
+                                } else if (isSuggested) {
+                                    Box(
+                                        modifier = Modifier
+                                            .padding(top = 2.dp, end = 4.dp)
+                                            .size(8.dp)
+                                            .clip(CircleShape)
+                                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.85f))
+                                            .border(1.dp, MaterialTheme.colorScheme.surface.copy(alpha = 0.9f), CircleShape)
+                                    )
+                                }
+                            } else if (isSuggested) {
+                                Box(
+                                    modifier = Modifier
+                                        .padding(top = 2.dp, end = 4.dp)
+                                        .size(8.dp)
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.85f))
+                                        .border(1.dp, MaterialTheme.colorScheme.surface.copy(alpha = 0.9f), CircleShape)
+                                )
                             }
 
                             DropdownMenu(
-                                expanded = menuForDockId == item.id &&
-                                    !ar.carpincho.launcher.domain.search.AppSuggestionsEngine.isSuggestedDockItemId(item.id),
+                                expanded = menuForDockId == item.id && !isSuggested,
                                 onDismissRequest = { menuForDockId = null }
                             ) {
                                 if (index > 0) {
@@ -789,7 +848,7 @@ fun PersistentDock(
                                         }
                                     )
                                 }
-                                if (index < dockItems.lastIndex) {
+                                if (index < pinnedCount - 1) {
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.dock_move_right)) },
                                         leadingIcon = { Icon(Icons.AutoMirrored.Rounded.ArrowForward, null) },

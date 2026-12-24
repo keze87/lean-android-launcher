@@ -72,7 +72,7 @@
     <string name="settings_dock_search_pill">Search pill in dock</string>
     <string name="settings_dock_search_pill_sub">Shows a quick search shortcut above the dock</string>
     <string name="settings_dock_suggested_apps">Suggested apps in dock</string>
-    <string name="settings_dock_suggested_apps_sub">Replace pinned dock icons with your recent and most-used apps</string>
+    <string name="settings_dock_suggested_apps_sub">Fills only empty dock slots with recent apps not pinned or on the first page (does nothing when full)</string>
     <string name="settings_pages_section">Pages (%1$d)</string>
     <string name="settings_pages_manage">Manage pages</string>
     <string name="settings_pages_count_desc">%1$d pages on desktop</string>

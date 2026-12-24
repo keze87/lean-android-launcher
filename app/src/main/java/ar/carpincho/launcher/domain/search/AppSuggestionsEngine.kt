@@ -1,18 +1,18 @@
-// Qué hace: Motor puro en Kotlin de sugerencias locales para el dock, exclusión de apps fijadas y proyección temporal sin mutar páginas.
-// Cómo se usa: Consumido por LauncherRoot y PersistentDock cuando DockConfig.useSuggestedApps está activo.
+// Qué hace: Motor puro en Kotlin de sugerencias locales para completar únicamente huecos libres del dock sin proyectar páginas.
+// Cómo se usa: Consumido por DockPresentation, LauncherRoot y PersistentDock cuando DockConfig.useSuggestedApps está activo.
 package ar.carpincho.launcher.domain.search
 
 import ar.carpincho.launcher.domain.model.DockItem
 import ar.carpincho.launcher.domain.model.GridItem
 import ar.carpincho.launcher.domain.model.HomePageModel
 import ar.carpincho.launcher.domain.model.InstalledApp
-import kotlinx.collections.immutable.toImmutableList
+import kotlin.math.ln
 
 object AppSuggestionsEngine {
 
     private const val MAX_RECENCY_RANK = 8
-    private const val RECENCY_WEIGHT = 2
-    private const val LAUNCH_COUNT_WEIGHT = 3
+    private const val RECENCY_WEIGHT = 6.0
+    private const val LAUNCH_COUNT_WEIGHT = 8.0
     const val SUGGESTED_ID_PREFIX = "suggested-"
 
     fun suggestedDockItemId(componentKey: String): String = "$SUGGESTED_ID_PREFIX$componentKey"
@@ -39,8 +39,20 @@ object AppSuggestionsEngine {
     }
 
     /**
-     * Sugiere apps ordenadas por frecuencia y recencia, con fallback alfabético cuando no hay historial.
-     * Excluye paquetes ocultos (si el llamador los provee) y apps ya fijadas en el dock.
+     * Obtiene las componentKeys de las apps sueltas visibles en la primera página para no duplicarlas en el dock.
+     */
+    fun firstPageComponentKeys(pages: List<HomePageModel>): Set<String> {
+        val firstPage = pages.firstOrNull() ?: return emptySet()
+        return buildSet {
+            firstPage.items.forEach { item ->
+                if (item is GridItem.AppItem) add(item.componentKey)
+            }
+        }
+    }
+
+    /**
+     * Sugiere apps con historial real ordenadas por recencia y frecuencia amortiguada (evita que conteos viejos queden pegados).
+     * Sin historial devuelve lista vacía para dejar el hueco libre en el dock.
      */
     fun suggest(
         visibleApps: List<InstalledApp>,
@@ -51,7 +63,7 @@ object AppSuggestionsEngine {
         excludedComponentKeys: Set<String> = emptySet()
     ): List<InstalledApp> {
         if (limit <= 0 || visibleApps.isEmpty()) return emptyList()
-        val recencyBonus = buildMap<String, Int> {
+        val recencyBonus = buildMap<String, Double> {
             recentAppKeys
                 .asSequence()
                 .distinct()
@@ -63,13 +75,17 @@ object AppSuggestionsEngine {
         return visibleApps
             .asSequence()
             .filter { app ->
-                (hiddenPackages.isEmpty() || app.packageName !in hiddenPackages) &&
+                val count = (launchCounts[app.componentKey] ?: 0).coerceAtLeast(0)
+                val hasHistory = count > 0 || app.componentKey in recencyBonus
+                hasHistory &&
+                    (hiddenPackages.isEmpty() || app.packageName !in hiddenPackages) &&
                     app.componentKey !in excludedComponentKeys
             }
             .sortedWith(
                 compareByDescending<InstalledApp> { app ->
-                    val countScore = (launchCounts[app.componentKey] ?: 0).coerceAtLeast(0) * LAUNCH_COUNT_WEIGHT
-                    countScore + (recencyBonus[app.componentKey] ?: 0)
+                    val count = (launchCounts[app.componentKey] ?: 0).coerceAtLeast(0)
+                    val countScore = ln(1.0 + count) * LAUNCH_COUNT_WEIGHT
+                    countScore + (recencyBonus[app.componentKey] ?: 0.0)
                 }.thenBy { it.normalizedLabel }
             )
             .take(limit)
@@ -77,31 +93,55 @@ object AppSuggestionsEngine {
     }
 
     /**
-     * Oculta visualmente de las páginas solo las apps sueltas actualmente sugeridas en el dock,
-     * sin mutar el estado persistido ni tocar carpetas. Si una página queda vacía por completo y
-     * todavía existe otra con contenido, la omite en la proyección temporal. Se desactiva en modo edición.
+     * Resuelve las sugerencias solo para los huecos libres del dock, excluyendo lo fijado y la primera página.
      */
-    fun projectPagesForSuggestedDock(
+    fun resolveDockSuggestions(
         pages: List<HomePageModel>,
-        suggestedComponentKeys: Set<String>,
-        isEditMode: Boolean
-    ): List<HomePageModel> {
-        if (isEditMode || suggestedComponentKeys.isEmpty() || pages.isEmpty()) return pages
-        val projected = pages.map { page ->
-            val projectedItems = page.items.filterNot { item ->
-                item is GridItem.AppItem && item.componentKey in suggestedComponentKeys
-            }
-            if (projectedItems.size == page.items.size) {
-                page
-            } else {
-                page.copy(items = projectedItems.toImmutableList())
+        dockItems: List<DockItem>,
+        maxSlots: Int,
+        visibleApps: List<InstalledApp>,
+        recentAppKeys: List<String>,
+        launchCounts: Map<String, Int>,
+        hiddenPackages: Set<String> = emptySet()
+    ): List<InstalledApp> {
+        val freeSlots = (maxSlots - dockItems.size).coerceAtLeast(0)
+        if (freeSlots == 0) return emptyList()
+        val excluded = pinnedDockComponentKeys(dockItems) + firstPageComponentKeys(pages)
+        return suggest(
+            visibleApps = visibleApps,
+            recentAppKeys = recentAppKeys,
+            launchCounts = launchCounts,
+            hiddenPackages = hiddenPackages,
+            limit = freeSlots,
+            excludedComponentKeys = excluded
+        )
+    }
+
+    /**
+     * Conserva la posición de las sugeridas que siguen vigentes y rellena los huecos restantes con las nuevas.
+     */
+    fun preserveSuggestedOrder(
+        previousKeys: List<String>,
+        candidates: List<InstalledApp>,
+        limit: Int
+    ): List<InstalledApp> {
+        if (limit <= 0 || candidates.isEmpty()) return emptyList()
+        val byKey = candidates.associateBy { it.componentKey }
+        val result = ArrayList<InstalledApp>(limit.coerceAtMost(candidates.size))
+        val seen = HashSet<String>(limit)
+        for (key in previousKeys) {
+            if (result.size >= limit) break
+            val app = byKey[key] ?: continue
+            if (seen.add(key)) {
+                result.add(app)
             }
         }
-        val nonEmpty = projected.filter { it.items.isNotEmpty() }
-        return when {
-            nonEmpty.isEmpty() -> listOf(projected.first())
-            nonEmpty.size == projected.size -> projected
-            else -> nonEmpty
+        for (app in candidates) {
+            if (result.size >= limit) break
+            if (seen.add(app.componentKey)) {
+                result.add(app)
+            }
         }
+        return result
     }
 }

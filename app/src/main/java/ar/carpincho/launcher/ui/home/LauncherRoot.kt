@@ -247,24 +247,32 @@ fun LauncherRoot(
     } else {
         emptyMap()
     }
-    val recentAppKeys = if (dockConfig.enabled && dockConfig.useSuggestedApps && !overlayState.isEditMode) {
+    val recentAppKeys = if (dockConfig.enabled && dockConfig.useSuggestedApps) {
         remember(vm) { vm.state.map { it.recentAppKeys }.distinctUntilChanged() }
             .collectAsStateWithLifecycle(initialValue = initialSnapshot.recentAppKeys).value
     } else {
         emptyList()
     }
-    val dockPresentation = rememberDockPresentation(
+    val isForeground by vm.isForeground.collectAsStateWithLifecycle()
+    var suggestionRefreshToken by remember { mutableIntStateOf(0) }
+    var wasForegroundForSuggestions by remember { mutableStateOf(isForeground) }
+    LaunchedEffect(isForeground) {
+        if (isForeground && !wasForegroundForSuggestions) {
+            suggestionRefreshToken++
+        }
+        wasForegroundForSuggestions = isForeground
+    }
+    val dockImmutableItems = rememberDockPresentation(
         displayPages = displayPages,
         dockItems = dockItems,
         dockConfig = dockConfig,
-        isEditMode = overlayState.isEditMode,
         visibleApps = visibleApps,
         recentAppKeys = recentAppKeys,
-        appLaunchCounts = appLaunchCounts
+        appLaunchCounts = appLaunchCounts,
+        refreshToken = suggestionRefreshToken,
+        isLoaded = isLoaded
     )
-    val projectedDisplayPages = dockPresentation.projectedDisplayPages
-    val dockImmutableItems = dockPresentation.dockImmutableItems
-    val pageCount = projectedDisplayPages.size.coerceAtLeast(1)
+    val pageCount = displayPages.size.coerceAtLeast(1)
     val isCyclic = cyclicPages && pageCount > 1
     val showAddPageCardInEdit = overlayState.isEditMode && !isCyclic
     val pagerPageCount = if (isCyclic) GridEngine.CYCLIC_VIRTUAL_COUNT else pageCount + (if (showAddPageCardInEdit) 1 else 0)
@@ -287,7 +295,6 @@ fun LauncherRoot(
     val effectiveThemedFg = if (useThemedIcons) MaterialTheme.colorScheme.onPrimaryContainer.toArgb() else 0
     val legacyBg = MaterialTheme.colorScheme.surfaceVariant.toArgb()
     val density = LocalDensity.current
-    val isForeground by vm.isForeground.collectAsStateWithLifecycle()
 
     LaunchedEffect(pagerState.settledPage, pagerState.isScrollInProgress) {
         if (!pagerState.isScrollInProgress && !isRecentering &&
@@ -452,7 +459,7 @@ fun LauncherRoot(
             }
         }
         val prewarmRequests = remember(
-            projectedDisplayPages,
+            displayPages,
             dockImmutableItems,
             lastRealPage,
             isCyclic,
@@ -462,7 +469,7 @@ fun LauncherRoot(
             folderIconPx
         ) {
             buildPrewarmRequests(
-                pages = projectedDisplayPages,
+                pages = displayPages,
                 dockItems = dockImmutableItems,
                 currentPageIndex = lastRealPage,
                 isCyclic = isCyclic,
@@ -872,17 +879,38 @@ fun LauncherRoot(
                             dockItemId = dockApp.id
                         )
                     },
+                    onPinSuggestedApp = { app, targetIndex ->
+                        vm.workspace.addAppToDock(app, targetIndex)
+                    },
                     onDropItemToGrid = { dockItemId, dropPointerInRoot ->
                         val gridRect = gridBoundsInRoot ?: return@PersistentDock false
                         if (!gridRect.contains(dropPointerInRoot)) return@PersistentDock false
-                        val targetPage = displayPages.getOrNull(currentRealPage) ?: return@PersistentDock false
-                        val cols = gridConfig.columns.coerceAtLeast(1)
-                        val rows = gridConfig.rows.coerceAtLeast(1)
-                        val relX = ((dropPointerInRoot.x - gridRect.left) / gridRect.width.coerceAtLeast(1f)).coerceIn(0f, 0.999f)
-                        val relY = ((dropPointerInRoot.y - gridRect.top) / gridRect.height.coerceAtLeast(1f)).coerceIn(0f, 0.999f)
-                        val col = (relX * cols).toInt().coerceIn(0, cols - 1)
-                        val row = (relY * rows).toInt().coerceIn(0, rows - 1)
-                        vm.workspace.moveDockItemToPage(dockItemId, targetPage.id, col, row)
+                        if (ar.carpincho.launcher.domain.search.AppSuggestionsEngine.isSuggestedDockItemId(dockItemId)) {
+                            val componentKey = dockItemId.removePrefix(
+                                ar.carpincho.launcher.domain.search.AppSuggestionsEngine.SUGGESTED_ID_PREFIX
+                            )
+                            val suggestedApp = appsByKey[componentKey] ?: return@PersistentDock false
+                            when (vm.workspace.addAppToPage(suggestedApp, currentRealPage)) {
+                                AddAppOutcome.ADDED -> true
+                                AddAppOutcome.ALREADY_PLACED -> {
+                                    vm.showToast("Esa app ya está en tu pantalla o dock")
+                                    false
+                                }
+                                AddAppOutcome.PAGE_FULL -> {
+                                    vm.showToast("Página llena; probá crear o elegir otra")
+                                    false
+                                }
+                            }
+                        } else {
+                            val targetPage = displayPages.getOrNull(currentRealPage) ?: return@PersistentDock false
+                            val cols = gridConfig.columns.coerceAtLeast(1)
+                            val rows = gridConfig.rows.coerceAtLeast(1)
+                            val relX = ((dropPointerInRoot.x - gridRect.left) / gridRect.width.coerceAtLeast(1f)).coerceIn(0f, 0.999f)
+                            val relY = ((dropPointerInRoot.y - gridRect.top) / gridRect.height.coerceAtLeast(1f)).coerceIn(0f, 0.999f)
+                            val col = (relX * cols).toInt().coerceIn(0, cols - 1)
+                            val row = (relY * rows).toInt().coerceIn(0, rows - 1)
+                            vm.workspace.moveDockItemToPage(dockItemId, targetPage.id, col, row)
+                        }
                     },
                     isExternalDropTarget = isDraggingOverDock,
                     onBoundsChanged = { dockBoundsInRoot = it }
@@ -968,7 +996,7 @@ fun LauncherRoot(
                                         "edit-add-page-card"
                                     } else {
                                         val realIdx = if (isCyclic) GridEngine.cyclicPageIndex(virtualIdx, pageCount) else virtualIdx
-                                        val pageId = projectedDisplayPages.getOrNull(realIdx)?.id ?: "page-$realIdx"
+                                        val pageId = displayPages.getOrNull(realIdx)?.id ?: "page-$realIdx"
                                         if (isCyclic) "cyclic-$virtualIdx-$pageId" else pageId
                                     }
                                 },
@@ -1008,7 +1036,7 @@ fun LauncherRoot(
                                     return@HorizontalPager
                                 }
                                 val pageIdx = if (isCyclic) GridEngine.cyclicPageIndex(virtualIdx, pageCount) else virtualIdx
-                                val page = projectedDisplayPages.getOrNull(pageIdx) ?: return@HorizontalPager
+                                val page = displayPages.getOrNull(pageIdx) ?: return@HorizontalPager
                                 val allowNativeWidgets = GridEngine.shouldHostNativeWidgetsOnVirtualPage(
                                     virtualIdx = virtualIdx,
                                     currentVirtualPage = pagerState.currentPage,
@@ -1446,7 +1474,6 @@ fun LauncherRoot(
             )
         }
 
-        val suggestedDisabledMsg = stringResource(R.string.dock_suggested_disabled_on_pin)
         val dockHiddenMsg = stringResource(R.string.dock_currently_disabled_hint)
         overlayState.contextMenuTarget?.let { req ->
             val app = req.app
@@ -1496,10 +1523,6 @@ fun LauncherRoot(
                 },
                 onAddToDock = {
                     overlayState.contextMenuTarget = null
-                    if (dockConfig.useSuggestedApps) {
-                        vm.workspace.updateDockConfig(activeProfile, dockConfig.copy(useSuggestedApps = false))
-                        vm.showToast(suggestedDisabledMsg)
-                    }
                     vm.workspace.addAppToDock(app)
                     if (!dockConfig.enabled) {
                         vm.showToast(dockHiddenMsg)
@@ -1578,10 +1601,6 @@ fun LauncherRoot(
                 },
                 onPinToDock = {
                     overlayState.folderMenuTarget = null
-                    if (dockConfig.useSuggestedApps) {
-                        vm.workspace.updateDockConfig(activeProfile, dockConfig.copy(useSuggestedApps = false))
-                        vm.showToast(suggestedDisabledMsg)
-                    }
                     vm.workspace.moveGridItemToDock(req.pageId, folder.id)
                     if (!dockConfig.enabled) {
                         vm.showToast(dockHiddenMsg)
