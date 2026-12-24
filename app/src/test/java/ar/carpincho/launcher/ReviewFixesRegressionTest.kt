@@ -35,8 +35,8 @@ class ReviewFixesRegressionTest {
 
     @Test
     fun `rememberFormattedTime cachea el formateador 12h sin recrear SimpleDateFormat cada minuto`() {
-        val src = resolveProjectFile("src/main/java/ar/carpincho/launcher/ui/components/BuiltInWeatherClockWidget.kt").readText()
-        val fnStart = src.indexOf("private fun rememberFormattedTime(")
+        val src = resolveProjectFile("src/main/java/ar/carpincho/launcher/ui/components/WeatherClockParts.kt").readText()
+        val fnStart = src.indexOf("internal fun rememberFormattedTime(")
         assertTrue(fnStart >= 0)
         val fnBody = src.substring(fnStart, src.indexOf("fun formatTemperatureDisplay("))
         assertFalse(
