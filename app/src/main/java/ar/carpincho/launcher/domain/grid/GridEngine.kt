@@ -10,11 +10,9 @@ import ar.carpincho.launcher.domain.model.DockItem
 import ar.carpincho.launcher.domain.model.GridItem
 import ar.carpincho.launcher.domain.model.HomePageModel
 import ar.carpincho.launcher.domain.model.InstalledApp
-import ar.carpincho.launcher.domain.model.ItemPlacement
 import ar.carpincho.launcher.domain.model.LauncherPersistedState
 import ar.carpincho.launcher.domain.model.LayoutProfile
 import ar.carpincho.launcher.domain.model.PageDeletionPolicy
-import ar.carpincho.launcher.domain.model.ProfilePlacementOverride
 import ar.carpincho.launcher.domain.search.AppSearchEngine
 import kotlinx.collections.immutable.toImmutableList
 import java.util.UUID
@@ -318,222 +316,6 @@ object GridEngine {
             }
         }
         return if (allFit) pages else reflowPagesForGridChange(pages, cols, rows)
-    }
-
-    /**
-     * Extrae las ubicaciones (página, columna, fila y spans) de cada ítem para persistirlas por perfil.
-     */
-    fun extractPlacementOverride(pages: List<HomePageModel>): ProfilePlacementOverride {
-        val pageIds = pages.map { it.id }
-        val placements = LinkedHashMap<String, ItemPlacement>()
-        for (page in pages) {
-            for (item in page.items) {
-                placements[item.id] = ItemPlacement(
-                    pageId = page.id,
-                    col = item.col,
-                    row = item.row,
-                    colSpan = item.colSpan,
-                    rowSpan = item.rowSpan
-                )
-            }
-        }
-        return ProfilePlacementOverride(pageIds = pageIds, placements = placements)
-    }
-
-    /**
-     * Proyecta las páginas canónicas para un perfil dado usando su override si existe,
-     * o haciendo reflow no destructivo si todavía no fue editado en ese perfil.
-     */
-    fun projectPagesForProfile(
-        canonicalPages: List<HomePageModel>,
-        override: ProfilePlacementOverride?,
-        cols: Int,
-        rows: Int
-    ): List<HomePageModel> {
-        if (override == null) {
-            return adaptPagesForGrid(canonicalPages, cols, rows)
-        }
-        val safeCols = cols.coerceAtLeast(1)
-        val safeRows = rows.coerceAtLeast(1)
-        val canonicalItemsById = LinkedHashMap<String, GridItem>()
-        for (page in canonicalPages) {
-            for (item in page.items) {
-                canonicalItemsById[item.id] = item
-            }
-        }
-
-        val orderedPageIds = override.pageIds
-            .ifEmpty { canonicalPages.map { it.id } }
-            .distinct()
-            .ifEmpty { listOf("page-1") }
-        val pageBuckets = linkedMapOf<String, MutableList<GridItem>>()
-        for (id in orderedPageIds) {
-            pageBuckets[id] = mutableListOf()
-        }
-
-        val unplacedItems = mutableListOf<GridItem>()
-        for ((itemId, item) in canonicalItemsById) {
-            val placement = override.placements[itemId]
-            if (placement == null) {
-                unplacedItems += item
-                continue
-            }
-            val targetBucket = pageBuckets.getOrPut(placement.pageId) { mutableListOf() }
-            val positioned = fitItemSpanToGrid(
-                withPlacement(item, placement.col, placement.row, placement.colSpan, placement.rowSpan),
-                safeCols,
-                safeRows
-            )
-            val currentPage = HomePageModel(id = placement.pageId, items = targetBucket)
-            if (isWithinBounds(positioned.bounds, safeCols, safeRows) &&
-                !hasCollision(positioned.bounds, targetBucket)
-            ) {
-                targetBucket += positioned
-            } else {
-                val fallback = placeItemOrFindFree(currentPage, positioned, safeCols, safeRows)
-                if (fallback != null) {
-                    targetBucket.clear()
-                    targetBucket.addAll(fallback.items)
-                } else {
-                    unplacedItems += positioned
-                }
-            }
-        }
-
-        val resultPages = pageBuckets.entries.map { (id, items) ->
-            HomePageModel(id = id, items = items.toList())
-        }.toMutableList()
-
-        for (rawExtra in unplacedItems) {
-            val fitted = fitItemSpanToGrid(rawExtra, safeCols, safeRows)
-            var placed = false
-            for (idx in resultPages.indices) {
-                val updated = placeItemOrFindFree(resultPages[idx], fitted, safeCols, safeRows)
-                if (updated != null) {
-                    resultPages[idx] = updated
-                    placed = true
-                    break
-                }
-            }
-            if (!placed) {
-                var extraIdx = resultPages.size + 1
-                var extraId = "page-$extraIdx"
-                while (resultPages.any { it.id == extraId }) {
-                    extraIdx++
-                    extraId = "page-$extraIdx"
-                }
-                resultPages += HomePageModel(id = extraId, items = listOf(fitted.movedTo(0, 0)))
-            }
-        }
-
-        return adaptPagesForGrid(
-            pages = resultPages.ifEmpty { listOf(HomePageModel(id = "page-1")) },
-            cols = safeCols,
-            rows = safeRows
-        )
-    }
-
-    /**
-     * Sincroniza altas, bajas y cambios de contenido (ej. carpetas) desde una mutación hecha en
-     * otro perfil hacia las páginas canónicas sin alterar las posiciones ya guardadas en el layout canónico.
-     */
-    fun syncCanonicalMembership(
-        canonicalPages: List<HomePageModel>,
-        mutatedProfilePages: List<HomePageModel>,
-        canonicalCols: Int,
-        canonicalRows: Int
-    ): List<HomePageModel> {
-        val safeCols = canonicalCols.coerceAtLeast(1)
-        val safeRows = canonicalRows.coerceAtLeast(1)
-        val mutatedById = LinkedHashMap<String, GridItem>()
-        val mutatedPageIdByItemId = HashMap<String, String>()
-        for (page in mutatedProfilePages) {
-            for (item in page.items) {
-                mutatedById[item.id] = item
-                mutatedPageIdByItemId[item.id] = page.id
-            }
-        }
-
-        val existingIds = HashSet<String>()
-        val updatedCanonical = canonicalPages.map { page ->
-            val kept = page.items.mapNotNull { oldItem ->
-                val mutated = mutatedById[oldItem.id] ?: return@mapNotNull null
-                existingIds += oldItem.id
-                // Conservamos col/row/span canónicos y actualizamos solo el contenido del ítem
-                withPlacement(mutated, oldItem.col, oldItem.row, oldItem.colSpan, oldItem.rowSpan)
-            }
-            page.copy(items = kept.toImmutableList())
-        }.toMutableList()
-        if (updatedCanonical.isEmpty()) {
-            updatedCanonical += HomePageModel(id = "page-1")
-        }
-
-        val newItems = mutatedById.values.filter { it.id !in existingIds }
-        for (newItem in newItems) {
-            val preferredPageId = mutatedPageIdByItemId[newItem.id]
-            val preferredIdx = updatedCanonical.indexOfFirst { it.id == preferredPageId }
-            var placed = false
-            if (preferredIdx >= 0) {
-                val updated = placeItemOrFindFree(updatedCanonical[preferredIdx], newItem, safeCols, safeRows)
-                if (updated != null) {
-                    updatedCanonical[preferredIdx] = updated
-                    placed = true
-                }
-            }
-            if (!placed) {
-                for (idx in updatedCanonical.indices) {
-                    val updated = placeItemOrFindFree(updatedCanonical[idx], newItem, safeCols, safeRows)
-                    if (updated != null) {
-                        updatedCanonical[idx] = updated
-                        placed = true
-                        break
-                    }
-                }
-            }
-            if (!placed) {
-                var extraIdx = updatedCanonical.size + 1
-                var extraId = "page-$extraIdx"
-                while (updatedCanonical.any { it.id == extraId }) {
-                    extraIdx++
-                    extraId = "page-$extraIdx"
-                }
-                updatedCanonical += HomePageModel(id = extraId, items = listOf(newItem.movedTo(0, 0)))
-            }
-        }
-        return updatedCanonical.toList()
-    }
-
-    fun prunePlacementOverrides(
-        overrides: Map<LayoutProfile, ProfilePlacementOverride>,
-        validItemIds: Set<String>
-    ): Map<LayoutProfile, ProfilePlacementOverride> {
-        if (overrides.isEmpty()) return emptyMap()
-        return overrides.mapValues { (_, override) ->
-            override.copy(placements = override.placements.filterKeys { it in validItemIds })
-        }
-    }
-
-    private fun withPlacement(
-        item: GridItem,
-        col: Int,
-        row: Int,
-        colSpan: Int,
-        rowSpan: Int
-    ): GridItem = when (item) {
-        is GridItem.AppItem -> item.copy(col = col, row = row)
-        is GridItem.FolderItem -> item.copy(col = col, row = row)
-        is GridItem.NativeWidgetItem -> item.copy(
-            col = col,
-            row = row,
-            colSpan = colSpan.coerceAtLeast(1),
-            rowSpan = rowSpan.coerceAtLeast(1)
-        )
-        is GridItem.WeatherClockWidgetItem -> item.copy(
-            col = col,
-            row = row,
-            colSpan = colSpan.coerceAtLeast(1),
-            rowSpan = rowSpan.coerceAtLeast(1)
-        )
     }
 
     /**
@@ -981,10 +763,8 @@ object GridEngine {
         }
 
         val finalPages = sanitizedPages.toList().ifEmpty { listOf(HomePageModel(id = "page-1")) }
-        val validItemIds = finalPages.asSequence().flatMap { it.items.asSequence() }.map { it.id }.toSet()
         return state.copy(
             pages = finalPages,
-            placementOverridesByProfile = prunePlacementOverrides(state.placementOverridesByProfile, validItemIds),
             dockItems = sanitizedDock,
             dockConfigsByProfile = normDockConfigs
         )

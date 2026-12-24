@@ -763,8 +763,7 @@ class LauncherCoordinatorTest {
     }
 
     @Test
-    fun `editar en portrait o split screen luego de ordenar en tablet landscape no destruye el layout landscape`() = runTest {
-        // 1. Arrancamos en tablet landscape (8x4) con 6 ítems en la fila 3 y col 6..7 (fuera de 4x5)
+    fun `lista unica canonica adapta items sin perder elementos al cambiar de perfil`() = runTest {
         val landscapeItems = listOf(
             GridItem.AppItem("a1", "com.a/.Main", "com.a", col = 0, row = 0),
             GridItem.AppItem("a2", "com.b/.Main", "com.b", col = 7, row = 3),
@@ -794,90 +793,18 @@ class LauncherCoordinatorTest {
         manager.markLoaded(store.load())
         assertEquals(LayoutProfile.EXPANDED_LANDSCAPE, manager.activeProfile.value)
 
-        // 2. Rotamos a portrait / split screen (4x5): los ítems de col>=4 hacen reflow
+        // Rotar a portrait (4x5): displayPages adapta todos los ítems sin perder ninguno y sin mutar pages canónicas
         manager.updateWindowMetrics(widthDp = 400, heightDp = 800)
         assertEquals(LayoutProfile.COMPACT_PORTRAIT, manager.activeProfile.value)
-        val portraitPages = manager.displayPages.value
-        val itemToMove = portraitPages.flatMap { it.items }.first { it.id == "a2" }
-        val pageOfItem = portraitPages.first { p -> p.items.any { it.id == itemToMove.id } }
+        val portraitIds = manager.displayPages.value.flatMap { it.items }.map { it.id }.toSet()
+        assertEquals(landscapeItems.map { it.id }.toSet(), portraitIds)
+        assertEquals(7, manager.state.value.pages.first().items.first { it.id == "a2" }.col)
 
-        // 3. Movemos un ítem mientras estamos en portrait
-        manager.updatePagesAtomically(
-            targetDisplayPageId = pageOfItem.id,
-            itemId = itemToMove.id
-        ) { current, resolvedPageId ->
-            val nextPages = current.pages.map { p ->
-                if (p.id == resolvedPageId) {
-                    p.copy(items = p.items.map { if (it.id == itemToMove.id) it.movedTo(2, 2) else it }.toImmutableList())
-                } else p
-            }
-            current.copy(pages = nextPages)
-        }
-
-        // 4. Volvemos a tablet landscape: el layout original de landscape debe seguir intacto
+        // Volver a landscape: las coordenadas canónicas siguen intactas
         manager.updateWindowMetrics(widthDp = 1280, heightDp = 800)
         assertEquals(LayoutProfile.EXPANDED_LANDSCAPE, manager.activeProfile.value)
         val restoredLandscape = manager.displayPages.value.first().items.associateBy { it.id }
         assertEquals(7, restoredLandscape["a2"]?.col)
         assertEquals(3, restoredLandscape["a2"]?.row)
-        assertEquals(6, restoredLandscape["a3"]?.col)
-        assertEquals(3, restoredLandscape["a3"]?.row)
-    }
-
-    @Test
-    fun `requestRefreshApps con ALPHABETICAL_ASC en portrait no reempaqueta override de tablet landscape`() = runTest {
-        val landscapeOverride = ar.carpincho.launcher.domain.model.ProfilePlacementOverride(
-            pageIds = listOf("p1"),
-            placements = mapOf(
-                "a1" to ar.carpincho.launcher.domain.model.ItemPlacement("p1", col = 7, row = 3),
-                "a2" to ar.carpincho.launcher.domain.model.ItemPlacement("p1", col = 6, row = 2)
-            )
-        )
-        val store = FakeStateStore(
-            LauncherPersistedState(
-                pages = listOf(
-                    HomePageModel(
-                        id = "p1",
-                        items = listOf(
-                            GridItem.AppItem("a1", "com.z/.Main", "com.z", col = 0, row = 0),
-                            GridItem.AppItem("a2", "com.a/.Main", "com.a", col = 1, row = 0)
-                        )
-                    )
-                ),
-                sortMode = ar.carpincho.launcher.domain.model.AppSortMode.ALPHABETICAL_ASC,
-                placementOverridesByProfile = mapOf(LayoutProfile.EXPANDED_LANDSCAPE to landscapeOverride),
-                gridConfigsByProfile = mapOf(
-                    LayoutProfile.EXPANDED_LANDSCAPE to GridConfig(columns = 8, rows = 4),
-                    LayoutProfile.COMPACT_PORTRAIT to GridConfig(columns = 4, rows = 5)
-                )
-            )
-        )
-        val manager = LauncherStateManager(
-            store = store,
-            scope = backgroundScope,
-            onStartWeatherLoop = {},
-            initialProfile = LayoutProfile.COMPACT_PORTRAIT,
-            nowMs = { testScheduler.currentTime }
-        )
-        manager.markLoaded(store.load())
-
-        manager.requestRefreshApps(
-            debounceMs = 0L,
-            loadApps = {
-                listOf(
-                    InstalledApp("com.z/.Main", "com.z", ".Main", "Zeta", "zeta"),
-                    InstalledApp("com.a/.Main", "com.a", ".Main", "Alpha", "alpha"),
-                    InstalledApp("com.m/.Main", "com.m", ".Main", "Mid", "mid")
-                )
-            }
-        )
-        runCurrent()
-
-        // El override de landscape no debe haberse borrado ni reempaquetado con 4x5
-        val savedOverride = manager.state.value.placementOverridesByProfile[LayoutProfile.EXPANDED_LANDSCAPE]
-        assertEquals(7, savedOverride?.placements?.get("a1")?.col)
-        assertEquals(3, savedOverride?.placements?.get("a1")?.row)
-        assertEquals(6, savedOverride?.placements?.get("a2")?.col)
-        assertEquals(2, savedOverride?.placements?.get("a2")?.row)
     }
 }

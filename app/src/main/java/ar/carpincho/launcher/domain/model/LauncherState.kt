@@ -42,7 +42,6 @@ data class GesturesConfig(
 data class LauncherPersistedState(
     val schemaVersion: Int = CURRENT_SCHEMA_VERSION,
     val pages: List<HomePageModel> = listOf(HomePageModel(id = "page-1")),
-    val placementOverridesByProfile: Map<LayoutProfile, ProfilePlacementOverride> = emptyMap(),
     val dockItems: List<DockItem> = emptyList(),
     val dockConfigsByProfile: Map<LayoutProfile, DockConfig> = DockConfig.defaultMap(),
     val gridConfigsByProfile: Map<LayoutProfile, GridConfig> = GridConfig.defaultMap(),

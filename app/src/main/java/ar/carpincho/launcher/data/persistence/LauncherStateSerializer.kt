@@ -19,13 +19,11 @@ import ar.carpincho.launcher.domain.model.GridItem
 import ar.carpincho.launcher.domain.model.HomeGestureAction
 import ar.carpincho.launcher.domain.model.HomePageModel
 import ar.carpincho.launcher.domain.model.IconShape
-import ar.carpincho.launcher.domain.model.ItemPlacement
 import ar.carpincho.launcher.domain.model.LauncherPersistedState
 import ar.carpincho.launcher.domain.model.LayoutProfile
 import ar.carpincho.launcher.domain.model.MAX_LAUNCH_COUNT_ENTRIES
 import ar.carpincho.launcher.domain.model.MAX_RECENT_APPS
 import ar.carpincho.launcher.domain.model.PageIndicatorStyle
-import ar.carpincho.launcher.domain.model.ProfilePlacementOverride
 import ar.carpincho.launcher.domain.model.ScreenOrientationMode
 import ar.carpincho.launcher.domain.model.SurfaceStyle
 import ar.carpincho.launcher.domain.model.ThemeMode
@@ -57,27 +55,6 @@ object LauncherStateSerializer {
                 })
             }
         })
-
-        if (state.placementOverridesByProfile.isNotEmpty()) {
-            root.put("placementOverridesByProfile", JSONObject().apply {
-                state.placementOverridesByProfile.forEach { (profile, override) ->
-                    put(profile.name, JSONObject().apply {
-                        put("pageIds", JSONArray(override.pageIds))
-                        put("placements", JSONObject().apply {
-                            override.placements.forEach { (itemId, placement) ->
-                                put(itemId, JSONObject().apply {
-                                    put("pageId", placement.pageId)
-                                    put("col", placement.col)
-                                    put("row", placement.row)
-                                    put("colSpan", placement.colSpan)
-                                    put("rowSpan", placement.rowSpan)
-                                })
-                            }
-                        })
-                    })
-                }
-            })
-        }
 
         root.put("dockItems", JSONArray().apply {
             state.dockItems.forEach { dockItem -> put(serializeDockItem(dockItem)) }
@@ -425,44 +402,10 @@ object LauncherStateSerializer {
                 .take(MAX_LAUNCH_COUNT_ENTRIES)
                 .toMap()
 
-            val parsedOverrides = buildMap {
-                val overridesObj = root.optJSONObject("placementOverridesByProfile") ?: return@buildMap
-                LayoutProfile.entries.forEach { profile ->
-                    val pObj = overridesObj.optJSONObject(profile.name) ?: return@forEach
-                    val pageIds = readStringList(pObj.optJSONArray("pageIds"))
-                    val placementsObj = pObj.optJSONObject("placements")
-                    val placements = buildMap {
-                        if (placementsObj != null) {
-                            val keys = placementsObj.keys()
-                            while (keys.hasNext()) {
-                                val itemId = keys.next().trim()
-                                val itemPlacementObj = placementsObj.optJSONObject(itemId) ?: continue
-                                val pageId = itemPlacementObj.optString("pageId", "").trim()
-                                if (itemId.isEmpty() || pageId.isEmpty()) continue
-                                put(
-                                    itemId,
-                                    ItemPlacement(
-                                        pageId = pageId,
-                                        col = itemPlacementObj.optInt("col", 0).coerceAtLeast(0),
-                                        row = itemPlacementObj.optInt("row", 0).coerceAtLeast(0),
-                                        colSpan = itemPlacementObj.optInt("colSpan", 1).coerceAtLeast(1),
-                                        rowSpan = itemPlacementObj.optInt("rowSpan", 1).coerceAtLeast(1)
-                                    )
-                                )
-                            }
-                        }
-                    }
-                    if (pageIds.isNotEmpty() || placements.isNotEmpty()) {
-                        put(profile, ProfilePlacementOverride(pageIds = pageIds, placements = placements))
-                    }
-                }
-            }
-
             GridEngine.sanitizeStateInvariants(
                 LauncherPersistedState(
                     schemaVersion = CURRENT_SCHEMA_VERSION,
                     pages = parsedPages,
-                    placementOverridesByProfile = parsedOverrides,
                     dockItems = parsedDock,
                     dockConfigsByProfile = dockConfigsByProfile,
                     gridConfigsByProfile = gridMap,

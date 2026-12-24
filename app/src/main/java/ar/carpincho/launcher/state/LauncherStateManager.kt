@@ -181,41 +181,19 @@ class LauncherStateManager(
         transform: (LauncherPersistedState, resolvedPageId: String) -> StateMutation<R>
     ): R {
         return mutateState(immediate = immediate) { current ->
-            val profile = _activeProfile.value
             val adapted = _displayPages.value
-            val isProfileScoped = targetDisplayPageId != "dock" &&
-                (current.placementOverridesByProfile.containsKey(profile) || adapted != current.pages)
-            if (isProfileScoped) {
-                val viewState = current.copy(pages = adapted)
-                val resolvedId = when {
-                    itemId != null -> adapted.firstOrNull { p -> p.items.any { it.id == itemId } }?.id
-                        ?: targetDisplayPageId
-                    else -> targetDisplayPageId
-                }
-                val mutation = transform(viewState, resolvedId)
-                val next = finalizeProfileScopedMutation(current, mutation.nextState, profile)
-                StateMutation(nextState = next, result = mutation.result)
+            val baseState = if (targetDisplayPageId != "dock" && adapted != current.pages) {
+                current.copy(pages = adapted)
             } else {
-                val resolvedId = when {
-                    targetDisplayPageId == "dock" -> "dock"
-                    itemId != null -> current.pages.firstOrNull { p -> p.items.any { it.id == itemId } }?.id
-                        ?: targetDisplayPageId
-                    else -> targetDisplayPageId
-                }
-                val mutation = transform(current, resolvedId)
-                val validIds = mutation.nextState.pages.asSequence().flatMap { it.items.asSequence() }.map { it.id }.toSet()
-                val next = if (mutation.nextState.placementOverridesByProfile.isEmpty()) {
-                    mutation.nextState
-                } else {
-                    mutation.nextState.copy(
-                        placementOverridesByProfile = GridEngine.prunePlacementOverrides(
-                            mutation.nextState.placementOverridesByProfile,
-                            validIds
-                        )
-                    )
-                }
-                StateMutation(nextState = next, result = mutation.result)
+                current
             }
+            val resolvedId = when {
+                targetDisplayPageId == "dock" -> "dock"
+                itemId != null -> baseState.pages.firstOrNull { p -> p.items.any { it.id == itemId } }?.id
+                    ?: targetDisplayPageId
+                else -> targetDisplayPageId
+            }
+            transform(baseState, resolvedId)
         }
     }
 
@@ -239,31 +217,10 @@ class LauncherStateManager(
         transform: (LauncherPersistedState, resolvedIndex: Int) -> StateMutation<R>
     ): R {
         return mutateState(immediate = immediate) { current ->
-            val profile = _activeProfile.value
             val adapted = _displayPages.value
-            val isProfileScoped = current.placementOverridesByProfile.containsKey(profile) || adapted != current.pages
-            if (isProfileScoped) {
-                val viewState = current.copy(pages = adapted)
-                val safeIdx = targetDisplayPageIndex.coerceIn(0, (adapted.size - 1).coerceAtLeast(0))
-                val mutation = transform(viewState, safeIdx)
-                val next = finalizeProfileScopedMutation(current, mutation.nextState, profile)
-                StateMutation(nextState = next, result = mutation.result)
-            } else {
-                val safeIdx = targetDisplayPageIndex.coerceIn(0, (current.pages.size - 1).coerceAtLeast(0))
-                val mutation = transform(current, safeIdx)
-                val validIds = mutation.nextState.pages.asSequence().flatMap { it.items.asSequence() }.map { it.id }.toSet()
-                val next = if (mutation.nextState.placementOverridesByProfile.isEmpty()) {
-                    mutation.nextState
-                } else {
-                    mutation.nextState.copy(
-                        placementOverridesByProfile = GridEngine.prunePlacementOverrides(
-                            mutation.nextState.placementOverridesByProfile,
-                            validIds
-                        )
-                    )
-                }
-                StateMutation(nextState = next, result = mutation.result)
-            }
+            val baseState = if (adapted != current.pages) current.copy(pages = adapted) else current
+            val safeIdx = targetDisplayPageIndex.coerceIn(0, (baseState.pages.size - 1).coerceAtLeast(0))
+            transform(baseState, safeIdx)
         }
     }
 
@@ -321,31 +278,6 @@ class LauncherStateManager(
         }
     }
 
-    private fun finalizeProfileScopedMutation(
-        canonicalBefore: LauncherPersistedState,
-        mutatedView: LauncherPersistedState,
-        profile: LayoutProfile
-    ): LauncherPersistedState {
-        val canonicalCols = LayoutProfile.entries.maxOf { mutatedView.gridConfigFor(it).columns }.coerceAtLeast(4)
-        val canonicalRows = LayoutProfile.entries.maxOf { mutatedView.gridConfigFor(it).rows }.coerceAtLeast(5)
-        val syncedCanonical = GridEngine.syncCanonicalMembership(
-            canonicalPages = canonicalBefore.pages,
-            mutatedProfilePages = mutatedView.pages,
-            canonicalCols = canonicalCols,
-            canonicalRows = canonicalRows
-        )
-        val validIds = syncedCanonical.asSequence().flatMap { it.items.asSequence() }.map { it.id }.toSet()
-        val prunedOtherOverrides = GridEngine.prunePlacementOverrides(
-            mutatedView.placementOverridesByProfile - profile,
-            validIds
-        )
-        val profileOverride = GridEngine.extractPlacementOverride(mutatedView.pages)
-        return mutatedView.copy(
-            pages = syncedCanonical,
-            placementOverridesByProfile = prunedOtherOverrides + (profile to profileOverride)
-        )
-    }
-
     /**
      * Recarga las apps instaladas con debounce opcional y reconcilia atómicamente sobre el último estado
      * sin pisar mutaciones concurrentes ocurridas mientras se leía PackageManager.
@@ -391,21 +323,12 @@ class LauncherStateManager(
                         launchCounts = latest.appLaunchCounts
                     )
                 }
-                val validIds = finalPages.asSequence().flatMap { it.items.asSequence() }.map { it.id }.toSet()
-                val prunedOverrides = GridEngine.prunePlacementOverrides(
-                    latest.placementOverridesByProfile,
-                    validIds
-                )
-                if (finalPages == latest.pages &&
-                    reconciled.dockItems == latest.dockItems &&
-                    prunedOverrides == latest.placementOverridesByProfile
-                ) {
+                if (finalPages == latest.pages && reconciled.dockItems == latest.dockItems) {
                     latest
                 } else {
                     latest.copy(
                         pages = finalPages,
-                        dockItems = reconciled.dockItems,
-                        placementOverridesByProfile = prunedOverrides
+                        dockItems = reconciled.dockItems
                     )
                 }
             }
@@ -745,14 +668,8 @@ class LauncherStateManager(
     }
 
     private fun recomputeDisplayPagesLocked(current: LauncherPersistedState) {
-        val profile = _activeProfile.value
-        val cfg = current.gridConfigFor(profile)
-        _displayPages.value = GridEngine.projectPagesForProfile(
-            canonicalPages = current.pages,
-            override = current.placementOverridesByProfile[profile],
-            cols = cfg.columns,
-            rows = cfg.rows
-        )
+        val cfg = current.gridConfigFor(_activeProfile.value)
+        _displayPages.value = GridEngine.adaptPagesForGrid(current.pages, cfg.columns, cfg.rows)
     }
 
     private fun scheduleSaveLocked(immediate: Boolean) {

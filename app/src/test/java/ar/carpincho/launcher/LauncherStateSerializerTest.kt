@@ -25,6 +25,7 @@ import ar.carpincho.launcher.domain.model.WallpaperConfig
 import ar.carpincho.launcher.domain.model.WallpaperRotationSource
 import ar.carpincho.launcher.domain.model.WeatherWidgetConfig
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -343,10 +344,10 @@ class LauncherStateSerializerTest {
     }
 
     @Test
-    fun `migra fixture schemaVersion 2 sin placementOverridesByProfile y preserva overrides v3`() {
-        val v2Fixture = """
+    fun `ignora campo legacy placementOverridesByProfile en JSON antiguos sin perder pages`() {
+        val legacyJson = """
             {
-              "schemaVersion": 2,
+              "schemaVersion": 3,
               "pages": [
                 {
                   "id": "page-1",
@@ -355,32 +356,22 @@ class LauncherStateSerializerTest {
                   ]
                 }
               ],
+              "placementOverridesByProfile": {
+                "COMPACT_PORTRAIT": {
+                  "pageIds": ["page-1"],
+                  "placements": {
+                    "a1": {"pageId": "page-1", "col": 2, "row": 4}
+                  }
+                }
+              },
               "dockItems": []
             }
         """.trimIndent()
-        val migrated = LauncherStateSerializer.fromJsonOrNull(v2Fixture)
-        assertEquals(0, migrated?.placementOverridesByProfile?.size)
+        val migrated = LauncherStateSerializer.fromJsonOrNull(legacyJson)
         assertEquals(7, migrated?.pages?.firstOrNull()?.items?.firstOrNull()?.col)
-
-        val withOverride = migrated!!.copy(
-            placementOverridesByProfile = mapOf(
-                LayoutProfile.COMPACT_PORTRAIT to ar.carpincho.launcher.domain.model.ProfilePlacementOverride(
-                    pageIds = listOf("page-1"),
-                    placements = mapOf(
-                        "a1" to ar.carpincho.launcher.domain.model.ItemPlacement("page-1", col = 2, row = 4)
-                    )
-                )
-            )
-        )
-        val roundTrip = LauncherStateSerializer.fromJsonOrNull(LauncherStateSerializer.toJson(withOverride))
-        assertEquals(
-            2,
-            roundTrip?.placementOverridesByProfile?.get(LayoutProfile.COMPACT_PORTRAIT)?.placements?.get("a1")?.col
-        )
-        assertEquals(
-            4,
-            roundTrip?.placementOverridesByProfile?.get(LayoutProfile.COMPACT_PORTRAIT)?.placements?.get("a1")?.row
-        )
+        assertEquals(3, migrated?.pages?.firstOrNull()?.items?.firstOrNull()?.row)
+        val reserialized = LauncherStateSerializer.toJson(migrated!!)
+        assertFalse(reserialized.contains("placementOverridesByProfile"))
     }
 
     @Test

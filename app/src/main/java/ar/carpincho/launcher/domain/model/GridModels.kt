@@ -301,21 +301,6 @@ data class HomePageModel(
 }
 
 @Immutable
-data class ItemPlacement(
-    val pageId: String,
-    val col: Int,
-    val row: Int,
-    val colSpan: Int = 1,
-    val rowSpan: Int = 1
-)
-
-@Immutable
-data class ProfilePlacementOverride(
-    val pageIds: List<String>,
-    val placements: Map<String, ItemPlacement>
-)
-
-@Immutable
 sealed interface DockItem {
     val id: String
 
