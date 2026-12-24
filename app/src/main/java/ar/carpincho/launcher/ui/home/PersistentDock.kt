@@ -47,7 +47,8 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.runtime.collectAsState
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -305,6 +306,7 @@ fun PersistentDock(
             ),
         contentAlignment = Alignment.Center
     ) {
+        val notificationCounts by ar.carpincho.launcher.data.notifications.NotificationBadgeStore.counts.collectAsStateWithLifecycle()
         if (dockItems.isEmpty()) {
             val emptyHintContent: @Composable () -> Unit = {
                 Row(
@@ -540,7 +542,7 @@ fun PersistentDock(
                                     val openDockAppMenu: () -> Unit = {
                                         if (app != null && onAppLongPress != null) {
                                             onAppLongPress(app, item, dockAppAnchorHolder[0])
-                                        } else {
+                                        } else if (!item.id.startsWith("suggested-")) {
                                             menuForDockId = item.id
                                         }
                                     }
@@ -690,25 +692,41 @@ fun PersistentDock(
                                                 }
                                             )
                                             .onSecondaryClick(item.id) { menuForDockId = item.id }
+                                            .then(
+                                                if (dockCoverApp != null && !isEditMode) {
+                                                    Modifier.pointerInput(item.id, dockCoverApp.componentKey) {
+                                                        var dragY = 0f
+                                                        var launched = false
+                                                        detectVerticalDragGestures(
+                                                            onDragStart = { dragY = 0f; launched = false },
+                                                            onVerticalDrag = { _, dy ->
+                                                                dragY += dy
+                                                                if (!launched && dragY < -24.dp.toPx()) {
+                                                                    launched = true
+                                                                    onLaunchApp(dockCoverApp)
+                                                                }
+                                                            }
+                                                        )
+                                                    }
+                                                } else {
+                                                    Modifier
+                                                }
+                                            )
                                             .combinedClickable(
                                                 onClickLabel = "Abrir carpeta ${item.name}",
                                                 onLongClickLabel = "Opciones de carpeta ${item.name}",
                                                 onClick = {
-                                                    if (!isEditMode && dockCoverApp != null) {
-                                                        onLaunchApp(dockCoverApp)
-                                                    } else {
-                                                        onOpenDockFolder(
-                                                            GridItem.FolderItem(
-                                                                id = item.id,
-                                                                name = item.name,
-                                                                appKeys = item.appKeys,
-                                                                col = 0,
-                                                                row = 0,
-                                                                coverAppKey = item.coverAppKey
-                                                            ),
-                                                            dockFolderAnchorHolder[0]
-                                                        )
-                                                    }
+                                                    onOpenDockFolder(
+                                                        GridItem.FolderItem(
+                                                            id = item.id,
+                                                            name = item.name,
+                                                            appKeys = item.appKeys,
+                                                            col = 0,
+                                                            row = 0,
+                                                            coverAppKey = item.coverAppKey
+                                                        ),
+                                                        dockFolderAnchorHolder[0]
+                                                    )
                                                 },
                                                 onLongClick = { menuForDockId = item.id }
                                             )
@@ -716,8 +734,7 @@ fun PersistentDock(
                                 }
                             }
 
-            val notificationCounts by ar.carpincho.launcher.data.notifications.NotificationBadgeStore.counts.collectAsState()
-            if (isEditMode) {
+                            if (isEditMode) {
                                 Box(
                                     modifier = Modifier
                                         .size(48.dp)
@@ -754,7 +771,7 @@ fun PersistentDock(
                             }
 
                             DropdownMenu(
-                                expanded = menuForDockId == item.id,
+                                expanded = menuForDockId == item.id && !item.id.startsWith("suggested-"),
                                 onDismissRequest = { menuForDockId = null }
                             ) {
                                 if (index > 0) {

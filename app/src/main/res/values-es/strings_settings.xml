@@ -97,7 +97,6 @@
     <string name="settings_themed_icons_sub">Tiñe los íconos compatibles con la paleta activa</string>
     <string name="settings_notification_badges">Puntos de notificación</string>
     <string name="settings_notification_badges_sub">Muestra un punto en íconos y carpetas con notificaciones activas</string>
-    <string name="settings_notification_access_title">Activar acceso a notificaciones</string>
     <string name="settings_notification_access_sub">Requerido por Android para mostrar puntos en apps con notificaciones pendientes</string>
     <string name="settings_glass_section">Superficies glass (Dock, carpetas y widgets)</string>
     <string name="settings_surface_style">Estilo de superficie</string>

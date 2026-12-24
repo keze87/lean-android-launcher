@@ -1298,14 +1298,14 @@ fun HomeGridPage(
                                                 if (effectiveCoverApp != null && !isEditMode) {
                                                     Modifier.pointerInput(item.id, effectiveCoverApp.componentKey) {
                                                         var dragY = 0f
-                                                        var opened = false
+                                                        var launched = false
                                                         detectVerticalDragGestures(
-                                                            onDragStart = { dragY = 0f; opened = false },
+                                                            onDragStart = { dragY = 0f; launched = false },
                                                             onVerticalDrag = { _, dy ->
                                                                 dragY += dy
-                                                                if (!opened && dragY < -24.dp.toPx()) {
-                                                                    opened = true
-                                                                    onOpenFolder(item, anchorBoundsHolder[0])
+                                                                if (!launched && dragY < -24.dp.toPx()) {
+                                                                    launched = true
+                                                                    onLaunchApp(effectiveCoverApp)
                                                                 }
                                                             }
                                                         )
@@ -1316,13 +1316,7 @@ fun HomeGridPage(
                                             )
                                             .combinedClickable(
                                                 onClickLabel = "Abrir carpeta ${item.name}",
-                                                onClick = {
-                                                    if (!isEditMode && effectiveCoverApp != null) {
-                                                        onLaunchApp(effectiveCoverApp)
-                                                    } else {
-                                                        onOpenFolder(item, anchorBoundsHolder[0])
-                                                    }
-                                                },
+                                                onClick = { onOpenFolder(item, anchorBoundsHolder[0]) },
                                                 onLongClickLabel = if (isEditMode) null else "Editar pantalla",
                                                 onLongClick = {
                                                     if (resolveFolderLongPressAction(currentIsEditMode)) {
