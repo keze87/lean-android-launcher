@@ -173,6 +173,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 internal fun computeEditModePageScale(isEditMode: Boolean): Float = if (isEditMode) 0.88f else 1f
@@ -202,7 +204,29 @@ fun LauncherRoot(
     val hostView = LocalView.current
     val scope = rememberCoroutineScope()
 
-    val state by vm.state.collectAsStateWithLifecycle()
+    val initialSnapshot = remember(vm) { vm.currentStateSnapshot() }
+    val appearance by remember(vm) { vm.state.map { it.appearance }.distinctUntilChanged() }
+        .collectAsStateWithLifecycle(initialValue = initialSnapshot.appearance)
+    val wallpaperConfig by remember(vm) { vm.state.wallpaperSliceFlow() }
+        .collectAsStateWithLifecycle(initialValue = HomeWallpaperSlice.from(initialSnapshot.wallpaperConfig))
+    val weatherConfig by remember(vm) { vm.state.map { it.weatherConfig }.distinctUntilChanged() }
+        .collectAsStateWithLifecycle(initialValue = initialSnapshot.weatherConfig)
+    val gestures by remember(vm) { vm.state.map { it.gestures }.distinctUntilChanged() }
+        .collectAsStateWithLifecycle(initialValue = initialSnapshot.gestures)
+    val dockItems by remember(vm) { vm.state.map { it.dockItems }.distinctUntilChanged() }
+        .collectAsStateWithLifecycle(initialValue = initialSnapshot.dockItems)
+    val hiddenPackages by remember(vm) { vm.state.map { it.hiddenPackages }.distinctUntilChanged() }
+        .collectAsStateWithLifecycle(initialValue = initialSnapshot.hiddenPackages)
+    val sortMode by remember(vm) { vm.state.map { it.sortMode }.distinctUntilChanged() }
+        .collectAsStateWithLifecycle(initialValue = initialSnapshot.sortMode)
+    val cyclicPages by remember(vm) { vm.state.map { it.cyclicPages }.distinctUntilChanged() }
+        .collectAsStateWithLifecycle(initialValue = initialSnapshot.cyclicPages)
+    val statePages by remember(vm) { vm.state.map { it.pages }.distinctUntilChanged() }
+        .collectAsStateWithLifecycle(initialValue = initialSnapshot.pages)
+    val recentAppKeys by remember(vm) { vm.state.map { it.recentAppKeys }.distinctUntilChanged() }
+        .collectAsStateWithLifecycle(initialValue = initialSnapshot.recentAppKeys)
+    val appLaunchCounts by remember(vm) { vm.state.map { it.appLaunchCounts }.distinctUntilChanged() }
+        .collectAsStateWithLifecycle(initialValue = initialSnapshot.appLaunchCounts)
     val displayPages by vm.displayPages.collectAsStateWithLifecycle()
     val isLoaded by vm.isLoaded.collectAsStateWithLifecycle()
     val installedApps by vm.installedApps.collectAsStateWithLifecycle()
@@ -229,13 +253,15 @@ fun LauncherRoot(
         }
     }
 
-    val visibleApps = remember(installedApps, state.hiddenPackages) {
-        installedApps.filter { it.packageName !in state.hiddenPackages }.toImmutableList()
+    val visibleApps = remember(installedApps, hiddenPackages) {
+        installedApps.filter { it.packageName !in hiddenPackages }.toImmutableList()
     }
-    val gridConfig = state.gridConfigFor(activeProfile)
-    val dockConfig = state.dockConfigFor(activeProfile)
+    val gridConfig by remember(vm, activeProfile) { vm.state.map { it.gridConfigFor(activeProfile) }.distinctUntilChanged() }
+        .collectAsStateWithLifecycle(initialValue = initialSnapshot.gridConfigFor(activeProfile))
+    val dockConfig by remember(vm, activeProfile) { vm.state.map { it.dockConfigFor(activeProfile) }.distinctUntilChanged() }
+        .collectAsStateWithLifecycle(initialValue = initialSnapshot.dockConfigFor(activeProfile))
     val pageCount = displayPages.size.coerceAtLeast(1)
-    val isCyclic = state.cyclicPages && pageCount > 1
+    val isCyclic = cyclicPages && pageCount > 1
     val showAddPageCardInEdit = overlayState.isEditMode && !isCyclic
     val pagerPageCount = if (isCyclic) GridEngine.CYCLIC_VIRTUAL_COUNT else pageCount + (if (showAddPageCardInEdit) 1 else 0)
     val pagerState = rememberPagerState(initialPage = 0, pageCount = { pagerPageCount })
@@ -252,7 +278,7 @@ fun LauncherRoot(
     var syncedIsCyclic by remember { mutableStateOf(isCyclic) }
     var isRecentering by remember { mutableStateOf(false) }
 
-    val useThemedIcons = state.appearance.useThemedIcons
+    val useThemedIcons = appearance.useThemedIcons
     val effectiveThemedBg = if (useThemedIcons) MaterialTheme.colorScheme.primaryContainer.toArgb() else 0
     val effectiveThemedFg = if (useThemedIcons) MaterialTheme.colorScheme.onPrimaryContainer.toArgb() else 0
     val legacyBg = MaterialTheme.colorScheme.surfaceVariant.toArgb()
@@ -401,10 +427,10 @@ fun LauncherRoot(
                 ).iconSizeDp.dp.roundToPx()
             }.coerceAtMost(256)
         )
-        val openFolderKeys = remember(overlayState.openFolderTarget, displayPages, state.dockItems) {
+        val openFolderKeys = remember(overlayState.openFolderTarget, displayPages, dockItems) {
             val (pageId, folderId) = overlayState.openFolderTarget ?: return@remember emptyList()
             if (pageId == "dock") {
-                state.dockItems
+                dockItems
                     .filterIsInstance<ar.carpincho.launcher.domain.model.DockItem.DockFolder>()
                     .firstOrNull { it.id == folderId }
                     ?.appKeys
@@ -421,7 +447,7 @@ fun LauncherRoot(
         }
         val prewarmRequests = remember(
             displayPages,
-            state.dockItems,
+            dockItems,
             lastRealPage,
             isCyclic,
             openFolderKeys,
@@ -431,7 +457,7 @@ fun LauncherRoot(
         ) {
             buildPrewarmRequests(
                 pages = displayPages,
-                dockItems = state.dockItems,
+                dockItems = dockItems,
                 currentPageIndex = lastRealPage,
                 isCyclic = isCyclic,
                 openFolderAppKeys = openFolderKeys,
@@ -444,7 +470,7 @@ fun LauncherRoot(
             isLoaded,
             isForeground,
             prewarmRequests,
-            state.appearance.iconShape,
+            appearance.iconShape,
             useThemedIcons,
             effectiveThemedBg,
             effectiveThemedFg,
@@ -454,7 +480,7 @@ fun LauncherRoot(
             delay(200L)
             vm.prewarmIconsWithSizes(
                 items = prewarmRequests,
-                shape = state.appearance.iconShape,
+                shape = appearance.iconShape,
                 useThemedIcons = useThemedIcons,
                 themedBgColor = effectiveThemedBg,
                 themedFgColor = effectiveThemedFg,
@@ -463,15 +489,15 @@ fun LauncherRoot(
         }
 
         // 1. Fondo Wallhaven / local con parallax (multi-página o 1 página)
-        val activeWallUrl = state.wallpaperConfig.currentWallpaperUrl.takeIf { it.isNotBlank() }
-            ?: state.wallpaperConfig.defaultWallpaperUri.takeIf { it.isNotBlank() }
-        val fallbackWallUrl = state.wallpaperConfig.defaultWallpaperUri.takeIf { it.isNotBlank() }
+        val activeWallUrl = wallpaperConfig.currentWallpaperUrl.takeIf { it.isNotBlank() }
+            ?: wallpaperConfig.defaultWallpaperUri.takeIf { it.isNotBlank() }
+        val fallbackWallUrl = wallpaperConfig.defaultWallpaperUri.takeIf { it.isNotBlank() }
         val singlePagePan = remember { Animatable(0.5f) }
         val panDecaySpec = rememberSplineBasedDecay<Float>()
 
         val effectiveUseSystemWallpaper = SystemWallpaperBootMirror.resolveEffectiveUseSystemWallpaper(
             isLoaded = isLoaded,
-            persistedValue = state.wallpaperConfig.useSystemWallpaper,
+            persistedValue = wallpaperConfig.useSystemWallpaper,
             bootMirrorValue = initialUseSystemWallpaper
         )
 
@@ -483,11 +509,11 @@ fun LauncherRoot(
         val sceneBackdropState = remember { GlassBackdropState() }
         val tiltOffsetState = remember { mutableStateOf(Offset.Zero) }
         val systemEffects = rememberSystemEffectsState(context)
-        val isReducedGlass = systemEffects.reducedGlass(state.appearance.reduceGlassEffects)
+        val isReducedGlass = systemEffects.reducedGlass(appearance.reduceGlassEffects)
         val isReducedMotion = systemEffects.reducedMotion
         val isHighContrastText = systemEffects.isHighContrastTextEnabled
         val sharedBlurDownscale = 0.25f
-        val effectiveBlurDp = if (isReducedGlass) minOf(state.appearance.glassBlurDp, 8) else state.appearance.glassBlurDp
+        val effectiveBlurDp = if (isReducedGlass) minOf(appearance.glassBlurDp, 8) else appearance.glassBlurDp
         val sharedBlurEffect = remember(effectiveBlurDp, density.density) {
             buildSharedBackdropBlurRenderEffect(
                 blurDp = effectiveBlurDp,
@@ -511,7 +537,7 @@ fun LauncherRoot(
         }
         val iconRevisions by vm.iconLoader.observeAllRevisions().collectAsStateWithLifecycle()
         val needsGlassBackdrop = !effectiveUseSystemWallpaper &&
-            state.appearance.surfaceStyle != SurfaceStyle.STANDARD &&
+            appearance.surfaceStyle != SurfaceStyle.STANDARD &&
             !isReducedGlass
         homeBackdropState.layer = if (needsGlassBackdrop) blurredWallpaperLayer else null
         homeBackdropState.downscaleFactor = sharedBlurDownscale
@@ -547,10 +573,10 @@ fun LauncherRoot(
             Modifier.fillMaxSize()
         }
 
-        val resolvedOpenFolder = remember(overlayState.openFolderTarget, displayPages, state.dockItems) {
+        val resolvedOpenFolder = remember(overlayState.openFolderTarget, displayPages, dockItems) {
             overlayState.openFolderTarget?.let { (pageId, folderId) ->
                 if (pageId == "dock") {
-                    state.dockItems.filterIsInstance<ar.carpincho.launcher.domain.model.DockItem.DockFolder>()
+                    dockItems.filterIsInstance<ar.carpincho.launcher.domain.model.DockItem.DockFolder>()
                         .firstOrNull { it.id == folderId }
                         ?.let { df ->
                             GridItem.FolderItem(
@@ -640,7 +666,7 @@ fun LauncherRoot(
             Modifier.fillMaxSize()
         }
 
-        val launchCountsImmutable = remember(state.appLaunchCounts) { state.appLaunchCounts.toImmutableMap() }
+        val launchCountsImmutable = remember(appLaunchCounts) { appLaunchCounts.toImmutableMap() }
         var isTouchingScrollableWidget by remember { mutableStateOf(false) }
 
         val searchBlurEffect = remember(overlayState.showSearch, isReducedGlass, density.density) {
@@ -675,9 +701,9 @@ fun LauncherRoot(
                         )
                     },
                     pageCount = pageCount,
-                    enableParallax = state.wallpaperConfig.enableParallax,
-                    allowSinglePageParallax = state.wallpaperConfig.enableSinglePageScrollParallax,
-                    enableTiltParallax = state.wallpaperConfig.enableTiltParallax,
+                    enableParallax = wallpaperConfig.enableParallax,
+                    allowSinglePageParallax = wallpaperConfig.enableSinglePageScrollParallax,
+                    enableTiltParallax = wallpaperConfig.enableTiltParallax,
                     useSystemWallpaper = effectiveUseSystemWallpaper,
                     onPaletteExtracted = vm::updateWallpaperPalette,
                     onWallpaperLoadFailed = vm.wallpaper::onWallpaperLoadFailed,
@@ -725,8 +751,8 @@ fun LauncherRoot(
             { touching: Boolean -> isTouchingScrollableWidget = touching }
         }
         val activeHapticFeedback = LocalHapticFeedback.current
-        val effectiveHapticFeedback = remember(activeHapticFeedback, state.appearance.hapticsEnabled) {
-            if (state.appearance.hapticsEnabled) {
+        val effectiveHapticFeedback = remember(activeHapticFeedback, appearance.hapticsEnabled) {
+            if (appearance.hapticsEnabled) {
                 activeHapticFeedback
             } else {
                 object : HapticFeedback {
@@ -778,14 +804,14 @@ fun LauncherRoot(
                 .fillMaxSize()
                 .statusBarsPadding()
                 .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))
-                .pointerInput(overlayState.isEditMode, state.gestures.doubleTap) {
-                    if (!overlayState.isEditMode && state.gestures.doubleTap != HomeGestureAction.NONE) {
+                .pointerInput(overlayState.isEditMode, gestures.doubleTap) {
+                    if (!overlayState.isEditMode && gestures.doubleTap != HomeGestureAction.NONE) {
                         detectTapGestures(
-                            onDoubleTap = { executeHomeGesture(state.gestures.doubleTap) }
+                            onDoubleTap = { executeHomeGesture(gestures.doubleTap) }
                         )
                     }
                 }
-                .pointerInput(overlayState.isEditMode, verticalSwipeThresholdPx, state.gestures) {
+                .pointerInput(overlayState.isEditMode, verticalSwipeThresholdPx, gestures) {
                     if (!overlayState.isEditMode) {
                         var verticalDragAccumulated = 0f
                         var verticalGestureTriggered = false
@@ -806,10 +832,10 @@ fun LauncherRoot(
                                 verticalDragAccumulated += dragAmount
                                 if (verticalDragAccumulated > verticalSwipeThresholdPx) {
                                     verticalGestureTriggered = true
-                                    executeHomeGesture(state.gestures.swipeDown)
+                                    executeHomeGesture(gestures.swipeDown)
                                 } else if (verticalDragAccumulated < -verticalSwipeThresholdPx) {
                                     verticalGestureTriggered = true
-                                    executeHomeGesture(state.gestures.swipeUp)
+                                    executeHomeGesture(gestures.swipeUp)
                                 }
                             }
                         )
@@ -838,9 +864,9 @@ fun LauncherRoot(
                 }
             }
             val canSinglePagePan = pageCount == 1 &&
-                state.wallpaperConfig.enableParallax &&
-                !state.wallpaperConfig.enableTiltParallax &&
-                state.wallpaperConfig.enableSinglePageScrollParallax &&
+                wallpaperConfig.enableParallax &&
+                !wallpaperConfig.enableTiltParallax &&
+                wallpaperConfig.enableSinglePageScrollParallax &&
                 !overlayState.isEditMode &&
                 !isDraggingOnGrid
             val isSideDock = dockConfig.enabled && (
@@ -848,21 +874,21 @@ fun LauncherRoot(
                     homeLayout.dockPlacement == ar.carpincho.launcher.domain.model.DockPlacement.END
                 )
             val dockImmutableItems = remember(
-                state.dockItems,
+                dockItems,
                 dockConfig.useSuggestedApps,
                 dockConfig.maxSlots,
                 overlayState.isEditMode,
                 visibleApps,
-                state.recentAppKeys,
-                state.appLaunchCounts,
-                state.hiddenPackages
+                recentAppKeys,
+                appLaunchCounts,
+                hiddenPackages
             ) {
                 if (dockConfig.useSuggestedApps && !overlayState.isEditMode) {
                     ar.carpincho.launcher.domain.search.AppSuggestionsEngine.suggest(
                         visibleApps = visibleApps,
-                        recentAppKeys = state.recentAppKeys,
-                        launchCounts = state.appLaunchCounts,
-                        hiddenPackages = state.hiddenPackages,
+                        recentAppKeys = recentAppKeys,
+                        launchCounts = appLaunchCounts,
+                        hiddenPackages = hiddenPackages,
                         limit = dockConfig.maxSlots
                     ).map { app ->
                         ar.carpincho.launcher.domain.model.DockItem.DockApp(
@@ -872,7 +898,7 @@ fun LauncherRoot(
                         )
                     }.toImmutableList()
                 } else {
-                    state.dockItems.toImmutableList()
+                    dockItems.toImmutableList()
                 }
             }
             var dockBoundsInRoot by remember { mutableStateOf<Rect?>(null) }
@@ -885,9 +911,9 @@ fun LauncherRoot(
                     dockConfig = dockConfig,
                     appsByKey = appsByKey,
                     iconCache = vm.iconLoader,
-                    iconShape = state.appearance.iconShape,
-                    useThemedIcons = state.appearance.useThemedIcons,
-                    appearance = state.appearance,
+                    iconShape = appearance.iconShape,
+                    useThemedIcons = appearance.useThemedIcons,
+                    appearance = appearance,
                     isEditMode = overlayState.isEditMode,
                     onLaunchApp = vm::launchApp,
                     onOpenDockFolder = { folder, anchor ->
@@ -896,7 +922,7 @@ fun LauncherRoot(
                     },
                     onReorder = vm.workspace::reorderDock,
                     onRemove = vm.workspace::removeFromDock,
-                    sortMode = state.sortMode,
+                    sortMode = sortMode,
                     appLaunchCounts = launchCountsImmutable,
                     placement = homeLayout.dockPlacement,
                     dockCornerDp = homeLayout.shapes.dockCornerDp,
@@ -1078,11 +1104,11 @@ fun LauncherRoot(
                                         gridConfig = gridConfig,
                                         appsByKey = appsByKey,
                                         iconCache = vm.iconLoader,
-                                        iconShape = state.appearance.iconShape,
-                                        useThemedIcons = state.appearance.useThemedIcons,
-                                        appearance = state.appearance,
+                                        iconShape = appearance.iconShape,
+                                        useThemedIcons = appearance.useThemedIcons,
+                                        appearance = appearance,
                                         weather = weather,
-                                        weatherConfig = state.weatherConfig,
+                                        weatherConfig = weatherConfig,
                                         isForegroundFlow = vm.isForeground,
                                         isCurrentPage = pageIdx == currentRealPage,
                                         isEditMode = overlayState.isEditMode,
@@ -1170,7 +1196,7 @@ fun LauncherRoot(
                                         restoreFocusItemId = lastFocusedGridItemId,
                                         restoreFocusTrigger = restoreFocusTrigger,
                                         labelFontSp = homeLayout.labelFontSp,
-                                        sortMode = state.sortMode,
+                                        sortMode = sortMode,
                                         appLaunchCounts = launchCountsImmutable
                                     )
                                 }
@@ -1187,7 +1213,7 @@ fun LauncherRoot(
                             scope.launch { animateToRealPage(targetReal) }
                         },
                         modifier = Modifier.align(Alignment.CenterHorizontally),
-                        appearance = state.appearance,
+                        appearance = appearance,
                         isEditMode = overlayState.isEditMode
                     )
                 }
@@ -1196,8 +1222,8 @@ fun LauncherRoot(
             val searchPillBlock: @Composable () -> Unit = {
                 if (dockConfig.showSearchPill && !overlayState.isEditMode) {
                     GlassSurfaceContainer(
-                        appearance = state.appearance,
-                        opacityPercent = state.appearance.dockOpacityPercent,
+                        appearance = appearance,
+                        opacityPercent = appearance.dockOpacityPercent,
                         shape = RoundedCornerShape(22.dp),
                         contentKind = GlassContentKind.ICON_CHROME,
                         backdropZone = GlassBackdropZone.BOTTOM,
@@ -1280,7 +1306,7 @@ fun LauncherRoot(
                 ) {
                     EditModeTopBar(
                         availableWidthDp = wDp.toFloat(),
-                        sortMode = state.sortMode,
+                        sortMode = sortMode,
                         onAddWidget = { overlayState.showWidgetPicker = true },
                         onAddApp = { overlayState.showAddAppDialog = true },
                         onSearch = { overlayState.showSearch = true },
@@ -1291,7 +1317,7 @@ fun LauncherRoot(
                             overlayState.selectedWidgetId = null
                             overlayState.isEditMode = false
                         },
-                        appearance = state.appearance
+                        appearance = appearance
                     )
                 }
             }
@@ -1332,21 +1358,21 @@ fun LauncherRoot(
             if (activeRender != null) {
                 val (targetPair, folderToRender) = activeRender
                 val (pageId, folderId) = targetPair
-                val activeGridConfig = state.gridConfigFor(activeProfile)
+                val activeGridConfig = gridConfig
                 FolderOverlay(
                     folder = folderToRender,
                     appsByKey = appsByKey,
                     allVisibleApps = visibleApps,
                     iconCache = vm.iconLoader,
-                    iconShape = state.appearance.iconShape,
-                    useThemedIcons = state.appearance.useThemedIcons,
-                    appearance = state.appearance,
+                    iconShape = appearance.iconShape,
+                    useThemedIcons = appearance.useThemedIcons,
+                    appearance = appearance,
                     isEditMode = overlayState.isEditMode,
                     isDockFolder = pageId == "dock",
                     folderColumns = activeGridConfig.folderColumns,
                     folderRows = activeGridConfig.folderRows,
                     gridIconSizeDp = activeGridConfig.iconSizeDp,
-                    sortMode = state.sortMode,
+                    sortMode = sortMode,
                     appLaunchCounts = launchCountsImmutable,
                     anchorBounds = activeAnchor,
                     contentModifier = Modifier.animateEnterExit(
@@ -1402,11 +1428,11 @@ fun LauncherRoot(
             AppSearchOverlay(
                 searchApps = vm::searchApps,
                 catalogVersion = appsCatalogVersion,
-                hiddenPackages = state.hiddenPackages,
+                hiddenPackages = hiddenPackages,
                 iconCache = vm.iconLoader,
-                iconShape = state.appearance.iconShape,
-                useThemedIcons = state.appearance.useThemedIcons,
-                appearance = state.appearance,
+                iconShape = appearance.iconShape,
+                useThemedIcons = appearance.useThemedIcons,
+                appearance = appearance,
                 preferredIconSizeDp = gridConfig.iconSizeDp,
                 preferredColumns = gridConfig.columns,
                 initialQuery = overlayState.searchInitialQuery,
@@ -1450,7 +1476,7 @@ fun LauncherRoot(
                     }
                 },
                 onDismiss = { overlayState.showWidgetPicker = false },
-                appearance = state.appearance
+                appearance = appearance
             )
         }
 
@@ -1467,7 +1493,7 @@ fun LauncherRoot(
         ) {
             WeatherDetailSheet(
                 weather = weather,
-                config = state.weatherConfig,
+                config = weatherConfig,
                 onRefresh = vm::requestManualWeatherRefresh,
                 onOpenSettings = {
                     overlayState.showWeatherDetail = false
@@ -1480,7 +1506,7 @@ fun LauncherRoot(
                     }
                 },
                 onDismiss = { overlayState.showWeatherDetail = false },
-                appearance = state.appearance
+                appearance = appearance
             )
         }
 
@@ -1500,14 +1526,14 @@ fun LauncherRoot(
                 ?: displayPages.firstOrNull()
                 ?: ar.carpincho.launcher.domain.model.HomePageModel(id = "page-1")
             val currentPageId = safePage.id
-            val availableFolders = remember(displayPages, state.dockItems) {
+            val availableFolders = remember(displayPages, dockItems) {
                 buildList {
                     displayPages.forEach { p ->
                         p.items.filterIsInstance<GridItem.FolderItem>().forEach { f ->
                             add(FolderTargetOption(p.id, f.id, f.name, f.appKeys.size))
                         }
                     }
-                    state.dockItems.filterIsInstance<ar.carpincho.launcher.domain.model.DockItem.DockFolder>().forEach { df ->
+                    dockItems.filterIsInstance<ar.carpincho.launcher.domain.model.DockItem.DockFolder>().forEach { df ->
                         add(FolderTargetOption("dock", df.id, "${df.name} (Dock)", df.appKeys.size))
                     }
                 }
@@ -1516,8 +1542,8 @@ fun LauncherRoot(
                 app = app,
                 shortcuts = shortcuts.toImmutableList(),
                 iconCache = vm.iconLoader,
-                iconShape = state.appearance.iconShape,
-                useThemedIcons = state.appearance.useThemedIcons,
+                iconShape = appearance.iconShape,
+                useThemedIcons = appearance.useThemedIcons,
                 quickMode = req.quickMode,
                 showPageActions = gridItem != null,
                 pageCount = pageCount,
@@ -1588,7 +1614,7 @@ fun LauncherRoot(
                     vm.workspace.hidePackage(app.packageName)
                 },
                 onDismiss = { overlayState.contextMenuTarget = null },
-                appearance = state.appearance
+                appearance = appearance
             )
         }
 
@@ -1639,21 +1665,21 @@ fun LauncherRoot(
                     vm.workspace.removeGridItem(req.pageId, folder.id)
                 },
                 onDismiss = { overlayState.folderMenuTarget = null },
-                appearance = state.appearance
+                appearance = appearance
             )
         }
 
         if (overlayState.showAddAppDialog) {
-            val addableApps = remember(visibleApps, state.pages, state.dockItems) {
-                GridEngine.filterAddableApps(visibleApps, state.pages, state.dockItems).toImmutableList()
+            val addableApps = remember(visibleApps, statePages, dockItems) {
+                GridEngine.filterAddableApps(visibleApps, statePages, dockItems).toImmutableList()
             }
             AddAppPickerDialog(
                 pageNumber = currentRealPage + 1,
                 addableApps = addableApps,
                 iconLoader = vm.iconLoader,
-                iconShape = state.appearance.iconShape,
-                useThemedIcons = state.appearance.useThemedIcons,
-                appearance = state.appearance,
+                iconShape = appearance.iconShape,
+                useThemedIcons = appearance.useThemedIcons,
+                appearance = appearance,
                 onSelectApp = { app ->
                     when (vm.workspace.addAppToPage(app, currentRealPage)) {
                         AddAppOutcome.ADDED -> overlayState.showAddAppDialog = false

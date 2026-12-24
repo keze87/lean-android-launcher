@@ -51,6 +51,11 @@ class LauncherViewModel(
     val wallpaper: WallpaperController = container.wallpaper
 
     val state: StateFlow<LauncherPersistedState> = container.state
+
+    /**
+     * Snapshot inicial no reactivo para alimentar initialValue de collectors acotados sin leer StateFlow.value en composición.
+     */
+    fun currentStateSnapshot(): LauncherPersistedState = state.value
     val appearance: StateFlow<AppearanceConfig> = container.appearance
     val useSystemWallpaper: StateFlow<Boolean> = container.useSystemWallpaper
     val displayPages: StateFlow<List<HomePageModel>> = container.displayPages
