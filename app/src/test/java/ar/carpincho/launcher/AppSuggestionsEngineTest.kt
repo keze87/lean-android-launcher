@@ -1,15 +1,20 @@
-// Qué hace: Pruebas unitarias TDD para AppSuggestionsEngine y la opción opt-in DockConfig.useSuggestedApps.
+// Qué hace: Pruebas unitarias TDD para AppSuggestionsEngine, proyección temporal del dock sugerido y acciones sobre IDs sintéticos.
 // Cómo se usa: ./gradlew testDebugUnitTest --tests "ar.carpincho.launcher.AppSuggestionsEngineTest".
 package ar.carpincho.launcher
 
 import ar.carpincho.launcher.data.persistence.LauncherStateSerializer
 import ar.carpincho.launcher.domain.model.DockConfig
+import ar.carpincho.launcher.domain.model.DockItem
+import ar.carpincho.launcher.domain.model.GridItem
+import ar.carpincho.launcher.domain.model.HomePageModel
 import ar.carpincho.launcher.domain.model.InstalledApp
 import ar.carpincho.launcher.domain.model.LauncherPersistedState
 import ar.carpincho.launcher.domain.model.LayoutProfile
 import ar.carpincho.launcher.domain.search.AppSuggestionsEngine
+import kotlinx.collections.immutable.persistentListOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -40,6 +45,133 @@ class AppSuggestionsEngineTest {
         )
 
         assertEquals(listOf("com.gamma/.Main", "com.alpha/.Main", "com.beta/.Main"), result.map { it.componentKey })
+    }
+
+    @Test
+    fun `excluye apps ya fijadas en dock y en carpetas del dock`() {
+        val visible = listOf(
+            app("com.pinned", "Pinned"),
+            app("com.foldered", "Foldered"),
+            app("com.free1", "Free 1"),
+            app("com.free2", "Free 2")
+        )
+        val dockItems = listOf(
+            DockItem.DockApp(id = "dock-1", componentKey = "com.pinned/.Main", packageName = "com.pinned"),
+            DockItem.DockFolder(
+                id = "dock-folder-1",
+                name = "Social",
+                appKeys = persistentListOf("com.foldered/.Main")
+            )
+        )
+        val excluded = AppSuggestionsEngine.pinnedDockComponentKeys(dockItems)
+
+        val result = AppSuggestionsEngine.suggest(
+            visibleApps = visible,
+            recentAppKeys = listOf("com.pinned/.Main", "com.foldered/.Main", "com.free2/.Main"),
+            launchCounts = mapOf("com.pinned/.Main" to 99, "com.foldered/.Main" to 50),
+            hiddenPackages = emptySet(),
+            excludedComponentKeys = excluded,
+            limit = 2
+        )
+
+        assertEquals(listOf("com.free2/.Main", "com.free1/.Main"), result.map { it.componentKey })
+    }
+
+    @Test
+    fun `sin historial mantiene fallback alfabetico`() {
+        val visible = listOf(
+            app("com.zeta", "Zeta"),
+            app("com.alpha", "Alpha"),
+            app("com.mid", "Mid")
+        )
+
+        val result = AppSuggestionsEngine.suggest(
+            visibleApps = visible,
+            recentAppKeys = emptyList(),
+            launchCounts = emptyMap(),
+            hiddenPackages = emptySet(),
+            limit = 2
+        )
+
+        assertEquals(listOf("com.alpha/.Main", "com.mid/.Main"), result.map { it.componentKey })
+    }
+
+    @Test
+    fun `proyeccion oculta solo AppItem sugeridas, preserva carpetas y no muta paginas`() {
+        val suggestedApp = GridItem.AppItem(
+            id = "item-1",
+            componentKey = "com.chat/.Main",
+            packageName = "com.chat",
+            col = 0,
+            row = 0
+        )
+        val regularApp = GridItem.AppItem(
+            id = "item-2",
+            componentKey = "com.notes/.Main",
+            packageName = "com.notes",
+            col = 1,
+            row = 0
+        )
+        val folderWithSuggested = GridItem.FolderItem(
+            id = "folder-1",
+            name = "Trabajo",
+            appKeys = persistentListOf("com.chat/.Main", "com.mail/.Main"),
+            col = 2,
+            row = 0
+        )
+        val originalPages = listOf(
+            HomePageModel(
+                id = "page-1",
+                items = persistentListOf(suggestedApp, regularApp, folderWithSuggested)
+            )
+        )
+
+        val projected = AppSuggestionsEngine.projectPagesForSuggestedDock(
+            pages = originalPages,
+            suggestedComponentKeys = setOf("com.chat/.Main"),
+            isEditMode = false
+        )
+
+        assertEquals(listOf("item-2", "folder-1"), projected.first().items.map { it.id })
+        // Estado original intacto
+        assertEquals(listOf("item-1", "item-2", "folder-1"), originalPages.first().items.map { it.id })
+
+        // Al dejar de estar sugerida reaparece automáticamente en su lugar original
+        val restored = AppSuggestionsEngine.projectPagesForSuggestedDock(
+            pages = originalPages,
+            suggestedComponentKeys = emptySet(),
+            isEditMode = false
+        )
+        assertEquals(listOf("item-1", "item-2", "folder-1"), restored.first().items.map { it.id })
+    }
+
+    @Test
+    fun `proyeccion se desactiva en modo edicion`() {
+        val page = HomePageModel(
+            id = "page-1",
+            items = persistentListOf(
+                GridItem.AppItem(id = "item-1", componentKey = "com.chat/.Main", packageName = "com.chat", col = 0, row = 0)
+            )
+        )
+
+        val projected = AppSuggestionsEngine.projectPagesForSuggestedDock(
+            pages = listOf(page),
+            suggestedComponentKeys = setOf("com.chat/.Main"),
+            isEditMode = true
+        )
+
+        assertEquals(listOf("item-1"), projected.first().items.map { it.id })
+    }
+
+    @Test
+    fun `removableDockItemId devuelve null para ids sinteticos y conserva ids persistidos`() {
+        val synthetic = AppSuggestionsEngine.suggestedDockItemId("com.chat/.Main")
+        assertTrue(AppSuggestionsEngine.isSuggestedDockItemId(synthetic))
+        assertNull(AppSuggestionsEngine.removableDockItemId(synthetic))
+
+        assertFalse(AppSuggestionsEngine.isSuggestedDockItemId("dock-abc123"))
+        assertEquals("dock-abc123", AppSuggestionsEngine.removableDockItemId("dock-abc123"))
+        assertNull(AppSuggestionsEngine.removableDockItemId(null))
     }
 
     @Test

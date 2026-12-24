@@ -865,26 +865,50 @@ fun LauncherRoot(
             } else {
                 emptyList()
             }
-            val dockImmutableItems = remember(
+            val suggestedApps = remember(
                 dockItems,
                 dockConfig.useSuggestedApps,
                 dockConfig.maxSlots,
                 overlayState.isEditMode,
                 visibleApps,
                 recentAppKeys,
-                appLaunchCounts,
-                hiddenPackages
+                appLaunchCounts
             ) {
                 if (dockConfig.useSuggestedApps && !overlayState.isEditMode) {
+                    val pinnedDockKeys = ar.carpincho.launcher.domain.search.AppSuggestionsEngine
+                        .pinnedDockComponentKeys(dockItems)
                     ar.carpincho.launcher.domain.search.AppSuggestionsEngine.suggest(
                         visibleApps = visibleApps,
                         recentAppKeys = recentAppKeys,
                         launchCounts = appLaunchCounts,
-                        hiddenPackages = hiddenPackages,
+                        excludedComponentKeys = pinnedDockKeys,
                         limit = dockConfig.maxSlots
-                    ).map { app ->
+                    )
+                } else {
+                    emptyList()
+                }
+            }
+            val suggestedComponentKeys = remember(suggestedApps) {
+                suggestedApps.mapTo(mutableSetOf()) { it.componentKey }
+            }
+            val projectedDisplayPages = remember(displayPages, suggestedComponentKeys, overlayState.isEditMode) {
+                ar.carpincho.launcher.domain.search.AppSuggestionsEngine.projectPagesForSuggestedDock(
+                    pages = displayPages,
+                    suggestedComponentKeys = suggestedComponentKeys,
+                    isEditMode = overlayState.isEditMode
+                )
+            }
+            val dockImmutableItems = remember(
+                dockItems,
+                dockConfig.useSuggestedApps,
+                overlayState.isEditMode,
+                suggestedApps
+            ) {
+                if (dockConfig.useSuggestedApps && !overlayState.isEditMode) {
+                    suggestedApps.map { app ->
                         ar.carpincho.launcher.domain.model.DockItem.DockApp(
-                            id = "suggested-${app.componentKey}",
+                            id = ar.carpincho.launcher.domain.search.AppSuggestionsEngine
+                                .suggestedDockItemId(app.componentKey),
                             componentKey = app.componentKey,
                             packageName = app.packageName
                         )
@@ -1064,7 +1088,7 @@ fun LauncherRoot(
                                     return@HorizontalPager
                                 }
                                 val pageIdx = if (isCyclic) GridEngine.cyclicPageIndex(virtualIdx, pageCount) else virtualIdx
-                                val page = displayPages.getOrNull(pageIdx) ?: return@HorizontalPager
+                                val page = projectedDisplayPages.getOrNull(pageIdx) ?: return@HorizontalPager
                                 val allowNativeWidgets = GridEngine.shouldHostNativeWidgetsOnVirtualPage(
                                     virtualIdx = virtualIdx,
                                     currentVirtualPage = pagerState.currentPage,
@@ -1561,12 +1585,13 @@ fun LauncherRoot(
                         vm.showToast(dockHiddenMsg)
                     }
                 },
-                onRemoveFromDock = req.dockItemId?.let { dockId ->
-                    {
-                        overlayState.contextMenuTarget = null
-                        vm.workspace.removeFromDock(dockId)
-                    }
-                },
+                onRemoveFromDock = ar.carpincho.launcher.domain.search.AppSuggestionsEngine
+                    .removableDockItemId(req.dockItemId)?.let { dockId ->
+                        {
+                            overlayState.contextMenuTarget = null
+                            vm.workspace.removeFromDock(dockId)
+                        }
+                    },
                 onCreateFolder = gridItem?.let { item ->
                     {
                         overlayState.contextMenuTarget = null

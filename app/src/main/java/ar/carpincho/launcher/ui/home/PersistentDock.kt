@@ -546,7 +546,7 @@ fun PersistentDock(
                                     val openDockAppMenu: () -> Unit = {
                                         if (app != null && onAppLongPress != null) {
                                             onAppLongPress(app, item, dockAppAnchorHolder[0])
-                                        } else if (!item.id.startsWith("suggested-")) {
+                                        } else if (!ar.carpincho.launcher.domain.search.AppSuggestionsEngine.isSuggestedDockItemId(item.id)) {
                                             menuForDockId = item.id
                                         }
                                     }
@@ -775,7 +775,8 @@ fun PersistentDock(
                             }
 
                             DropdownMenu(
-                                expanded = menuForDockId == item.id && !item.id.startsWith("suggested-"),
+                                expanded = menuForDockId == item.id &&
+                                    !ar.carpincho.launcher.domain.search.AppSuggestionsEngine.isSuggestedDockItemId(item.id),
                                 onDismissRequest = { menuForDockId = null }
                             ) {
                                 if (index > 0) {
