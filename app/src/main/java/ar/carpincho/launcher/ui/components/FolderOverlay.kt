@@ -4,6 +4,7 @@
  */
 package ar.carpincho.launcher.ui.components
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.res.stringResource
 import ar.carpincho.launcher.R
 
@@ -311,6 +312,7 @@ fun FolderOverlay(
     onDismiss: () -> Unit
 ) {
     var isEditingName by remember { mutableStateOf(false) }
+    val notificationCounts by ar.carpincho.launcher.data.notifications.NotificationBadgeStore.counts.collectAsStateWithLifecycle()
     var draftName by remember(folder.name) { mutableStateOf(folder.name) }
     var showAddAppPicker by remember { mutableStateOf(false) }
     var menuForKey by remember { mutableStateOf<String?>(null) }
@@ -615,6 +617,14 @@ fun FolderOverlay(
                                                 )
                                             }
                                         }
+                                    } else if (appearance.showNotificationBadges) {
+                                        NotificationBadgeDot(
+                                            count = ar.carpincho.launcher.domain.model.NotificationBadgeHelper.countForComponentKey(
+                                                notificationCounts,
+                                                key
+                                            ),
+                                            modifier = Modifier.align(Alignment.TopEnd)
+                                        )
                                     }
 
                                     DropdownMenu(
