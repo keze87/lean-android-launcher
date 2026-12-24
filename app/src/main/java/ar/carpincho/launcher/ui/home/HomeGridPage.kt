@@ -130,27 +130,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
-/**
- * Mantiene el contenido interno del widget a escala 1.0f en modo edición (las acciones viven en la barra flotante).
- */
-internal fun computeEditModeWidgetContentScale(isEditMode: Boolean): Float = 1.0f
-
-/**
- * Las acciones de configurar y quitar widget viven en la barra flotante y no sobre las esquinas del widget.
- */
-internal fun shouldShowWidgetCornerBadges(): Boolean = false
-
-/**
- * Orden fijo de controles en la barra flotante de edición de widgets:
- * primero Quitar, luego Configurar (si aplica), y finalmente Ancho y Alto.
- */
-internal fun resolveWidgetToolbarOrder(canConfigure: Boolean): List<String> = buildList {
-    add("delete")
-    if (canConfigure) add("configure")
-    add("width")
-    add("height")
-}
-
 val LocalAllowNativeWidgets = compositionLocalOf { true }
 
 @OptIn(ExperimentalFoundationApi::class)

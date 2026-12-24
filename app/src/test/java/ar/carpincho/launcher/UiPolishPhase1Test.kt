@@ -11,8 +11,6 @@ import ar.carpincho.launcher.ui.components.resolveAppContextMenuShowsOpenRow
 import ar.carpincho.launcher.ui.components.resolveAppContextMenuShowsQuickPlacementActions
 import ar.carpincho.launcher.ui.components.resolveFolderTileContrastSpec
 import ar.carpincho.launcher.ui.components.resolveLabelHaloAlpha
-import ar.carpincho.launcher.ui.home.computeEditModeWidgetContentScale
-import ar.carpincho.launcher.ui.home.shouldShowWidgetCornerBadges
 import ar.carpincho.launcher.ui.home.shouldShowFolderEditBadge
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -20,13 +18,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class UiPolishPhase1Test {
-
-    @Test
-    fun `modo edicion mantiene escala 1 en widgets y mueve acciones a la barra flotante sin badges en esquinas`() {
-        assertEquals(1.0f, computeEditModeWidgetContentScale(isEditMode = false), 0.001f)
-        assertEquals(1.0f, computeEditModeWidgetContentScale(isEditMode = true), 0.001f)
-        assertFalse(shouldShowWidgetCornerBadges())
-    }
 
     @Test
     fun `carpetas en grilla muestran badge de edicion solo en modo edicion`() {

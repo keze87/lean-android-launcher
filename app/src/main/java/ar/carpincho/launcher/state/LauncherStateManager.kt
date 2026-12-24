@@ -142,10 +142,6 @@ class LauncherStateManager(
         }
     }
 
-    fun commitState(next: LauncherPersistedState, immediate: Boolean = true) {
-        updateState(immediate = immediate) { next }
-    }
-
     fun <R> mutateState(
         immediate: Boolean = true,
         transform: (LauncherPersistedState) -> StateMutation<R>

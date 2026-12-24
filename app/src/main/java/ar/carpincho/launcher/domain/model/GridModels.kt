@@ -1,6 +1,8 @@
 /**
  * Qué hace: Define los modelos de cuadrícula, páginas, elementos (apps, carpetas, widgets) y dock
  * usando colecciones inmutables para garantizar composables skippables en Compose.
+ * Decisión arquitectónica: Se conserva `@Immutable` de compose-runtime en `domain/model/` de forma pragmática
+ * para evitar duplicar modelos espejo sin ganancia real en este proyecto de un solo módulo.
  * Cómo se usa: Importalo desde ar.carpincho.launcher.domain.model para operar con GridEngine, FolderEngine, DockEngine y la UI.
  */
 package ar.carpincho.launcher.domain.model

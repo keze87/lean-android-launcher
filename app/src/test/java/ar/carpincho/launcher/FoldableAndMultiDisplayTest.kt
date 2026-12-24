@@ -58,18 +58,21 @@ class FoldableAndMultiDisplayTest {
     }
 
     @Test
-    fun `SettingsActivity deriva su perfil localmente sin pisar el estado global de MainActivity`() {
-        val file = java.io.File("src/main/java/ar/carpincho/launcher/ui/settings/SettingsActivity.kt")
-            .takeIf { it.isFile }
-            ?: java.io.File("app/src/main/java/ar/carpincho/launcher/ui/settings/SettingsActivity.kt")
-        val content = file.readText()
-        assertFalse(
-            "SettingsActivity no debe llamar updateWindowMetrics sobre el estado compartido",
-            content.contains("updateWindowMetrics(")
-        )
-        assertTrue(
-            "SettingsActivity debe derivar WindowLayoutInfo.resolve localmente",
-            content.contains("WindowLayoutInfo.resolve(screenWidthDp, screenHeightDp, separatingFold)")
-        )
+    fun `transicion de ventana entre plegado, desplegado y pantalla externa baja resuelve perfil y dos paneles`() {
+        val folded = ar.carpincho.launcher.domain.model.WindowLayoutInfo.resolve(widthDp = 412, heightDp = 915)
+        assertEquals(LayoutProfile.COMPACT_PORTRAIT, folded.layoutProfile)
+        assertFalse(ar.carpincho.launcher.ui.settings.shouldUseSettingsTwoPane(folded))
+
+        val unfolded = ar.carpincho.launcher.domain.model.WindowLayoutInfo.resolve(widthDp = 700, heightDp = 760)
+        assertEquals(LayoutProfile.EXPANDED_PORTRAIT, unfolded.layoutProfile)
+        assertFalse(ar.carpincho.launcher.ui.settings.shouldUseSettingsTwoPane(unfolded))
+
+        val externalWideShort = ar.carpincho.launcher.domain.model.WindowLayoutInfo.resolve(widthDp = 1024, heightDp = 420)
+        assertEquals(LayoutProfile.COMPACT_LANDSCAPE, externalWideShort.layoutProfile)
+        assertFalse(ar.carpincho.launcher.ui.settings.shouldUseSettingsTwoPane(externalWideShort))
+
+        val externalDesktop = ar.carpincho.launcher.domain.model.WindowLayoutInfo.resolve(widthDp = 1280, heightDp = 800)
+        assertEquals(LayoutProfile.EXPANDED_LANDSCAPE, externalDesktop.layoutProfile)
+        assertTrue(ar.carpincho.launcher.ui.settings.shouldUseSettingsTwoPane(externalDesktop))
     }
 }

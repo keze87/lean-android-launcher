@@ -16,7 +16,6 @@ import ar.carpincho.launcher.ui.home.computeEditModeTopBarSpec
 import ar.carpincho.launcher.ui.home.resolvePageIndicatorHeightDp
 import ar.carpincho.launcher.ui.home.resolveWidgetToolbarOffsetX
 import ar.carpincho.launcher.ui.home.resolveWidgetToolbarOffsetY
-import ar.carpincho.launcher.ui.home.resolveWidgetToolbarOrder
 import ar.carpincho.launcher.ui.home.shouldApplyDockBottomInsets
 import ar.carpincho.launcher.widgets.WidgetManagerController
 import kotlinx.collections.immutable.persistentListOf
@@ -131,16 +130,7 @@ class UiPolishFeedback2Test {
     }
 
     @Test
-    fun `barra de edicion de widgets ordena borrar configurar ancho alto y se ubica siempre sobre el widget`() {
-        assertEquals(
-            listOf("delete", "configure", "width", "height"),
-            resolveWidgetToolbarOrder(canConfigure = true)
-        )
-        assertEquals(
-            listOf("delete", "width", "height"),
-            resolveWidgetToolbarOrder(canConfigure = false)
-        )
-
+    fun `barra de edicion de widgets se ubica siempre sobre el widget y acota el centrado X`() {
         // Widget abajo -> barra encima de widgetY
         val aboveY = resolveWidgetToolbarOffsetY(widgetY = 600, barHeightPx = 120, gapPx = 20)
         assertEquals(460, aboveY)

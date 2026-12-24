@@ -1,78 +1,64 @@
 /**
- * Qué hace: Tests de regresión TDD para los bugs de foldables y pantallas externas detectados en revisión
- * (onUpdateDock con activeProfile local, orientación en MainActivity reactiva al tamaño de ventana,
- * preloadWallpaperInBackground con tamaño de ventana real, strings localizados y limpieza de imports).
+ * Qué hace: Tests de comportamiento para foldables y pantallas externas (aislamiento de DockConfig por perfil,
+ * resolución de orientación al redimensionar y cálculo de dos paneles sin inspeccionar texto fuente).
  * Cómo se usa: Ejecutar con ./gradlew testDebugUnitTest --tests "*FoldableReviewFixesTest".
  */
 package ar.carpincho.launcher
 
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
+import android.content.pm.ActivityInfo
+import ar.carpincho.launcher.domain.model.DockConfig
+import ar.carpincho.launcher.domain.model.LauncherPersistedState
+import ar.carpincho.launcher.domain.model.LayoutProfile
+import ar.carpincho.launcher.domain.model.ScreenOrientationMode
+import ar.carpincho.launcher.ui.resolveEffectiveOrientation
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Test
-import java.io.File
 
 class FoldableReviewFixesTest {
 
-    private fun resolveProjectFile(relativePath: String): File =
-        File(relativePath).takeIf { it.isFile } ?: File("app/$relativePath")
-
     @Test
-    fun `SettingsActivity guarda Dock usando activeProfile local y no deja onConfigurationChanged vacio ni strings hardcodeados`() {
-        val src = resolveProjectFile("src/main/java/ar/carpincho/launcher/ui/settings/SettingsActivity.kt").readText()
-        assertFalse(
-            "No debe usar la sobrecarga de 1 parámetro updateDockConfig",
-            src.contains("onUpdateDock = viewModel.workspace::updateDockConfig")
+    fun `updateDockConfig mantiene independientes las configuraciones de cada perfil`() {
+        val base = LauncherPersistedState()
+        val updatedCompact = base.withDockConfig(
+            LayoutProfile.COMPACT_PORTRAIT,
+            DockConfig(maxSlots = 5, showLabels = false)
         )
-        assertTrue(
-            "Debe pasar activeProfile explícitamente a updateDockConfig",
-            src.contains("viewModel.workspace.updateDockConfig(activeProfile,")
+        val updatedExpanded = updatedCompact.withDockConfig(
+            LayoutProfile.EXPANDED_LANDSCAPE,
+            DockConfig(maxSlots = 8, showLabels = true)
         )
-        assertFalse("No debe quedar onConfigurationChanged vacío", src.contains("override fun onConfigurationChanged"))
-        assertFalse("No debe hardcodear \"Volver\"", src.contains("contentDescription = \"Volver\""))
-        assertFalse("No debe hardcodear \"Ajustes\"", src.contains("text = \"Ajustes\""))
+
+        assertEquals(5, updatedExpanded.dockConfigFor(LayoutProfile.COMPACT_PORTRAIT).maxSlots)
+        assertEquals(false, updatedExpanded.dockConfigFor(LayoutProfile.COMPACT_PORTRAIT).showLabels)
+        assertEquals(8, updatedExpanded.dockConfigFor(LayoutProfile.EXPANDED_LANDSCAPE).maxSlots)
+        assertEquals(true, updatedExpanded.dockConfigFor(LayoutProfile.EXPANDED_LANDSCAPE).showLabels)
     }
 
     @Test
-    fun `MainActivity reevalua requestedOrientation cuando cambia el tamano de ventana`() {
-        val src = resolveProjectFile("src/main/java/ar/carpincho/launcher/MainActivity.kt").readText()
-        assertTrue(
-            "LaunchedEffect de orientación debe depender de activeProfile o containerSize",
-            src.contains("LaunchedEffect(isLoaded, appearance.orientationMode, containerSize)") ||
-                src.contains("LaunchedEffect(isLoaded, appearance.orientationMode, activeProfile)")
+    fun `resolveEffectiveOrientation reevalua orientacion al plegar, desplegar o usar pantalla externa`() {
+        val phonePortrait = resolveEffectiveOrientation(
+            mode = ScreenOrientationMode.PORTRAIT,
+            widthDp = 412,
+            heightDp = 915,
+            isExternalDisplay = false
         )
-    }
-
-    @Test
-    fun `AppContainer pasa dimensiones reales de ventana a preloadWallpaperInBackground`() {
-        val src = resolveProjectFile("src/main/java/ar/carpincho/launcher/AppContainer.kt").readText()
-        assertFalse(
-            "No debe invocar preloadWallpaperInBackground sin dimensiones",
-            src.contains("wallpaperController.preloadWallpaperInBackground(url)")
+        val unfoldedSquare = resolveEffectiveOrientation(
+            mode = ScreenOrientationMode.PORTRAIT,
+            widthDp = 700,
+            heightDp = 760,
+            isExternalDisplay = false
         )
-        assertTrue(
-            "Debe pasar windowWidthPx y windowHeightPx",
-            src.contains("wallpaperController.preloadWallpaperInBackground(url,")
+        val externalDisplay = resolveEffectiveOrientation(
+            mode = ScreenOrientationMode.PORTRAIT,
+            widthDp = 1280,
+            heightDp = 720,
+            isExternalDisplay = true
         )
-    }
 
-    @Test
-    fun `FolderOverlay y SettingsSections no hardcodean strings en espanol reportados`() {
-        val folder = resolveProjectFile("src/main/java/ar/carpincho/launcher/ui/components/FolderOverlay.kt").readText()
-        assertFalse(folder.contains("\"Agregar\""))
-        assertFalse(folder.contains("\"Agregar (\${selectedKeys.size})\""))
-        assertFalse(folder.contains("No hay más aplicaciones disponibles"))
-        assertFalse(folder.contains("Ninguna app coincide con"))
-
-        val settings = resolveProjectFile("src/main/java/ar/carpincho/launcher/ui/settings/SettingsSections.kt").readText()
-        assertFalse(settings.contains("text = appearance.surfaceStyle.label,"))
-    }
-
-    @Test
-    fun `AGENTS md documenta LauncherStateManager en paquete state`() {
-        val agents = File("AGENTS.md").takeIf { it.isFile } ?: File("../AGENTS.md")
-        assertTrue(agents.isFile)
-        val content = agents.readText()
-        assertTrue(content.contains("state/"))
-        assertTrue(content.contains("LauncherStateManager"))
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT, phonePortrait)
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, unfoldedSquare)
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, externalDisplay)
+        assertNotEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT, externalDisplay)
     }
 }
