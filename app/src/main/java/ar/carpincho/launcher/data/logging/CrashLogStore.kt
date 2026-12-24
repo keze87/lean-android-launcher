@@ -18,14 +18,14 @@ class CrashLogStore(
 
     @Synchronized
     fun record(tag: String, throwable: Throwable, nowMs: Long = System.currentTimeMillis()) {
-        runCatching {
+        try {
             dir.mkdirs()
             rotateIfNeeded()
             val trace = StringWriter().also { throwable.printStackTrace(PrintWriter(it)) }.toString()
             val sanitizedMessage = sanitizeSensitiveText(throwable.message.orEmpty())
             val sanitizedTrace = sanitizeSensitiveText(trace)
             current.appendText("[$nowMs] $tag: $sanitizedMessage\n$sanitizedTrace\n")
-        }
+        } catch (_: Throwable) {}
     }
 
     @Synchronized

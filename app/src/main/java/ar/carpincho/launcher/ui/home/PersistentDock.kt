@@ -473,9 +473,10 @@ fun PersistentDock(
                                         },
                                         onDragEnd = {
                                             val dropPointer = lastDragPointerInRoot
-                                            val droppedOutsideDock = dropPointer != null &&
+                                            val handledExternal = if (
+                                                dropPointer != null &&
                                                 dockBoundsInRoot?.contains(dropPointer) == false
-                                            val handledExternal = if (droppedOutsideDock && dropPointer != null) {
+                                            ) {
                                                 onDropItemToGrid?.invoke(item.id, dropPointer) == true
                                             } else {
                                                 false

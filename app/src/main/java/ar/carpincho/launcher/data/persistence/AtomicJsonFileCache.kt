@@ -46,7 +46,9 @@ class AtomicJsonFileCache(
             } catch (_: IOException) {
                 // Caché es best-effort; el temporal siempre se limpia en finally
             } finally {
-                runCatching { if (tmp.exists()) tmp.delete() }
+                try {
+                    if (tmp.exists()) tmp.delete()
+                } catch (_: Throwable) {}
             }
         }
     }

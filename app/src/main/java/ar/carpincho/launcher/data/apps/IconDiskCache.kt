@@ -99,7 +99,9 @@ class FileIconDiskCache(
                 true
             }.getOrDefault(false)
             if (!written) {
-                runCatching { tmp.delete() }
+                try {
+                    tmp.delete()
+                } catch (_: Throwable) {}
                 return
             }
             evictIfNeededLocked()
@@ -122,7 +124,9 @@ class FileIconDiskCache(
             val files = iconsDir.listFiles() ?: return
             for (file in files) {
                 if (prefixes.any { file.name.startsWith(it) }) {
-                    runCatching { file.delete() }
+                    try {
+                        file.delete()
+                    } catch (_: Throwable) {}
                 }
             }
         }
@@ -132,7 +136,9 @@ class FileIconDiskCache(
         synchronized(ioLock) {
             val files = iconsDir.listFiles() ?: return
             for (file in files) {
-                runCatching { file.delete() }
+                try {
+                    file.delete()
+                } catch (_: Throwable) {}
             }
         }
     }

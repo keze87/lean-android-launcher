@@ -148,10 +148,10 @@ fun rememberSystemEffectsState(context: Context): SystemEffectsState {
             powerFilter,
             ContextCompat.RECEIVER_NOT_EXPORTED
         )
-        runCatching {
+        try {
             val uri = Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE)
             appContext.contentResolver.registerContentObserver(uri, false, animatorObserver)
-        }
+        } catch (_: Throwable) {}
 
         val uiModeManager = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             appContext.getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager
@@ -160,9 +160,9 @@ fun rememberSystemEffectsState(context: Context): SystemEffectsState {
             UiModeManager.ContrastChangeListener { newContrast ->
                 systemContrast = newContrast
             }.also { listener ->
-                runCatching {
+                try {
                     uiModeManager.addContrastChangeListener(ContextCompat.getMainExecutor(appContext), listener)
-                }
+                } catch (_: Throwable) {}
             }
         } else null
 
@@ -173,12 +173,12 @@ fun rememberSystemEffectsState(context: Context): SystemEffectsState {
             AccessibilityManager.HighContrastTextStateChangeListener { enabled ->
                 highContrastText = enabled
             }.also { listener ->
-                runCatching {
+                try {
                     accessibilityManager.addHighContrastTextStateChangeListener(
                         ContextCompat.getMainExecutor(appContext),
                         listener
                     )
-                }
+                } catch (_: Throwable) {}
             }
         } else null
         val highContrastSettingsObserver = if (highContrastApi36Listener == null) {
@@ -187,24 +187,34 @@ fun rememberSystemEffectsState(context: Context): SystemEffectsState {
                     highContrastText = readHighContrastTextEnabled(appContext)
                 }
             }.also { observer ->
-                runCatching {
+                try {
                     val uri = Settings.Secure.getUriFor(HIGH_TEXT_CONTRAST_SETTINGS_KEY)
                     appContext.contentResolver.registerContentObserver(uri, false, observer)
-                }
+                } catch (_: Throwable) {}
             }
         } else null
 
         onDispose {
-            runCatching { appContext.unregisterReceiver(powerReceiver) }
-            runCatching { appContext.contentResolver.unregisterContentObserver(animatorObserver) }
+            try {
+                appContext.unregisterReceiver(powerReceiver)
+            } catch (_: Throwable) {}
+            try {
+                appContext.contentResolver.unregisterContentObserver(animatorObserver)
+            } catch (_: Throwable) {}
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && uiModeManager != null && contrastListener != null) {
-                runCatching { uiModeManager.removeContrastChangeListener(contrastListener) }
+                try {
+                    uiModeManager.removeContrastChangeListener(contrastListener)
+                } catch (_: Throwable) {}
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA && accessibilityManager != null && highContrastApi36Listener != null) {
-                runCatching { accessibilityManager.removeHighContrastTextStateChangeListener(highContrastApi36Listener) }
+                try {
+                    accessibilityManager.removeHighContrastTextStateChangeListener(highContrastApi36Listener)
+                } catch (_: Throwable) {}
             }
             if (highContrastSettingsObserver != null) {
-                runCatching { appContext.contentResolver.unregisterContentObserver(highContrastSettingsObserver) }
+                try {
+                    appContext.contentResolver.unregisterContentObserver(highContrastSettingsObserver)
+                } catch (_: Throwable) {}
             }
         }
     }

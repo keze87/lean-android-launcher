@@ -355,7 +355,9 @@ class IconPipelineTest {
 
         // Incluso si la tarea vieja terminara tarde, no puede pisar la caché nueva de pkg.a
         pkgAGen1Release.complete(Unit)
-        runCatching { jobA1.await() }
+        try {
+            jobA1.await()
+        } catch (_: Throwable) {}
         assertEquals("fresh-a", engine.getCached("pkg.a/.Main", IconShape.SQUIRCLE, false, 0, 0, 0, 192))
         engine.close()
     }
@@ -579,7 +581,9 @@ class IconPipelineTest {
             queued.cancel()
             if (iter % 2 == 0) {
                 loader.cancelPackage("pkg.$iter")
-                runCatching { c2.await() }
+                try {
+                    c2.await()
+                } catch (_: Throwable) {}
             } else {
                 gate.complete(Unit)
                 assertEquals("ok", c2.await())
