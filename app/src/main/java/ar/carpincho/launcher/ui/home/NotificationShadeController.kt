@@ -12,6 +12,7 @@ import java.lang.reflect.Method
 interface NotificationShadeController {
     fun isSupported(): Boolean
     fun expandNotificationsPanel(): Boolean
+    fun expandSettingsPanel(): Boolean = false
 }
 
 class ReflectionNotificationShadeController(
@@ -32,6 +33,20 @@ class ReflectionNotificationShadeController(
         }.getOrNull()
     }
 
+    private val resolvedSettingsMethod: Pair<Any, Method>? by lazy(LazyThreadSafetyMode.NONE) {
+        runCatching {
+            @SuppressLint("WrongConstant")
+            val statusBarService = context.getSystemService("statusbar")
+                ?: return@runCatching null
+            @SuppressLint("PrivateApi")
+            val statusBarManager = Class.forName("android.app.StatusBarManager")
+            val expand = statusBarManager.getMethod("expandSettingsPanel")
+            statusBarService to expand
+        }.onFailure { error ->
+            Log.w("NotificationShade", "API privada expandSettingsPanel no disponible", error)
+        }.getOrNull()
+    }
+
     override fun isSupported(): Boolean = resolvedMethod != null
 
     override fun expandNotificationsPanel(): Boolean {
@@ -41,6 +56,16 @@ class ReflectionNotificationShadeController(
             true
         }.onFailure { error ->
             Log.w("NotificationShade", "No se pudo expandir el panel de notificaciones", error)
+        }.getOrDefault(false)
+    }
+
+    override fun expandSettingsPanel(): Boolean {
+        val target = resolvedSettingsMethod ?: return false
+        return runCatching {
+            target.second.invoke(target.first)
+            true
+        }.onFailure { error ->
+            Log.w("NotificationShade", "No se pudo expandir ajustes rápidos", error)
         }.getOrDefault(false)
     }
 }

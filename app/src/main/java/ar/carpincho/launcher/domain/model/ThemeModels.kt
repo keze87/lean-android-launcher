@@ -61,6 +61,7 @@ data class AppearanceConfig(
     val widgetOpacityPercent: Int = 82,
     val glassBlurDp: Int = 16,
     val reduceGlassEffects: Boolean = false,
+    val hapticsEnabled: Boolean = true,
     val orientationMode: ScreenOrientationMode = ScreenOrientationMode.SYSTEM
 ) {
     fun effectiveFolderIconShape(): IconShape = folderIconShape ?: iconShape

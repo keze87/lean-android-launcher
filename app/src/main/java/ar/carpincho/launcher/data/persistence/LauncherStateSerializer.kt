@@ -168,6 +168,7 @@ object LauncherStateSerializer {
             put("widgetOpacityPercent", normAppearance.widgetOpacityPercent)
             put("glassBlurDp", normAppearance.glassBlurDp)
             put("reduceGlassEffects", normAppearance.reduceGlassEffects)
+            put("hapticsEnabled", normAppearance.hapticsEnabled)
             put("orientationMode", normAppearance.orientationMode.name)
         })
 
@@ -321,6 +322,7 @@ object LauncherStateSerializer {
                     widgetOpacityPercent = appObj.optInt("widgetOpacityPercent", appObj.optInt("folderOpacityPercent", 82)),
                     glassBlurDp = appObj.optInt("glassBlurDp", 16),
                     reduceGlassEffects = appObj.optBoolean("reduceGlassEffects", false),
+                    hapticsEnabled = appObj.optBoolean("hapticsEnabled", true),
                     orientationMode = enumOrDefault(appObj.optString("orientationMode", ""), ScreenOrientationMode.SYSTEM)
                 ).normalized()
             } else {

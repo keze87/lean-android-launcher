@@ -884,6 +884,13 @@ fun AppearanceSettingsContent(
                         onCheckedChange = { onUpdateAppearance(appearance.copy(reduceGlassEffects = it)) }
                     )
                 }
+                SettingsInsetDivider()
+                SettingsSwitchRow(
+                    title = stringResource(R.string.settings_haptics_title),
+                    subtitle = stringResource(R.string.settings_haptics_sub),
+                    checked = appearance.hapticsEnabled,
+                    onCheckedChange = { onUpdateAppearance(appearance.copy(hapticsEnabled = it)) }
+                )
             }
         }
     }

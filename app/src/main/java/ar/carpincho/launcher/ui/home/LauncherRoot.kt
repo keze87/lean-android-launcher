@@ -4,6 +4,10 @@
  */
 package ar.carpincho.launcher.ui.home
 
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+
 import android.annotation.SuppressLint
 import android.app.ActivityManager
 import android.content.Context
@@ -721,13 +725,32 @@ fun LauncherRoot(
                 HomeGestureAction.ROTATE_WALLPAPER -> vm.wallpaper.rotateWallpaperNow()
                 HomeGestureAction.OPEN_SETTINGS -> onOpenSettings()
                 HomeGestureAction.OPEN_WALLPAPERS -> onOpenWallpapers()
+                HomeGestureAction.QUICK_SETTINGS -> {
+                    if (!shadeController.expandSettingsPanel()) {
+                        vm.showToast("No se pudo abrir ajustes rápidos en este dispositivo")
+                    }
+                }
+                HomeGestureAction.TOGGLE_DOCK -> {
+                    vm.workspace.updateDockConfig(activeProfile, dockConfig.copy(enabled = !dockConfig.enabled))
+                }
             }
         }
 
         val scrollableWidgetTouchHandler = remember {
             { touching: Boolean -> isTouchingScrollableWidget = touching }
         }
+        val activeHapticFeedback = LocalHapticFeedback.current
+        val effectiveHapticFeedback = remember(activeHapticFeedback, state.appearance.hapticsEnabled) {
+            if (state.appearance.hapticsEnabled) {
+                activeHapticFeedback
+            } else {
+                object : HapticFeedback {
+                    override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) = Unit
+                }
+            }
+        }
         CompositionLocalProvider(
+            LocalHapticFeedback provides effectiveHapticFeedback,
             LocalGlassBackdropState provides homeBackdropState,
             LocalReducedGlassEffects provides isReducedGlass,
             LocalReducedMotion provides isReducedMotion,

@@ -26,7 +26,9 @@ enum class HomeGestureAction(val label: String) {
     SEARCH("Buscar apps"),
     ROTATE_WALLPAPER("Rotar fondo"),
     OPEN_SETTINGS("Abrir Ajustes"),
-    OPEN_WALLPAPERS("Abrir Fondos")
+    OPEN_WALLPAPERS("Abrir Fondos"),
+    QUICK_SETTINGS("Ajustes rápidos"),
+    TOGGLE_DOCK("Mostrar/ocultar dock")
 }
 
 @Immutable

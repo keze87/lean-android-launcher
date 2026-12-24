@@ -110,6 +110,8 @@
     <string name="settings_glass_blur">Glass blur</string>
     <string name="settings_reduce_glass">Reduce glass effects</string>
     <string name="settings_reduce_glass_sub">Disables live blur and refraction for smoother performance and contrast</string>
+    <string name="settings_haptics_title">Haptic feedback</string>
+    <string name="settings_haptics_sub">Subtle vibrations when dragging, long-pressing, and navigating</string>
     <string name="settings_opacity_summary">Dock %1$d%% · Folders %2$d%% · Widgets %3$d%%</string>
 
     <!-- Weather & Clock -->
