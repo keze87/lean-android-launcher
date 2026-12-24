@@ -22,7 +22,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -57,7 +56,6 @@ import ar.carpincho.launcher.data.apps.AdaptiveIconCache
 import ar.carpincho.launcher.data.apps.IconLoadPriority
 import ar.carpincho.launcher.data.apps.IconLoader
 import ar.carpincho.launcher.data.apps.IconResult
-import ar.carpincho.launcher.data.apps.IconRevisionsSnapshot
 import ar.carpincho.launcher.domain.model.IconShape
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -70,8 +68,6 @@ data class IconThemeColors(
 )
 
 val LocalIconThemeColors = staticCompositionLocalOf<IconThemeColors?> { null }
-
-val LocalIconRevisions = compositionLocalOf<IconRevisionsSnapshot?> { null }
 
 data class IconVisualKey(
     val componentKey: String,
@@ -170,12 +166,8 @@ fun AppIconImage(
     val rawTargetPx = with(LocalDensity.current) { decodeSizeDp.roundToPx() }
     val targetPx = iconCache.quantizeSizePx(rawTargetPx)
 
-    val hoistedRevisions = LocalIconRevisions.current
     val packageRevision: Long = if (revisionOverride != null) {
         revisionOverride
-    } else if (hoistedRevisions != null) {
-        val packageName = remember(componentKey) { componentKey.substringBefore('/') }
-        hoistedRevisions.revisionFor(packageName)
     } else {
         val packageName = remember(componentKey) { componentKey.substringBefore('/') }
         val revisionFlow = remember(iconCache, packageName) { iconCache.observeRevision(packageName) }

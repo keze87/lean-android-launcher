@@ -134,7 +134,6 @@ import ar.carpincho.launcher.ui.components.AppContextMenuSheet
 import ar.carpincho.launcher.ui.components.AppIconTile
 import ar.carpincho.launcher.ui.components.FolderContextMenuSheet
 import ar.carpincho.launcher.ui.components.IconThemeColors
-import ar.carpincho.launcher.ui.components.LocalIconRevisions
 import ar.carpincho.launcher.ui.components.LocalIconThemeColors
 import ar.carpincho.launcher.ui.components.CarpinchoEmptyStateCard
 import ar.carpincho.launcher.ui.components.EmptyStateKind
@@ -516,7 +515,6 @@ fun LauncherRoot(
                 legacyBgColor = colorScheme.surfaceVariant.toArgb()
             )
         }
-        val iconRevisions by vm.iconLoader.observeAllRevisions().collectAsStateWithLifecycle()
         val needsGlassBackdrop = !effectiveUseSystemWallpaper &&
             appearance.surfaceStyle != SurfaceStyle.STANDARD &&
             !isReducedGlass
@@ -753,8 +751,7 @@ fun LauncherRoot(
             LocalReducedMotion provides isReducedMotion,
             LocalHighContrastText provides isHighContrastText,
             LocalScrollableWidgetTouchHandler provides scrollableWidgetTouchHandler,
-            LocalIconThemeColors provides iconThemeColors,
-            LocalIconRevisions provides iconRevisions
+            LocalIconThemeColors provides iconThemeColors
         ) {
         Box(
             modifier = Modifier
@@ -1352,8 +1349,7 @@ fun LauncherRoot(
             LocalReducedGlassEffects provides isReducedGlass,
             LocalReducedMotion provides isReducedMotion,
             LocalHighContrastText provides isHighContrastText,
-            LocalIconThemeColors provides iconThemeColors,
-            LocalIconRevisions provides iconRevisions
+            LocalIconThemeColors provides iconThemeColors
         ) {
         // Carpeta abierta dentro de la misma ventana para heredar LocalGlassBackdropState sin escalar el scrim ni el fondo
         AnimatedVisibility(

@@ -994,6 +994,26 @@ class IconPipelineTest {
     }
 
     @Test
+    fun `PackageGenerationTracker observePackagesRevision no emite al invalidar paquete ajeno`() = runTest {
+        val tracker = PackageGenerationTracker()
+        val emissions = mutableListOf<Long>()
+        val job = launch {
+            tracker.observePackagesRevision(listOf("pkg.a", "pkg.b")).take(2).toList(emissions)
+        }
+        runCurrent()
+
+        tracker.invalidatePackage("pkg.unrelated")
+        runCurrent()
+        assertEquals(listOf(0L), emissions)
+
+        tracker.invalidatePackage("pkg.b")
+        runCurrent()
+        job.join()
+        assertEquals(2, emissions.size)
+        assertTrue(emissions[1] > emissions[0])
+    }
+
+    @Test
     fun `fallo en render activa cooldown temporal y evita bucle infinito de reintentos hasta vencer o invalidar`() = runTest {
         var nowMs = 1_000L
         val attempts = AtomicInteger(0)
