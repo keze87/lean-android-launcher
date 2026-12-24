@@ -470,17 +470,14 @@ fun PagesAndDockSettingsContent(
         item { SettingsSectionHeader(stringResource(R.string.settings_auto_sort_section)) }
         item {
             SettingsCard {
-                SettingsChipGroupRow(title = stringResource(R.string.settings_auto_sort_criteria)) {
-                    val chipColors = carpinchoFilterChipColors()
-                    AppSortMode.entries.forEach { mode ->
-                        FilterChip(
-                            selected = state.sortMode == mode,
-                            onClick = { onSelectSortMode(mode) },
-                            colors = chipColors,
-                            label = { Text(stringResource(mode.labelRes())) }
-                        )
-                    }
-                }
+                SettingsPickerRow(
+                    title = stringResource(R.string.settings_auto_sort_criteria),
+                    selectedLabel = stringResource(state.sortMode.labelRes()),
+                    options = AppSortMode.entries,
+                    selectedOption = state.sortMode,
+                    optionLabel = { stringResource(it.labelRes()) },
+                    onSelect = onSelectSortMode
+                )
             }
         }
 
@@ -532,38 +529,15 @@ fun PagesAndDockSettingsContent(
                     onCheckedChange = { onUpdateDock(activeDock.copy(showLabels = it)) }
                 )
                 SettingsInsetDivider()
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.settings_dock_position),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = stringResource(R.string.settings_dock_position_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        val chipColors = carpinchoFilterChipColors()
-                        ar.carpincho.launcher.domain.model.DockPosition.entries.forEach { pos ->
-                            FilterChip(
-                                selected = activeDock.position == pos,
-                                onClick = { onUpdateDock(activeDock.copy(position = pos)) },
-                                colors = chipColors,
-                                label = { Text(stringResource(pos.labelRes()), maxLines = 1) }
-                            )
-                        }
-                    }
-                }
+                SettingsPickerRow(
+                    title = stringResource(R.string.settings_dock_position),
+                    subtitle = stringResource(R.string.settings_dock_position_hint),
+                    selectedLabel = stringResource(activeDock.position.labelRes()),
+                    options = ar.carpincho.launcher.domain.model.DockPosition.entries,
+                    selectedOption = activeDock.position,
+                    optionLabel = { stringResource(it.labelRes()) },
+                    onSelect = { onUpdateDock(activeDock.copy(position = it)) }
+                )
                 SettingsInsetDivider()
                 SettingsSwitchRow(
                     title = stringResource(R.string.settings_dock_search_pill),
@@ -617,29 +591,23 @@ fun PagesAndDockSettingsContent(
                 )
                 SettingsInsetDivider()
                 val activeGrid = state.gridConfigFor(activeProfile)
-                SettingsChipGroupRow(title = stringResource(R.string.settings_pages_indicator)) {
-                    val chipColors = carpinchoFilterChipColors()
-                    PageIndicatorStyle.entries.forEach { style ->
-                        FilterChip(
-                            selected = activeGrid.pageIndicatorStyle == style,
-                            onClick = { onUpdatePageIndicatorStyle(style) },
-                            colors = chipColors,
-                            label = { Text(stringResource(style.labelRes())) }
-                        )
-                    }
-                }
+                SettingsPickerRow(
+                    title = stringResource(R.string.settings_pages_indicator),
+                    selectedLabel = stringResource(activeGrid.pageIndicatorStyle.labelRes()),
+                    options = PageIndicatorStyle.entries,
+                    selectedOption = activeGrid.pageIndicatorStyle,
+                    optionLabel = { stringResource(it.labelRes()) },
+                    onSelect = onUpdatePageIndicatorStyle
+                )
                 SettingsInsetDivider()
-                SettingsChipGroupRow(title = stringResource(R.string.settings_pages_on_delete)) {
-                    val chipColors = carpinchoFilterChipColors()
-                    PageDeletionPolicy.entries.forEach { policy ->
-                        FilterChip(
-                            selected = deletionPolicy == policy,
-                            onClick = { deletionPolicy = policy },
-                            colors = chipColors,
-                            label = { Text(stringResource(policy.labelRes())) }
-                        )
-                    }
-                }
+                SettingsPickerRow(
+                    title = stringResource(R.string.settings_pages_on_delete),
+                    selectedLabel = stringResource(deletionPolicy.labelRes()),
+                    options = PageDeletionPolicy.entries,
+                    selectedOption = deletionPolicy,
+                    optionLabel = { stringResource(it.labelRes()) },
+                    onSelect = { deletionPolicy = it }
+                )
                 state.pages.forEachIndexed { idx, page ->
                     SettingsInsetDivider()
                     Row(
@@ -688,79 +656,81 @@ fun AppearanceSettingsContent(
         item { SettingsSectionHeader(stringResource(R.string.settings_colors_theme_section)) }
         item {
             SettingsCard {
-                SettingsChipGroupRow(title = stringResource(R.string.settings_theme)) {
-                    val chipColors = carpinchoFilterChipColors()
-                    ThemeMode.entries.forEach { mode ->
-                        FilterChip(
-                            selected = appearance.themeMode == mode,
-                            onClick = { onUpdateAppearance(appearance.copy(themeMode = mode)) },
-                            colors = chipColors,
-                            label = { Text(stringResource(mode.labelRes())) }
-                        )
-                    }
-                }
+                SettingsPickerRow(
+                    title = stringResource(R.string.settings_theme),
+                    selectedLabel = stringResource(appearance.themeMode.labelRes()),
+                    options = ThemeMode.entries,
+                    selectedOption = appearance.themeMode,
+                    optionLabel = { stringResource(it.labelRes()) },
+                    onSelect = { onUpdateAppearance(appearance.copy(themeMode = it)) }
+                )
                 SettingsInsetDivider()
-                SettingsChipGroupRow(title = stringResource(R.string.settings_color_palette)) {
-                    val chipColors = carpinchoFilterChipColors()
-                    AccentPalette.entries.forEach { palette ->
-                        FilterChip(
-                            selected = appearance.accentPalette == palette,
-                            onClick = { onUpdateAppearance(appearance.copy(accentPalette = palette)) },
-                            colors = chipColors,
-                            label = { Text(palette.label) }
-                        )
-                    }
-                }
+                SettingsPickerRow(
+                    title = stringResource(R.string.settings_color_palette),
+                    selectedLabel = appearance.accentPalette.label,
+                    options = AccentPalette.entries,
+                    selectedOption = appearance.accentPalette,
+                    optionLabel = { it.label },
+                    onSelect = { onUpdateAppearance(appearance.copy(accentPalette = it)) }
+                )
                 SettingsInsetDivider()
-                SettingsChipGroupRow(
+                SettingsPickerRow(
                     title = stringResource(R.string.settings_orientation_title),
-                    subtitle = stringResource(R.string.settings_orientation_sub)
-                ) {
-                    val chipColors = carpinchoFilterChipColors()
-                    ar.carpincho.launcher.domain.model.ScreenOrientationMode.entries.forEach { mode ->
-                        FilterChip(
-                            selected = appearance.orientationMode == mode,
-                            onClick = { onUpdateAppearance(appearance.copy(orientationMode = mode)) },
-                            colors = chipColors,
-                            label = { Text(stringResource(mode.labelRes())) }
-                        )
-                    }
-                }
+                    subtitle = stringResource(R.string.settings_orientation_sub),
+                    selectedLabel = stringResource(appearance.orientationMode.labelRes()),
+                    options = ar.carpincho.launcher.domain.model.ScreenOrientationMode.entries,
+                    selectedOption = appearance.orientationMode,
+                    optionLabel = { stringResource(it.labelRes()) },
+                    onSelect = { onUpdateAppearance(appearance.copy(orientationMode = it)) }
+                )
             }
         }
 
         item { SettingsSectionHeader(stringResource(R.string.settings_icons_section)) }
         item {
             SettingsCard {
-                SettingsChipGroupRow(title = stringResource(R.string.settings_icon_shape)) {
-                    val chipColors = carpinchoFilterChipColors()
-                    IconShape.entries.forEach { shape ->
-                        FilterChip(
-                            selected = appearance.iconShape == shape,
-                            onClick = { onUpdateAppearance(appearance.copy(iconShape = shape)) },
-                            colors = chipColors,
-                            label = { Text(stringResource(shape.labelRes())) }
+                SettingsPickerRow(
+                    title = stringResource(R.string.settings_icon_shape),
+                    selectedLabel = stringResource(appearance.iconShape.labelRes()),
+                    options = IconShape.entries,
+                    selectedOption = appearance.iconShape,
+                    optionLabel = { stringResource(it.labelRes()) },
+                    optionLeading = { shape ->
+                        val previewShape = ar.carpincho.launcher.ui.components.iconShapeToComposeShape(shape)
+                        Box(
+                            modifier = Modifier
+                                .size(24.dp)
+                                .clip(previewShape)
+                                .background(MaterialTheme.colorScheme.primaryContainer)
                         )
-                    }
-                }
+                    },
+                    onSelect = { onUpdateAppearance(appearance.copy(iconShape = it)) }
+                )
                 SettingsInsetDivider()
-                SettingsChipGroupRow(title = stringResource(R.string.settings_folder_shape)) {
-                    val chipColors = carpinchoFilterChipColors()
-                    FilterChip(
-                        selected = appearance.folderIconShape == null,
-                        onClick = { onUpdateAppearance(appearance.copy(folderIconShape = null)) },
-                        colors = chipColors,
-                        label = { Text(stringResource(R.string.settings_folder_shape_same)) }
-                    )
-                    IconShape.entries.forEach { shape ->
-                        FilterChip(
-                            selected = appearance.folderIconShape == shape,
-                            onClick = { onUpdateAppearance(appearance.copy(folderIconShape = shape)) },
-                            colors = chipColors,
-                            label = { Text(stringResource(shape.labelRes())) }
+                val folderShapeOptions = listOf<IconShape?>(null) + IconShape.entries
+                SettingsPickerRow(
+                    title = stringResource(R.string.settings_folder_shape),
+                    selectedLabel = appearance.folderIconShape?.let { stringResource(it.labelRes()) }
+                        ?: stringResource(R.string.settings_folder_shape_same),
+                    options = folderShapeOptions,
+                    selectedOption = appearance.folderIconShape,
+                    optionLabel = { shape ->
+                        shape?.let { stringResource(it.labelRes()) }
+                            ?: stringResource(R.string.settings_folder_shape_same)
+                    },
+                    optionLeading = { shape ->
+                        val previewShape = ar.carpincho.launcher.ui.components.iconShapeToComposeShape(
+                            shape ?: appearance.iconShape
                         )
-                    }
-                }
+                        Box(
+                            modifier = Modifier
+                                .size(24.dp)
+                                .clip(previewShape)
+                                .background(MaterialTheme.colorScheme.secondaryContainer)
+                        )
+                    },
+                    onSelect = { onUpdateAppearance(appearance.copy(folderIconShape = it)) }
+                )
                 SettingsInsetDivider()
                 SettingsSwitchRow(
                     title = stringResource(R.string.settings_themed_icons),
@@ -815,34 +785,29 @@ fun AppearanceSettingsContent(
             SettingsCard {
                 GlassSurfacePreviewCard(appearance = appearance)
                 SettingsInsetDivider()
-                SettingsChipGroupRow(
+                SettingsPickerRow(
                     title = stringResource(R.string.settings_surface_style),
-                    subtitle = stringResource(R.string.settings_surface_style_sub)
-                ) {
-                    val chipColors = carpinchoFilterChipColors()
-                    SurfaceStyle.entries.forEach { style ->
-                        FilterChip(
-                            selected = appearance.surfaceStyle == style,
-                            onClick = {
-                                val suggestedDockOpacity = if (
-                                    style != SurfaceStyle.STANDARD && appearance.dockOpacityPercent == 0
-                                ) {
-                                    38
-                                } else {
-                                    appearance.dockOpacityPercent
-                                }
-                                onUpdateAppearance(
-                                    appearance.copy(
-                                        surfaceStyle = style,
-                                        dockOpacityPercent = suggestedDockOpacity
-                                    )
-                                )
-                            },
-                            colors = chipColors,
-                            label = { Text(stringResource(style.labelRes())) }
+                    subtitle = stringResource(R.string.settings_surface_style_sub),
+                    selectedLabel = stringResource(appearance.surfaceStyle.labelRes()),
+                    options = SurfaceStyle.entries,
+                    selectedOption = appearance.surfaceStyle,
+                    optionLabel = { stringResource(it.labelRes()) },
+                    onSelect = { style ->
+                        val suggestedDockOpacity = if (
+                            style != SurfaceStyle.STANDARD && appearance.dockOpacityPercent == 0
+                        ) {
+                            38
+                        } else {
+                            appearance.dockOpacityPercent
+                        }
+                        onUpdateAppearance(
+                            appearance.copy(
+                                surfaceStyle = style,
+                                dockOpacityPercent = suggestedDockOpacity
+                            )
                         )
                     }
-                }
+                )
                 SettingsInsetDivider()
                 SettingsSliderRow(
                     label = stringResource(R.string.settings_opacity_dock),
@@ -1445,50 +1410,35 @@ fun GesturesSettingsContent(
         item { SettingsSectionHeader(stringResource(R.string.settings_gestures_section)) }
         item {
             SettingsCard {
-                SettingsChipGroupRow(
+                SettingsPickerRow(
                     title = stringResource(R.string.settings_gesture_swipe_down),
-                    subtitle = stringResource(R.string.settings_gesture_swipe_down_sub)
-                ) {
-                    val chipColors = carpinchoFilterChipColors()
-                    availableActions.forEach { action ->
-                        FilterChip(
-                            selected = gestures.swipeDown == action,
-                            onClick = { onUpdateGestures(gestures.copy(swipeDown = action)) },
-                            colors = chipColors,
-                            label = { Text(stringResource(action.labelRes())) }
-                        )
-                    }
-                }
+                    subtitle = stringResource(R.string.settings_gesture_swipe_down_sub),
+                    selectedLabel = stringResource(gestures.swipeDown.labelRes()),
+                    options = availableActions,
+                    selectedOption = gestures.swipeDown,
+                    optionLabel = { stringResource(it.labelRes()) },
+                    onSelect = { onUpdateGestures(gestures.copy(swipeDown = it)) }
+                )
                 SettingsInsetDivider()
-                SettingsChipGroupRow(
+                SettingsPickerRow(
                     title = stringResource(R.string.settings_gesture_swipe_up),
-                    subtitle = stringResource(R.string.settings_gesture_swipe_up_sub)
-                ) {
-                    val chipColors = carpinchoFilterChipColors()
-                    availableActions.forEach { action ->
-                        FilterChip(
-                            selected = gestures.swipeUp == action,
-                            onClick = { onUpdateGestures(gestures.copy(swipeUp = action)) },
-                            colors = chipColors,
-                            label = { Text(stringResource(action.labelRes())) }
-                        )
-                    }
-                }
+                    subtitle = stringResource(R.string.settings_gesture_swipe_up_sub),
+                    selectedLabel = stringResource(gestures.swipeUp.labelRes()),
+                    options = availableActions,
+                    selectedOption = gestures.swipeUp,
+                    optionLabel = { stringResource(it.labelRes()) },
+                    onSelect = { onUpdateGestures(gestures.copy(swipeUp = it)) }
+                )
                 SettingsInsetDivider()
-                SettingsChipGroupRow(
+                SettingsPickerRow(
                     title = stringResource(R.string.settings_gesture_double_tap),
-                    subtitle = stringResource(R.string.settings_gesture_double_tap_sub)
-                ) {
-                    val chipColors = carpinchoFilterChipColors()
-                    availableActions.forEach { action ->
-                        FilterChip(
-                            selected = gestures.doubleTap == action,
-                            onClick = { onUpdateGestures(gestures.copy(doubleTap = action)) },
-                            colors = chipColors,
-                            label = { Text(stringResource(action.labelRes())) }
-                        )
-                    }
-                }
+                    subtitle = stringResource(R.string.settings_gesture_double_tap_sub),
+                    selectedLabel = stringResource(gestures.doubleTap.labelRes()),
+                    options = availableActions,
+                    selectedOption = gestures.doubleTap,
+                    optionLabel = { stringResource(it.labelRes()) },
+                    onSelect = { onUpdateGestures(gestures.copy(doubleTap = it)) }
+                )
             }
         }
     }
