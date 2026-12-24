@@ -6,6 +6,7 @@ package ar.carpincho.launcher.ui.settings
 
 import androidx.compose.ui.res.stringResource
 import ar.carpincho.launcher.R
+import ar.carpincho.launcher.domain.model.WindowLayoutInfo
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -104,8 +105,16 @@ object SettingsTokens {
     val CompactMaxContentWidth = 720.dp
     val ExpandedDetailMaxWidth = 760.dp
     val SidebarWidth = 320.dp
-    const val TwoPaneBreakpointDp = 840
+    const val TwoPaneBreakpointDp = WindowLayoutInfo.EXPANDED_WIDTH_MIN_DP
+    const val TwoPaneMinHeightDp = WindowLayoutInfo.COMPACT_HEIGHT_MAX_DP
 }
+
+/**
+ * Usa diseño de dos paneles en Ajustes solo cuando el ancho es expandido y la altura no es compacta.
+ */
+fun shouldUseSettingsTwoPane(windowLayout: WindowLayoutInfo): Boolean =
+    windowLayout.widthDp >= SettingsTokens.TwoPaneBreakpointDp &&
+        windowLayout.heightDp >= SettingsTokens.TwoPaneMinHeightDp
 
 /**
  * Habilita el encabezado colapsable grande estilo One UI solo cuando la altura de ventana no es compacta.

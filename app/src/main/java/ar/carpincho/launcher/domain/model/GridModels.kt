@@ -89,6 +89,63 @@ enum class LayoutProfile(val label: String) {
     }
 }
 
+enum class FoldOrientation {
+    VERTICAL,
+    HORIZONTAL
+}
+
+@Immutable
+data class FoldBoundsPx(
+    val left: Int,
+    val top: Int,
+    val right: Int,
+    val bottom: Int
+)
+
+@Immutable
+data class FoldInfo(
+    val orientation: FoldOrientation,
+    val isSeparating: Boolean,
+    val boundsPx: FoldBoundsPx
+)
+
+/**
+ * Fuente única de información de ventana para layout adaptativo y restricciones de bisagra.
+ * No clasifica modelos físicos: solo dimensiones reales y postura separadora opcional.
+ */
+@Immutable
+data class WindowLayoutInfo(
+    val widthDp: Int,
+    val heightDp: Int,
+    val isExpandedWidth: Boolean,
+    val isCompactHeight: Boolean,
+    val separatingFold: FoldInfo? = null
+) {
+    val layoutProfile: LayoutProfile
+        get() = LayoutProfile.resolve(widthDp, heightDp)
+
+    companion object {
+        const val EXPANDED_WIDTH_MIN_DP = 840
+        const val COMPACT_HEIGHT_MAX_DP = 480
+
+        fun resolve(
+            widthDp: Int,
+            heightDp: Int,
+            separatingFold: FoldInfo? = null
+        ): WindowLayoutInfo {
+            val safeWidth = widthDp.coerceAtLeast(0)
+            val safeHeight = heightDp.coerceAtLeast(0)
+            return WindowLayoutInfo(
+                widthDp = safeWidth,
+                heightDp = safeHeight,
+                isExpandedWidth = safeWidth >= EXPANDED_WIDTH_MIN_DP,
+                isCompactHeight = safeHeight < COMPACT_HEIGHT_MAX_DP,
+                separatingFold = separatingFold
+            )
+        }
+    }
+}
+
 fun defaultWeatherClockSpanFor(columns: Int): Pair<Int, Int> {
     val safeCols = columns.coerceAtLeast(1)
     val colSpan = minOf(4, safeCols)

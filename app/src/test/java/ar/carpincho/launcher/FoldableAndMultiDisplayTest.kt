@@ -68,8 +68,8 @@ class FoldableAndMultiDisplayTest {
             content.contains("updateWindowMetrics(")
         )
         assertTrue(
-            "SettingsActivity debe derivar LayoutProfile.resolve localmente",
-            content.contains("LayoutProfile.resolve(screenWidthDp, screenHeightDp)")
+            "SettingsActivity debe derivar WindowLayoutInfo.resolve localmente",
+            content.contains("WindowLayoutInfo.resolve(screenWidthDp, screenHeightDp)")
         )
     }
 }

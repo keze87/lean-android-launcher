@@ -66,7 +66,7 @@ import ar.carpincho.launcher.ui.components.LocalHighContrastText
 import ar.carpincho.launcher.ui.components.LocalReducedGlassEffects
 import ar.carpincho.launcher.ui.components.LocalReducedMotion
 import ar.carpincho.launcher.ui.components.rememberSystemEffectsState
-import ar.carpincho.launcher.domain.model.LayoutProfile
+import ar.carpincho.launcher.domain.model.WindowLayoutInfo
 import ar.carpincho.launcher.ui.home.LauncherViewModel
 import ar.carpincho.launcher.ui.resolveEffectiveOrientation
 import ar.carpincho.launcher.ui.theme.CarpinchoTheme
@@ -186,10 +186,11 @@ class SettingsActivity : ComponentActivity() {
             } else {
                 config.screenHeightDp
             }
-            val activeProfile = remember(screenWidthDp, screenHeightDp) {
-                LayoutProfile.resolve(screenWidthDp, screenHeightDp)
+            val windowLayoutInfo = remember(screenWidthDp, screenHeightDp) {
+                WindowLayoutInfo.resolve(screenWidthDp, screenHeightDp)
             }
-            val isTwoPaneTablet = screenWidthDp >= SettingsTokens.TwoPaneBreakpointDp
+            val activeProfile = windowLayoutInfo.layoutProfile
+            val isTwoPaneTablet = shouldUseSettingsTwoPane(windowLayoutInfo)
             val detailDestination = if (isTwoPaneTablet && destination == SettingsDestination.HOME) {
                 SettingsDestination.APPEARANCE
             } else {

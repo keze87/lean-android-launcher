@@ -126,5 +126,6 @@ class SettingsEnhancementsTest {
         assertEquals(760, ar.carpincho.launcher.ui.settings.SettingsTokens.ExpandedDetailMaxWidth.value.toInt())
         assertTrue(ar.carpincho.launcher.ui.settings.SettingsTokens.MinTouchTarget.value >= 48f)
         assertEquals(840, ar.carpincho.launcher.ui.settings.SettingsTokens.TwoPaneBreakpointDp)
+        assertEquals(480, ar.carpincho.launcher.ui.settings.SettingsTokens.TwoPaneMinHeightDp)
     }
 }

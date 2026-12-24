@@ -367,8 +367,11 @@ fun LauncherRoot(
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val wDp = maxWidth.value.toInt()
         val hDp = maxHeight.value.toInt()
-        LaunchedEffect(wDp, hDp) {
-            vm.updateWindowMetrics(wDp, hDp)
+        val windowLayoutInfo = remember(wDp, hDp) {
+            ar.carpincho.launcher.domain.model.WindowLayoutInfo.resolve(wDp, hDp)
+        }
+        LaunchedEffect(windowLayoutInfo.widthDp, windowLayoutInfo.heightDp) {
+            vm.updateWindowMetrics(windowLayoutInfo.widthDp, windowLayoutInfo.heightDp)
         }
 
         val layoutDir = LocalLayoutDirection.current
