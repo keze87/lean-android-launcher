@@ -171,17 +171,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
-internal fun computeEditModePageScale(isEditMode: Boolean): Float = if (isEditMode) 0.88f else 1f
-
-internal fun resolveMouseWheelPageDelta(scrollDeltaX: Float, scrollDeltaY: Float): Int = when {
-    scrollDeltaX > 0.2f -> 1
-    scrollDeltaX < -0.2f -> -1
-    else -> 0
-}
-
-internal fun isSearchShortcut(key: Key, isCtrlPressed: Boolean): Boolean =
-    isCtrlPressed && key == Key.F
-
 @Composable
 fun LauncherRoot(
     vm: LauncherViewModel,
@@ -531,34 +520,16 @@ fun LauncherRoot(
         homeBackdropState.layer = if (needsGlassBackdrop) blurredWallpaperLayer else null
         homeBackdropState.downscaleFactor = sharedBlurDownscale
         homeBackdropState.isPreBlurred = true
-        val backdropModifier = if (needsGlassBackdrop) {
-            Modifier
-                .fillMaxSize()
-                .onGloballyPositioned { coords ->
-                    val next = coords.positionInRoot()
-                    if (homeBackdropState.originInRoot != next) {
-                        homeBackdropState.originInRoot = next
-                    }
-                }
-                .drawWithContent {
-                    wallpaperBackdropLayer.record {
-                        this@drawWithContent.drawContent()
-                    }
-                    val scaledSize = androidx.compose.ui.unit.IntSize(
-                        width = (size.width * sharedBlurDownscale).toInt().coerceAtLeast(1),
-                        height = (size.height * sharedBlurDownscale).toInt().coerceAtLeast(1)
-                    )
-                    blurredWallpaperLayer.record(size = scaledSize) {
-                        scale(scale = sharedBlurDownscale, pivot = Offset.Zero) {
-                            drawLayer(wallpaperBackdropLayer)
-                        }
-                    }
-                    hostView.post(homeBackdropBumpRunnable)
-                    drawLayer(wallpaperBackdropLayer)
-                }
-        } else {
-            Modifier.fillMaxSize()
-        }
+        val backdropModifier = Modifier
+            .fillMaxSize()
+            .recordBackdropLayer(
+                enabled = needsGlassBackdrop,
+                backdropState = homeBackdropState,
+                sourceLayer = wallpaperBackdropLayer,
+                blurredLayer = blurredWallpaperLayer,
+                downscaleFactor = sharedBlurDownscale,
+                postTick = { hostView.post(homeBackdropBumpRunnable) }
+            )
 
         val resolvedOpenFolder = remember(overlayState.openFolderTarget, displayPages, dockItems) {
             overlayState.openFolderTarget?.let { (pageId, folderId) ->
@@ -617,39 +588,18 @@ fun LauncherRoot(
                 sceneFrozenForOverlay = false
             }
         }
-        val sceneBackdropModifier = if (recordSceneBackdrop) {
-            Modifier
-                .fillMaxSize()
-                .onGloballyPositioned { coords ->
-                    val next = coords.positionInRoot()
-                    if (sceneBackdropState.originInRoot != next) {
-                        sceneBackdropState.originInRoot = next
-                    }
-                }
-                .drawWithContent {
-                    if (!sceneFrozenForOverlay) {
-                        sceneBackdropLayer.record {
-                            this@drawWithContent.drawContent()
-                        }
-                        val scaledSize = androidx.compose.ui.unit.IntSize(
-                            width = (size.width * sharedBlurDownscale).toInt().coerceAtLeast(1),
-                            height = (size.height * sharedBlurDownscale).toInt().coerceAtLeast(1)
-                        )
-                        blurredSceneLayer.record(size = scaledSize) {
-                            scale(scale = sharedBlurDownscale, pivot = Offset.Zero) {
-                                drawLayer(sceneBackdropLayer)
-                            }
-                        }
-                        sceneFrozenForOverlay = true
-                        hostView.post(sceneBackdropBumpRunnable)
-                        drawLayer(sceneBackdropLayer)
-                    } else {
-                        drawContent()
-                    }
-                }
-        } else {
-            Modifier.fillMaxSize()
-        }
+        val sceneBackdropModifier = Modifier
+            .fillMaxSize()
+            .recordBackdropLayer(
+                enabled = recordSceneBackdrop,
+                backdropState = sceneBackdropState,
+                sourceLayer = sceneBackdropLayer,
+                blurredLayer = blurredSceneLayer,
+                downscaleFactor = sharedBlurDownscale,
+                postTick = { hostView.post(sceneBackdropBumpRunnable) },
+                shouldRecordFrame = { !sceneFrozenForOverlay },
+                onFrameRecorded = { sceneFrozenForOverlay = true }
+            )
 
         val needsLaunchCounts = sortMode == AppSortMode.MOST_USED || (dockConfig.enabled && dockConfig.useSuggestedApps)
         val appLaunchCounts = if (needsLaunchCounts) {
@@ -867,58 +817,17 @@ fun LauncherRoot(
             } else {
                 emptyList()
             }
-            val suggestedApps = remember(
-                dockItems,
-                dockConfig.useSuggestedApps,
-                dockConfig.maxSlots,
-                overlayState.isEditMode,
-                visibleApps,
-                recentAppKeys,
-                appLaunchCounts
-            ) {
-                if (dockConfig.useSuggestedApps && !overlayState.isEditMode) {
-                    val pinnedDockKeys = ar.carpincho.launcher.domain.search.AppSuggestionsEngine
-                        .pinnedDockComponentKeys(dockItems)
-                    ar.carpincho.launcher.domain.search.AppSuggestionsEngine.suggest(
-                        visibleApps = visibleApps,
-                        recentAppKeys = recentAppKeys,
-                        launchCounts = appLaunchCounts,
-                        excludedComponentKeys = pinnedDockKeys,
-                        limit = dockConfig.maxSlots
-                    )
-                } else {
-                    emptyList()
-                }
-            }
-            val suggestedComponentKeys = remember(suggestedApps) {
-                suggestedApps.mapTo(mutableSetOf()) { it.componentKey }
-            }
-            val projectedDisplayPages = remember(displayPages, suggestedComponentKeys, overlayState.isEditMode) {
-                ar.carpincho.launcher.domain.search.AppSuggestionsEngine.projectPagesForSuggestedDock(
-                    pages = displayPages,
-                    suggestedComponentKeys = suggestedComponentKeys,
-                    isEditMode = overlayState.isEditMode
-                )
-            }
-            val dockImmutableItems = remember(
-                dockItems,
-                dockConfig.useSuggestedApps,
-                overlayState.isEditMode,
-                suggestedApps
-            ) {
-                if (dockConfig.useSuggestedApps && !overlayState.isEditMode) {
-                    suggestedApps.map { app ->
-                        ar.carpincho.launcher.domain.model.DockItem.DockApp(
-                            id = ar.carpincho.launcher.domain.search.AppSuggestionsEngine
-                                .suggestedDockItemId(app.componentKey),
-                            componentKey = app.componentKey,
-                            packageName = app.packageName
-                        )
-                    }.toImmutableList()
-                } else {
-                    dockItems.toImmutableList()
-                }
-            }
+            val dockPresentation = rememberDockPresentation(
+                displayPages = displayPages,
+                dockItems = dockItems,
+                dockConfig = dockConfig,
+                isEditMode = overlayState.isEditMode,
+                visibleApps = visibleApps,
+                recentAppKeys = recentAppKeys,
+                appLaunchCounts = appLaunchCounts
+            )
+            val projectedDisplayPages = dockPresentation.projectedDisplayPages
+            val dockImmutableItems = dockPresentation.dockImmutableItems
             var dockBoundsInRoot by remember { mutableStateOf<Rect?>(null) }
             var gridBoundsInRoot by remember { mutableStateOf<Rect?>(null) }
             var isDraggingOverDock by remember { mutableStateOf(false) }
@@ -1790,195 +1699,3 @@ fun LauncherRoot(
         )
     }
 }
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun AddAppPickerDialog(
-    pageNumber: Int,
-    addableApps: ImmutableList<InstalledApp>,
-    iconLoader: ar.carpincho.launcher.data.apps.IconLoader,
-    iconShape: IconShape,
-    useThemedIcons: Boolean,
-    appearance: AppearanceConfig,
-    onSelectApp: (InstalledApp) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val isGlass = appearance.surfaceStyle != SurfaceStyle.STANDARD
-    val contentBody: @Composable () -> Unit = {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .then(if (isGlass) Modifier.padding(horizontal = 20.dp, vertical = 16.dp) else Modifier.navigationBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp)),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.home_add_app_to_page, pageNumber),
-                style = MaterialTheme.typography.titleMedium
-            )
-            if (addableApps.isEmpty()) {
-                CarpinchoEmptyStateCard(
-                    kind = EmptyStateKind.EMPTY_COLLECTION,
-                    title = stringResource(R.string.home_all_organized_title),
-                    description = stringResource(R.string.home_all_organized_desc)
-                )
-            } else {
-                LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = 84.dp),
-                    contentPadding = PaddingValues(vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.heightIn(max = 420.dp)
-                ) {
-                    items(addableApps, key = { it.componentKey }) { app ->
-                        Box(
-                            modifier = Modifier.fillMaxWidth(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Surface(
-                                shape = RoundedCornerShape(14.dp),
-                                color = if (isGlass) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.surface,
-                                onClick = { onSelectApp(app) }
-                            ) {
-                                AppIconTile(
-                                    componentKey = app.componentKey,
-                                    label = app.label,
-                                    iconCache = iconLoader,
-                                    iconShape = iconShape,
-                                    useThemedIcons = useThemedIcons,
-                                    iconSize = 52.dp,
-                                    labelGap = 4.dp,
-                                    showLabel = true,
-                                    labelColor = MaterialTheme.colorScheme.onSurface,
-                                    priority = IconLoadPriority.FOREGROUND_OVERLAY,
-                                    modifier = Modifier.padding(6.dp)
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    if (isGlass) {
-        LauncherGlassDialogOverlay(
-            appearance = appearance,
-            onDismiss = onDismiss,
-            maxWidthDp = 680.dp,
-            maxHeightDp = 560.dp,
-            contentAlignment = Alignment.BottomCenter
-        ) {
-            contentBody()
-        }
-    } else {
-        val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
-        ModalBottomSheet(
-            onDismissRequest = onDismiss,
-            sheetState = sheetState,
-            sheetMaxWidth = 680.dp
-        ) {
-            contentBody()
-        }
-    }
-}
-
-@Composable
-private fun RenameFolderDialog(
-    initialName: String,
-    onRename: (String) -> Unit,
-    onDismiss: () -> Unit
-) {
-    var folderName by remember(initialName) { mutableStateOf(initialName) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.folder_rename_title)) },
-        text = {
-            OutlinedTextField(
-                value = folderName,
-                onValueChange = { folderName = it },
-                placeholder = { Text(stringResource(R.string.folder_default_name)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-        },
-        confirmButton = {
-            Button(onClick = { onRename(folderName.trim().ifEmpty { "Carpeta" }) }) {
-                Text(stringResource(R.string.action_save))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.action_cancel))
-            }
-        }
-    )
-}
-
-@Composable
-private fun CreateFolderDialog(
-    request: PendingFolderCreation,
-    onCreate: (String) -> Unit,
-    onDismiss: () -> Unit
-) {
-    var folderName by remember(request) { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.folder_create_title)) },
-        text = {
-            OutlinedTextField(
-                value = folderName,
-                onValueChange = { folderName = it },
-                placeholder = { Text(stringResource(R.string.folder_default_name)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-        },
-        confirmButton = {
-            Button(onClick = { onCreate(folderName.trim().ifEmpty { "Carpeta" }) }) {
-                Text(stringResource(R.string.folder_create_confirm))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.action_cancel))
-            }
-        }
-    )
-}
-
-/**
- * Indica si arrastrar al borde derecho debe ofrecer crear una nueva pantalla al final.
- */
-internal fun shouldOfferNewPageOnEdgeMove(
-    isCyclic: Boolean,
-    pageCount: Int,
-    currentPageIndex: Int,
-    delta: Int
-): Boolean {
-    if (delta <= 0 || pageCount <= 0) return false
-    return if (isCyclic) pageCount <= 1 else currentPageIndex + delta >= pageCount
-}
-
-/**
- * Indica si conviene grabar la escena completa (fondo + íconos + widgets) para overlays glass flotantes.
- */
-internal fun shouldRecordSceneBackdrop(
-    needsGlassBackdrop: Boolean,
-    isFolderOpen: Boolean,
-    isSearchOpen: Boolean,
-    isWeatherOpen: Boolean = false,
-    isWidgetPickerOpen: Boolean = false,
-    isContextMenuOpen: Boolean = false,
-    isAddAppOpen: Boolean = false
-): Boolean = needsGlassBackdrop && (
-    isFolderOpen || isSearchOpen || isWeatherOpen || isWidgetPickerOpen || isContextMenuOpen || isAddAppOpen
-)
-
-/**
- * Evita disparar gestos verticales del home (buscador/notificaciones) cuando se interactúa con un widget scrolleable.
- */
-internal fun shouldTriggerHomeVerticalGesture(
-    isEditMode: Boolean,
-    isTouchingScrollableWidget: Boolean,
-    alreadyTriggered: Boolean
-): Boolean = !isEditMode && !isTouchingScrollableWidget && !alreadyTriggered
