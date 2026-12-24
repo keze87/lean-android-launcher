@@ -737,6 +737,24 @@ fun AppearanceSettingsContent(
                     }
                 }
                 SettingsInsetDivider()
+                SettingsChipGroupRow(title = stringResource(R.string.settings_folder_shape)) {
+                    val chipColors = carpinchoFilterChipColors()
+                    FilterChip(
+                        selected = appearance.folderIconShape == null,
+                        onClick = { onUpdateAppearance(appearance.copy(folderIconShape = null)) },
+                        colors = chipColors,
+                        label = { Text(stringResource(R.string.settings_folder_shape_same)) }
+                    )
+                    IconShape.entries.forEach { shape ->
+                        FilterChip(
+                            selected = appearance.folderIconShape == shape,
+                            onClick = { onUpdateAppearance(appearance.copy(folderIconShape = shape)) },
+                            colors = chipColors,
+                            label = { Text(shape.label) }
+                        )
+                    }
+                }
+                SettingsInsetDivider()
                 SettingsSwitchRow(
                     title = stringResource(R.string.settings_themed_icons),
                     subtitle = stringResource(R.string.settings_themed_icons_sub),

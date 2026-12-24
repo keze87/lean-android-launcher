@@ -172,6 +172,36 @@ fun iconShapeToComposeShape(iconShape: IconShape): Shape = when (iconShape) {
         bottomEndPercent = 14,
         bottomStartPercent = 48
     )
+    IconShape.HEXAGON -> GenericShape { size, _ ->
+        val halfW = size.width / 2f
+        val halfH = size.height / 2f
+        val rx = halfW * 0.96f
+        val ry = halfH * 0.96f
+        for (i in 0 until 6) {
+            val angle = Math.toRadians((60.0 * i) - 30.0)
+            val x = halfW + (rx * kotlin.math.cos(angle)).toFloat()
+            val y = halfH + (ry * kotlin.math.sin(angle)).toFloat()
+            if (i == 0) moveTo(x, y) else lineTo(x, y)
+        }
+        close()
+    }
+    IconShape.PILL -> RoundedCornerShape(percent = 36)
+    IconShape.COOKIE -> GenericShape { size, _ ->
+        val halfW = size.width / 2f
+        val halfH = size.height / 2f
+        val baseX = halfW * 0.88f
+        val baseY = halfH * 0.88f
+        val amp = 0.08f
+        val steps = 64
+        for (i in 0 until steps) {
+            val theta = (2.0 * Math.PI * i) / steps
+            val wave = kotlin.math.cos(8.0 * theta).toFloat()
+            val x = halfW + (baseX + halfW * amp * wave) * kotlin.math.cos(theta).toFloat()
+            val y = halfH + (baseY + halfH * amp * wave) * kotlin.math.sin(theta).toFloat()
+            if (i == 0) moveTo(x, y) else lineTo(x, y)
+        }
+        close()
+    }
 }
 
 internal fun folderPreviewKeys(appKeys: List<String>): List<String> = appKeys.take(9)
@@ -212,7 +242,7 @@ fun FolderIconTile(
     priority: IconLoadPriority = IconLoadPriority.VISIBLE_HOME,
     coverAppKey: String? = null
 ) {
-    val containerShape = iconShapeToComposeShape(iconShape)
+    val containerShape = iconShapeToComposeShape(appearance.effectiveFolderIconShape())
     val effectiveCoverKey = remember(appKeys, coverAppKey, appsByKey) {
         ar.carpincho.launcher.domain.model.resolveEffectiveCoverAppKey(appKeys, coverAppKey)
             ?.takeIf { it in appsByKey }

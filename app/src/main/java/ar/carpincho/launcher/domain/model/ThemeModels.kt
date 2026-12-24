@@ -52,6 +52,7 @@ data class AppearanceConfig(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val accentPalette: AccentPalette = AccentPalette.CARPINCHO_AMBER,
     val iconShape: IconShape = IconShape.SQUIRCLE,
+    val folderIconShape: IconShape? = null,
     val useThemedIcons: Boolean = false,
     val showNotificationBadges: Boolean = true,
     val surfaceStyle: SurfaceStyle = SurfaceStyle.STANDARD,
@@ -62,6 +63,8 @@ data class AppearanceConfig(
     val reduceGlassEffects: Boolean = false,
     val orientationMode: ScreenOrientationMode = ScreenOrientationMode.SYSTEM
 ) {
+    fun effectiveFolderIconShape(): IconShape = folderIconShape ?: iconShape
+
     fun normalized(): AppearanceConfig = copy(
         dockOpacityPercent = dockOpacityPercent.coerceIn(0, 100),
         folderOpacityPercent = folderOpacityPercent.coerceIn(20, 100),

@@ -91,6 +91,8 @@
     <string name="settings_orientation_sub">Choose whether to allow rotation or lock portrait/landscape</string>
     <string name="settings_icons_section">Icons</string>
     <string name="settings_icon_shape">Uniform icon shape</string>
+    <string name="settings_folder_shape">Folder shape</string>
+    <string name="settings_folder_shape_same">Same as icons</string>
     <string name="settings_themed_icons">Themed icons</string>
     <string name="settings_themed_icons_sub">Tints supported icons with the active palette</string>
     <string name="settings_notification_badges">Notification badges</string>

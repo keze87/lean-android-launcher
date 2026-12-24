@@ -23,7 +23,10 @@ enum class IconShape(val label: String) {
     CIRCLE("Circular"),
     SQUIRCLE("Squircle"),
     ROUNDED_SQUARE("Cuadrada redondeada"),
-    TEARDROP("Gota")
+    TEARDROP("Gota"),
+    HEXAGON("Hexágono"),
+    PILL("Cápsula"),
+    COOKIE("Galleta")
 }
 
 @Immutable

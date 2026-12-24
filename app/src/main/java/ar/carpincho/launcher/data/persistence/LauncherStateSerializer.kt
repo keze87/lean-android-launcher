@@ -155,6 +155,9 @@ object LauncherStateSerializer {
             put("themeMode", normAppearance.themeMode.name)
             put("accentPalette", normAppearance.accentPalette.name)
             put("iconShape", normAppearance.iconShape.name)
+            if (normAppearance.folderIconShape != null) {
+                put("folderIconShape", normAppearance.folderIconShape.name)
+            }
             put("useThemedIcons", normAppearance.useThemedIcons)
             put("showNotificationBadges", normAppearance.showNotificationBadges)
             put("surfaceStyle", normAppearance.surfaceStyle.name)
@@ -304,6 +307,9 @@ object LauncherStateSerializer {
                     themeMode = enumOrDefault(appObj.optString("themeMode", ""), ThemeMode.SYSTEM),
                     accentPalette = enumOrDefault(appObj.optString("accentPalette", ""), AccentPalette.CARPINCHO_AMBER),
                     iconShape = enumOrDefault(appObj.optString("iconShape", ""), IconShape.SQUIRCLE),
+                    folderIconShape = appObj.optString("folderIconShape", "").takeIf { it.isNotBlank() }?.let { raw ->
+                        runCatching { enumValueOf<IconShape>(raw) }.getOrNull()
+                    },
                     useThemedIcons = appObj.optBoolean("useThemedIcons", false),
                     showNotificationBadges = appObj.optBoolean("showNotificationBadges", true),
                     surfaceStyle = enumOrDefault(appObj.optString("surfaceStyle", ""), SurfaceStyle.STANDARD),

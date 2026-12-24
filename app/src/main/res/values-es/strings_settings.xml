@@ -89,6 +89,8 @@
     <string name="settings_orientation_sub">Elegí si querés permitir rotación o fijar vertical u horizontal</string>
     <string name="settings_icons_section">Íconos</string>
     <string name="settings_icon_shape">Forma uniforme de íconos</string>
+    <string name="settings_folder_shape">Forma de carpetas</string>
+    <string name="settings_folder_shape_same">Igual que íconos</string>
     <string name="settings_themed_icons">Íconos temáticos</string>
     <string name="settings_themed_icons_sub">Tiñe los íconos compatibles con la paleta activa</string>
     <string name="settings_notification_badges">Puntos de notificación</string>

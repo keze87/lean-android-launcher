@@ -1309,6 +1309,38 @@ class AdaptiveIconCache(context: Context) : TrimMemoryListener, IconLoader {
                 val radii = floatArrayOf(r, r, r, r, small, small, r, r)
                 path.addRoundRect(rect, radii, Path.Direction.CW)
             }
+
+            IconShape.HEXAGON -> {
+                val half = size / 2f
+                val radius = half * 0.96f
+                for (i in 0 until 6) {
+                    val angle = Math.toRadians((60.0 * i) - 30.0)
+                    val x = half + (radius * kotlin.math.cos(angle)).toFloat()
+                    val y = half + (radius * kotlin.math.sin(angle)).toFloat()
+                    if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                }
+                path.close()
+            }
+
+            IconShape.PILL -> {
+                val r = size * 0.36f
+                path.addRoundRect(rect, r, r, Path.Direction.CW)
+            }
+
+            IconShape.COOKIE -> {
+                val half = size / 2f
+                val base = half * 0.88f
+                val amp = half * 0.08f
+                val steps = 64
+                for (i in 0 until steps) {
+                    val theta = (2.0 * Math.PI * i) / steps
+                    val radius = base + amp * kotlin.math.cos(8.0 * theta).toFloat()
+                    val x = half + radius * kotlin.math.cos(theta).toFloat()
+                    val y = half + radius * kotlin.math.sin(theta).toFloat()
+                    if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                }
+                path.close()
+            }
         }
         return path
     }
