@@ -266,7 +266,9 @@ class SettingsActivity : ComponentActivity() {
                                 state = state,
                                 activeProfile = activeProfile,
                                 modifier = contentModifier,
-                                onUpdateDock = viewModel.workspace::updateDockConfig,
+                                onUpdateDock = { updated ->
+                                    viewModel.workspace.updateDockConfig(activeProfile, updated)
+                                },
                                 onAddPage = viewModel.workspace::addPage,
                                 onReorderPages = viewModel.workspace::reorderPages,
                                 onDeletePage = viewModel.workspace::deletePage,
@@ -450,11 +452,11 @@ class SettingsActivity : ComponentActivity() {
                                         IconButton(onClick = { finish() }) {
                                             Icon(
                                                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                                contentDescription = "Volver"
+                                                contentDescription = androidx.compose.ui.res.stringResource(R.string.action_back)
                                             )
                                         }
                                         Text(
-                                            text = "Ajustes",
+                                            text = androidx.compose.ui.res.stringResource(R.string.settings_dest_home),
                                             style = MaterialTheme.typography.titleLarge,
                                             fontWeight = FontWeight.Bold
                                         )
@@ -544,10 +546,6 @@ class SettingsActivity : ComponentActivity() {
                 }
             }
         }
-    }
-
-    override fun onConfigurationChanged(newConfig: Configuration) {
-        super.onConfigurationChanged(newConfig)
     }
 
     override fun onNewIntent(intent: Intent) {

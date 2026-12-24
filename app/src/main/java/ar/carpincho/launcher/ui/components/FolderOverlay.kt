@@ -783,9 +783,9 @@ fun FolderOverlay(
                 if (filteredCandidates.isEmpty()) {
                     Text(
                         text = if (candidates.isEmpty()) {
-                            "No hay más aplicaciones disponibles para sumar a esta carpeta."
+                            stringResource(R.string.folder_picker_no_apps)
                         } else {
-                            "Ninguna app coincide con \"$pickerQuery\"."
+                            stringResource(R.string.folder_picker_no_matches, pickerQuery)
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -861,7 +861,11 @@ fun FolderOverlay(
                         }
                     ) {
                         Text(
-                            if (selectedKeys.isEmpty()) "Agregar" else "Agregar (${selectedKeys.size})"
+                            if (selectedKeys.isEmpty()) {
+                                stringResource(R.string.folder_add_action)
+                            } else {
+                                stringResource(R.string.folder_add_action_count, selectedKeys.size)
+                            }
                         )
                     }
                 }

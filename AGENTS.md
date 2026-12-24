@@ -24,7 +24,8 @@ Lightweight, ad-free phone home launcher built with **Kotlin + Jetpack Compose**
 
 - **Domain (`app/src/main/java/ar/carpincho/launcher/domain/`)**: Pure Kotlin engines (`GridEngine`, `FolderEngine`, `DockEngine`, `AppSearchEngine`) and immutable state models.
 - **Data (`app/src/main/java/ar/carpincho/launcher/data/`)**: Atomic JSON persistence with `.bak` recovery (`LauncherStateStore`, `LauncherStateSerializer`), app discovery & adaptive icon cache (`AppRepository`, `AdaptiveIconCache`), weather (`WttrApi`, `WeatherCache`), and wallpapers (`WallhavenApi`, `WallhavenCache`, `WallpaperStorage`).
-- **UI (`app/src/main/java/ar/carpincho/launcher/ui/`)**: Compose UI (`LauncherRoot`, `LauncherStateManager`, `LauncherViewModel`, `HomeGridPage`, `PersistentDock`, `WallpaperParallaxLayer`, sheets & overlays).
+- **State (`app/src/main/java/ar/carpincho/launcher/state/`)**: Shared application state coordinator (`LauncherStateManager`, `WallpaperPalette`, `PendingWallpaperSave`).
+- **UI (`app/src/main/java/ar/carpincho/launcher/ui/`)**: Compose UI (`LauncherRoot`, `LauncherViewModel`, `HomeGridPage`, `PersistentDock`, `WallpaperParallaxLayer`, sheets & overlays).
 - **Widgets (`app/src/main/java/ar/carpincho/launcher/widgets/`)**: `AppWidgetHost` integration (`WidgetManagerController`, `NativeWidgetContainer`).
 - **ADB Utilities**:
   - `deploy.sh`: builds release APK and installs over ADB (USB/TCP).

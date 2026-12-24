@@ -54,6 +54,10 @@
     <string name="folder_create_title">Folder name</string>
     <string name="folder_default_name">Folder</string>
     <string name="folder_create_confirm">Create</string>
+    <string name="folder_add_action">Add</string>
+    <string name="folder_add_action_count">Add (%1$d)</string>
+    <string name="folder_picker_no_apps">No more apps available to add to this folder.</string>
+    <string name="folder_picker_no_matches">No apps match \"%1$s\".</string>
 
     <!-- Context Menu Sheet -->
     <string name="context_move_to_page">Move to page</string>

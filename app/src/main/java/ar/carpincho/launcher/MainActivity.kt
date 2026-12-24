@@ -165,8 +165,12 @@ class MainActivity : ComponentActivity() {
             val useSystemWallpaper by viewModel.useSystemWallpaper.collectAsStateWithLifecycle()
             val isLoaded by viewModel.isLoaded.collectAsStateWithLifecycle()
             val wallpaperPalette by viewModel.wallpaperPalette.collectAsStateWithLifecycle()
+            val containerSize = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize
 
-            LaunchedEffect(isLoaded, appearance.orientationMode) {
+            LaunchedEffect(isLoaded, appearance.orientationMode, containerSize) {
+                if (containerSize.width > 0 && containerSize.height > 0) {
+                    viewModel.updateWindowSizePx(containerSize.width, containerSize.height)
+                }
                 if (isLoaded) {
                     val isExternal = runCatching {
                         display?.displayId != android.view.Display.DEFAULT_DISPLAY

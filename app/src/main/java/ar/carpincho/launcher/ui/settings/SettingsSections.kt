@@ -1010,7 +1010,7 @@ private fun GlassSurfacePreviewCard(appearance: AppearanceConfig) {
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
-                                text = appearance.surfaceStyle.label,
+                                text = stringResource(appearance.surfaceStyle.labelRes()),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurface

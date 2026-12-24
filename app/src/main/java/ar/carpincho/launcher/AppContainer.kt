@@ -107,7 +107,10 @@ class AppContainer(
         networkPolicy = networkPolicy,
         localRotationUrisProvider = { wallpaperController.localRotationUris() },
         isScreenInteractive = { powerManager?.isInteractive != false },
-        onPreloadWallpaper = { url -> wallpaperController.preloadWallpaperInBackground(url) },
+        onPreloadWallpaper = { url ->
+            val size = lastWindowSizePx
+            wallpaperController.preloadWallpaperInBackground(url, size?.first ?: 0, size?.second ?: 0)
+        },
         onRetrySyncWallhaven = { wallpaperController.syncWallhaven(forceNetwork = false, respectAutoNetworkPolicy = true) },
         onSaveFailed = { showToast("No se pudo guardar el diseño en disco") }
     )
@@ -230,6 +233,15 @@ class AppContainer(
                 return LauncherViewModel(this@AppContainer) as T
             }
             throw IllegalArgumentException("ViewModel desconocido: ${modelClass.name}")
+        }
+    }
+
+    @Volatile
+    private var lastWindowSizePx: Pair<Int, Int>? = null
+
+    fun updateWindowSizePx(widthPx: Int, heightPx: Int) {
+        if (widthPx > 0 && heightPx > 0) {
+            lastWindowSizePx = widthPx to heightPx
         }
     }
 

@@ -76,6 +76,8 @@ class LauncherViewModel(
     val wallpaperPalette: StateFlow<WallpaperPalette?> = container.wallpaperPalette
     val pendingWallpaperSaveWarning: StateFlow<PendingWallpaperSave?> = container.pendingWallpaperSaveWarning
 
+    fun updateWindowSizePx(widthPx: Int, heightPx: Int) = container.updateWindowSizePx(widthPx, heightPx)
+
     fun updateWindowMetrics(widthDp: Int, heightDp: Int) = container.updateWindowMetrics(widthDp, heightDp)
 
     fun showToast(message: String) = container.showToast(message)
