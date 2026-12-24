@@ -62,6 +62,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -646,51 +647,87 @@ fun <T> SettingsPickerRow(
     var showDialog by remember { mutableStateOf(false) }
 
     if (showDialog) {
+        val labeledOptions = options.map { it to optionLabel(it) }
+            .sortedWith(
+                compareBy<Pair<T, String>> { if (it.first == null) 0 else 1 }
+                    .thenBy { it.second.lowercase() }
+            )
+        val scrollState = rememberScrollState()
+        val dialogBg = MaterialTheme.colorScheme.surfaceContainerHigh
         AlertDialog(
             onDismissRequest = { showDialog = false },
+            containerColor = dialogBg,
             title = { Text(title) },
             text = {
-                Column(
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
+                        .heightIn(max = 420.dp)
                 ) {
-                    options.forEach { option ->
-                        val isSelected = option == selectedOption
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(scrollState)
+                    ) {
+                        labeledOptions.forEach { (option, label) ->
+                            val isSelected = option == selectedOption
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 44.dp)
+                                    .clickable {
+                                        showDialog = false
+                                        onSelect(option)
+                                    }
+                                    .padding(vertical = 2.dp)
+                            ) {
+                                RadioButton(
+                                    selected = isSelected,
+                                    onClick = null
+                                )
+                                if (optionLeading != null) {
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                    optionLeading(option)
+                                }
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = if (isSelected) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurface
+                                    }
+                                )
+                            }
+                        }
+                    }
+                    if (scrollState.canScrollBackward) {
+                        Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable {
-                                    showDialog = false
-                                    onSelect(option)
-                                }
-                                .padding(vertical = 8.dp)
-                        ) {
-                            RadioButton(
-                                selected = isSelected,
-                                onClick = {
-                                    showDialog = false
-                                    onSelect(option)
-                                }
-                            )
-                            if (optionLeading != null) {
-                                Spacer(modifier = Modifier.width(6.dp))
-                                optionLeading(option)
-                                Spacer(modifier = Modifier.width(10.dp))
-                            } else {
-                                Spacer(modifier = Modifier.width(8.dp))
-                            }
-                            Text(
-                                text = optionLabel(option),
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = if (isSelected) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.onSurface
-                                }
-                            )
-                        }
+                                .height(20.dp)
+                                .align(Alignment.TopCenter)
+                                .background(
+                                    Brush.verticalGradient(
+                                        colors = listOf(dialogBg, Color.Transparent)
+                                    )
+                                )
+                        )
+                    }
+                    if (scrollState.canScrollForward) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(28.dp)
+                                .align(Alignment.BottomCenter)
+                                .background(
+                                    Brush.verticalGradient(
+                                        colors = listOf(Color.Transparent, dialogBg)
+                                    )
+                                )
+                        )
                     }
                 }
             },

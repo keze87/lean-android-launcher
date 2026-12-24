@@ -701,7 +701,10 @@ fun AppearanceSettingsContent(
                             modifier = Modifier
                                 .size(24.dp)
                                 .clip(previewShape)
-                                .background(MaterialTheme.colorScheme.primaryContainer)
+                                .background(
+                                    if (appearance.iconShape == shape) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.24f)
+                                )
                         )
                     },
                     onSelect = { onUpdateAppearance(appearance.copy(iconShape = it)) }
@@ -726,7 +729,10 @@ fun AppearanceSettingsContent(
                             modifier = Modifier
                                 .size(24.dp)
                                 .clip(previewShape)
-                                .background(MaterialTheme.colorScheme.secondaryContainer)
+                                .background(
+                                    if (appearance.folderIconShape == shape) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.24f)
+                                )
                         )
                     },
                     onSelect = { onUpdateAppearance(appearance.copy(folderIconShape = it)) }
