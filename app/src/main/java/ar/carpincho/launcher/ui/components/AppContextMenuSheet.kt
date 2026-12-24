@@ -374,8 +374,7 @@ private fun ContextMenuHostContainer(
     val isGlass = appearance.surfaceStyle != SurfaceStyle.STANDARD
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val usePopover = shouldUseAnchoredContextMenu(maxWidth.value) && anchorBounds != null
-        if (usePopover && anchorBounds != null) {
+        if (shouldUseAnchoredContextMenu(maxWidth.value) && anchorBounds != null) {
             val density = LocalDensity.current
             val marginPx = with(density) { 16.dp.toPx() }
             val popoverWidthPx = with(density) { 360.dp.toPx() }.roundToInt()

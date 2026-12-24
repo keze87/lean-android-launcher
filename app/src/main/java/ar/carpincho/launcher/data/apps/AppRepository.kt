@@ -280,7 +280,9 @@ class AppRepository(
     fun unregisterLauncherAppsCallback(context: Context, callback: LauncherApps.Callback?) {
         if (callback == null) return
         val launcherApps = context.getSystemService(LauncherApps::class.java) ?: return
-        runCatching { launcherApps.unregisterCallback(callback) }
+        try {
+            launcherApps.unregisterCallback(callback)
+        } catch (_: Throwable) {}
     }
 
     fun launchApp(context: Context, componentKey: String, label: String): AppLaunchResult {

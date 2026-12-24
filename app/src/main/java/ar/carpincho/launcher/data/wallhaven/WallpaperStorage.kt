@@ -97,7 +97,9 @@ object WallpaperStorage {
 
     private fun decodeImageDimensions(file: File): Pair<Int, Int> {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        runCatching { BitmapFactory.decodeFile(file.absolutePath, bounds) }
+        try {
+            BitmapFactory.decodeFile(file.absolutePath, bounds)
+        } catch (_: Throwable) {}
         return bounds.outWidth.coerceAtLeast(0) to bounds.outHeight.coerceAtLeast(0)
     }
 
@@ -148,9 +150,15 @@ object WallpaperStorage {
         val loader = SingletonImageLoader.get(app)
         loader.memoryCache?.clear()
         withContext(Dispatchers.IO) {
-            runCatching { loader.diskCache?.clear() }
-            runCatching { File(app.cacheDir, "wallhaven_cache.json").delete() }
-            runCatching { File(app.cacheDir, "wallhaven_cache.tmp").delete() }
+            try {
+                loader.diskCache?.clear()
+            } catch (_: Throwable) {}
+            try {
+                File(app.cacheDir, "wallhaven_cache.json").delete()
+            } catch (_: Throwable) {}
+            try {
+                File(app.cacheDir, "wallhaven_cache.tmp").delete()
+            } catch (_: Throwable) {}
         }
     }
 

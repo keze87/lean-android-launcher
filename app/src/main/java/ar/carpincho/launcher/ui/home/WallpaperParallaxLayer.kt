@@ -432,18 +432,20 @@ private fun SystemWallpaperPaletteEffect(
 
         var listenerRegistered = false
         fun registerColorsListener() {
-            runCatching {
+            try {
                 emitSystemColors(mgr.getWallpaperColors(WallpaperManager.FLAG_SYSTEM))
                 if (!listenerRegistered) {
                     mgr.addOnColorsChangedListener(listener, mainHandler)
                     listenerRegistered = true
                 }
-            }
+            } catch (_: Throwable) {}
         }
 
         fun unregisterColorsListener() {
             if (listenerRegistered) {
-                runCatching { mgr.removeOnColorsChangedListener(listener) }
+                try {
+                    mgr.removeOnColorsChangedListener(listener)
+                } catch (_: Throwable) {}
                 listenerRegistered = false
             }
         }
@@ -510,11 +512,11 @@ fun WallpaperParallaxLayer(
         }.collect { progress ->
             val token = view.windowToken
             if (token != null) {
-                runCatching {
+                try {
                     val steps = if (pageCount > 1) 1f / (pageCount - 1) else 0.01f
                     mgr.setWallpaperOffsetSteps(steps, 1f)
                     mgr.setWallpaperOffsets(token, progress, 0.5f)
-                }
+                } catch (_: Throwable) {}
             }
         }
     }

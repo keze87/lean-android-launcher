@@ -43,13 +43,13 @@ object SystemWallpaperBootMirror {
     }.getOrDefault(defaultValue)
 
     fun write(context: Context, useSystemWallpaper: Boolean) {
-        runCatching {
+        try {
             context.applicationContext
                 .getSharedPreferences(BOOT_PREFS_NAME, Context.MODE_PRIVATE)
                 .edit()
                 .putBoolean(KEY_USE_SYSTEM_WALLPAPER, useSystemWallpaper)
                 .apply()
-        }
+        } catch (_: Throwable) {}
     }
 
     fun resolveEffectiveUseSystemWallpaper(
@@ -154,7 +154,9 @@ class LauncherStateStore(
         target.outputStream().use { fos ->
             fos.write(content.toByteArray(Charsets.UTF_8))
             fos.flush()
-            runCatching { fos.fd.sync() }
+            try {
+                fos.fd.sync()
+            } catch (_: Throwable) {}
         }
     }
 
@@ -198,8 +200,12 @@ class LauncherStateStore(
             onSaveError(e)
             false
         } finally {
-            runCatching { if (tmpFile.exists()) tmpFile.delete() }
-            runCatching { if (backupTmpFile.exists()) backupTmpFile.delete() }
+            try {
+                if (tmpFile.exists()) tmpFile.delete()
+            } catch (_: Throwable) {}
+            try {
+                if (backupTmpFile.exists()) backupTmpFile.delete()
+            } catch (_: Throwable) {}
         }
     }
 

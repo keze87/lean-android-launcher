@@ -81,6 +81,8 @@ class PendingWidgetTransactionStore(private val file: File) {
     }.getOrNull()
 
     fun clear() {
-        runCatching { file.delete() }.getOrNull()
+        try {
+            file.delete()
+        } catch (_: Throwable) {}
     }
 }

@@ -45,6 +45,8 @@ jobs:
           chmod 600 keystore.properties
 
       - name: Run unit tests, lint & build release APK
+        env:
+          GRADLE_ENCRYPTION_KEY: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
         run: |
           ./gradlew testDebugUnitTest lintDebug assembleRelease
 

@@ -531,7 +531,9 @@ fun HomeGridPage(
             if (nextIdx >= 0) {
                 val targetId = currentPageItems[nextIdx].id
                 itemFocusRequesters[targetId]?.let { req ->
-                    runCatching { req.requestFocus() }
+                    try {
+                        req.requestFocus()
+                    } catch (_: Throwable) {}
                 }
                 return true
             }
@@ -549,7 +551,9 @@ fun HomeGridPage(
         LaunchedEffect(restoreFocusTrigger, restoreFocusItemId, isCurrentPage) {
             if (isCurrentPage && restoreFocusTrigger > 0 && restoreFocusItemId != null) {
                 itemFocusRequesters[restoreFocusItemId]?.let { req ->
-                    runCatching { req.requestFocus() }
+                    try {
+                        req.requestFocus()
+                    } catch (_: Throwable) {}
                 }
             }
         }
@@ -1433,7 +1437,9 @@ fun HomeGridPage(
                                                     if (nextIdx >= 0) {
                                                         val targetId = currentPageItems[nextIdx].id
                                                         itemFocusRequesters[targetId]?.let { req ->
-                                                            runCatching { req.requestFocus() }
+                                                            try {
+                                                                req.requestFocus()
+                                                            } catch (_: Throwable) {}
                                                         }
                                                         return@onKeyEvent true
                                                     }

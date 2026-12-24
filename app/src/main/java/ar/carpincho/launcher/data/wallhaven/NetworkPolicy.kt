@@ -119,7 +119,9 @@ class AndroidNetworkPolicy(context: Context) : NetworkPolicy {
         synchronized(lock) {
             val existing = callback ?: return
             callback = null
-            runCatching { manager.unregisterNetworkCallback(existing) }
+            try {
+                manager.unregisterNetworkCallback(existing)
+            } catch (_: Throwable) {}
         }
     }
 
