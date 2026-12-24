@@ -336,14 +336,14 @@ fun GridSettingsContent(
         item {
             SettingsCard {
                 SettingsSliderRow(
-                    label = "Columnas",
+                    label = stringResource(R.string.settings_grid_columns),
                     value = gridConfig.columns,
                     range = 3..10,
                     onValueChangeFinished = { onUpdateGrid(gridConfig.copy(columns = it)) }
                 )
                 SettingsInsetDivider()
                 SettingsSliderRow(
-                    label = "Filas",
+                    label = stringResource(R.string.settings_grid_rows),
                     value = gridConfig.rows,
                     range = 3..10,
                     onValueChangeFinished = { onUpdateGrid(gridConfig.copy(rows = it)) }
@@ -351,36 +351,36 @@ fun GridSettingsContent(
             }
         }
 
-        item { SettingsSectionHeader("Carpetas") }
+        item { SettingsSectionHeader(stringResource(R.string.settings_folders_section)) }
         item {
             SettingsCard {
                 SettingsSliderRow(
-                    label = "Columnas dentro de carpetas",
+                    label = stringResource(R.string.settings_folders_columns),
                     value = gridConfig.folderColumns,
                     range = 2..6,
                     onValueChange = { onUpdateGrid(gridConfig.copy(folderColumns = it)) }
                 )
                 SettingsInsetDivider()
                 SettingsSliderRow(
-                    label = "Filas visibles en carpetas",
+                    label = stringResource(R.string.settings_folders_rows),
                     value = gridConfig.folderRows,
                     range = 2..6,
                     onValueChange = { onUpdateGrid(gridConfig.copy(folderRows = it)) }
                 )
                 SettingsInsetDivider()
                 SettingsSwitchRow(
-                    title = "Eliminar carpetas vacías automáticamente",
+                    title = stringResource(R.string.settings_folders_auto_delete),
                     checked = gridConfig.autoDeleteEmptyFolders,
                     onCheckedChange = { onUpdateGrid(gridConfig.copy(autoDeleteEmptyFolders = it)) }
                 )
             }
         }
 
-        item { SettingsSectionHeader("Íconos y espaciado") }
+        item { SettingsSectionHeader(stringResource(R.string.settings_icons_spacing_section)) }
         item {
             SettingsCard {
                 SettingsSliderRow(
-                    label = "Tamaño de íconos",
+                    label = stringResource(R.string.settings_icon_size),
                     value = gridConfig.iconSizeDp,
                     range = 36..120,
                     unitSuffix = "dp",
@@ -388,7 +388,7 @@ fun GridSettingsContent(
                 )
                 SettingsInsetDivider()
                 SettingsSliderRow(
-                    label = "Espaciado horizontal",
+                    label = stringResource(R.string.settings_spacing_horizontal),
                     value = gridConfig.horizontalSpacingDp,
                     range = 2..32,
                     unitSuffix = "dp",
@@ -396,7 +396,7 @@ fun GridSettingsContent(
                 )
                 SettingsInsetDivider()
                 SettingsSliderRow(
-                    label = "Espaciado vertical",
+                    label = stringResource(R.string.settings_spacing_vertical),
                     value = gridConfig.verticalSpacingDp,
                     range = 2..32,
                     unitSuffix = "dp",
@@ -404,7 +404,7 @@ fun GridSettingsContent(
                 )
                 SettingsInsetDivider()
                 SettingsSliderRow(
-                    label = "Separación ícono-etiqueta",
+                    label = stringResource(R.string.settings_icon_label_gap),
                     value = gridConfig.iconLabelGapDp,
                     range = 0..16,
                     unitSuffix = "dp",
@@ -412,7 +412,7 @@ fun GridSettingsContent(
                 )
                 SettingsInsetDivider()
                 SettingsSliderRow(
-                    label = "Margen horizontal",
+                    label = stringResource(R.string.settings_margin_horizontal),
                     value = gridConfig.marginHorizontalDp,
                     range = 4..48,
                     unitSuffix = "dp",
@@ -420,7 +420,7 @@ fun GridSettingsContent(
                 )
                 SettingsInsetDivider()
                 SettingsSliderRow(
-                    label = "Margen vertical",
+                    label = stringResource(R.string.settings_margin_vertical),
                     value = gridConfig.marginVerticalDp,
                     range = 4..48,
                     unitSuffix = "dp",
@@ -429,11 +429,11 @@ fun GridSettingsContent(
             }
         }
 
-        item { SettingsSectionHeader("Etiquetas") }
+        item { SettingsSectionHeader(stringResource(R.string.settings_labels_section)) }
         item {
             SettingsCard {
                 SettingsSwitchRow(
-                    title = "Mostrar etiquetas",
+                    title = stringResource(R.string.settings_labels_show),
                     checked = gridConfig.showLabels,
                     onCheckedChange = { onUpdateGrid(gridConfig.copy(showLabels = it)) }
                 )
@@ -462,10 +462,10 @@ fun PagesAndDockSettingsContent(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 28.dp)
     ) {
-        item { SettingsSectionHeader("Orden automático de íconos") }
+        item { SettingsSectionHeader(stringResource(R.string.settings_auto_sort_section)) }
         item {
             SettingsCard {
-                SettingsChipGroupRow(title = "Criterio de orden") {
+                SettingsChipGroupRow(title = stringResource(R.string.settings_auto_sort_criteria)) {
                     val chipColors = carpinchoFilterChipColors()
                     AppSortMode.entries.forEach { mode ->
                         FilterChip(
@@ -479,19 +479,19 @@ fun PagesAndDockSettingsContent(
             }
         }
 
-        item { SettingsSectionHeader("Dock persistente (${activeProfile.label})") }
+        item { SettingsSectionHeader(stringResource(R.string.settings_dock_section, activeProfile.label)) }
         item {
             val activeDock = state.dockConfigFor(activeProfile)
             SettingsCard {
                 SettingsSliderRow(
-                    label = "Cantidad de apps en dock",
+                    label = stringResource(R.string.settings_dock_count),
                     value = activeDock.maxSlots,
                     range = 1..12,
                     onValueChangeFinished = { onUpdateDock(activeDock.copy(maxSlots = it)) }
                 )
                 SettingsInsetDivider()
                 SettingsSliderRow(
-                    label = "Tamaño de íconos del dock",
+                    label = stringResource(R.string.settings_dock_icon_size),
                     value = activeDock.iconSizeDp,
                     range = 32..120,
                     unitSuffix = "dp",
@@ -499,7 +499,7 @@ fun PagesAndDockSettingsContent(
                 )
                 SettingsInsetDivider()
                 SettingsSliderRow(
-                    label = "Padding superior del dock",
+                    label = stringResource(R.string.settings_dock_padding_top),
                     value = activeDock.paddingTopDp,
                     range = 0..48,
                     unitSuffix = "dp",
@@ -507,7 +507,7 @@ fun PagesAndDockSettingsContent(
                 )
                 SettingsInsetDivider()
                 SettingsSliderRow(
-                    label = "Padding inferior del dock",
+                    label = stringResource(R.string.settings_dock_padding_bottom),
                     value = activeDock.paddingBottomDp,
                     range = 0..48,
                     unitSuffix = "dp",
@@ -515,7 +515,7 @@ fun PagesAndDockSettingsContent(
                 )
                 SettingsInsetDivider()
                 SettingsSwitchRow(
-                    title = "Mostrar etiquetas en el dock",
+                    title = stringResource(R.string.settings_dock_show_labels),
                     checked = activeDock.showLabels,
                     onCheckedChange = { onUpdateDock(activeDock.copy(showLabels = it)) }
                 )
@@ -527,12 +527,12 @@ fun PagesAndDockSettingsContent(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "Posición del dock",
+                        text = stringResource(R.string.settings_dock_position),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "En Automático pasa al costado cuando la pantalla es apaisada",
+                        text = stringResource(R.string.settings_dock_position_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -554,15 +554,15 @@ fun PagesAndDockSettingsContent(
                 }
                 SettingsInsetDivider()
                 SettingsSwitchRow(
-                    title = "Píldora de búsqueda en el dock",
-                    subtitle = "Muestra un acceso rápido al buscador arriba del dock",
+                    title = stringResource(R.string.settings_dock_search_pill),
+                    subtitle = stringResource(R.string.settings_dock_search_pill_sub),
                     checked = activeDock.showSearchPill,
                     onCheckedChange = { onUpdateDock(activeDock.copy(showSearchPill = it)) }
                 )
             }
         }
 
-        item { SettingsSectionHeader("Páginas (${state.pages.size})") }
+        item { SettingsSectionHeader(stringResource(R.string.settings_pages_section, state.pages.size)) }
         item {
             SettingsCard {
                 Row(
@@ -574,12 +574,12 @@ fun PagesAndDockSettingsContent(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Administrar páginas",
+                            text = stringResource(R.string.settings_pages_manage),
                             style = MaterialTheme.typography.bodyLarge,
                             fontWeight = FontWeight.Medium
                         )
                         Text(
-                            text = "${state.pages.size} páginas en el escritorio",
+                            text = stringResource(R.string.settings_pages_count_desc, state.pages.size),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -587,18 +587,18 @@ fun PagesAndDockSettingsContent(
                     Button(onClick = onAddPage) {
                         Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Nueva página")
+                        Text(stringResource(R.string.settings_pages_new))
                     }
                 }
                 SettingsInsetDivider()
                 SettingsSwitchRow(
-                    title = "Páginas cíclicas (scroll infinito)",
+                    title = stringResource(R.string.settings_pages_infinite),
                     checked = state.cyclicPages,
                     onCheckedChange = onUpdateCyclicPages
                 )
                 SettingsInsetDivider()
                 val activeGrid = state.gridConfigFor(activeProfile)
-                SettingsChipGroupRow(title = "Indicador de páginas") {
+                SettingsChipGroupRow(title = stringResource(R.string.settings_pages_indicator)) {
                     val chipColors = carpinchoFilterChipColors()
                     PageIndicatorStyle.entries.forEach { style ->
                         FilterChip(
@@ -610,7 +610,7 @@ fun PagesAndDockSettingsContent(
                     }
                 }
                 SettingsInsetDivider()
-                SettingsChipGroupRow(title = "Al borrar una página") {
+                SettingsChipGroupRow(title = stringResource(R.string.settings_pages_on_delete)) {
                     val chipColors = carpinchoFilterChipColors()
                     PageDeletionPolicy.entries.forEach { policy ->
                         FilterChip(
@@ -631,22 +631,22 @@ fun PagesAndDockSettingsContent(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = "Página ${idx + 1} (${page.items.size} elementos)",
+                            text = stringResource(R.string.settings_page_item_count, idx + 1, page.items.size),
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.weight(1f)
                         )
                         Row {
                             IconButton(enabled = idx > 0, onClick = { onReorderPages(idx, idx - 1) }) {
-                                Icon(Icons.Rounded.ArrowUpward, contentDescription = "Subir Página ${idx + 1}")
+                                Icon(Icons.Rounded.ArrowUpward, contentDescription = stringResource(R.string.settings_page_move_up, idx + 1))
                             }
                             IconButton(enabled = idx < state.pages.lastIndex, onClick = { onReorderPages(idx, idx + 1) }) {
-                                Icon(Icons.Rounded.ArrowDownward, contentDescription = "Bajar Página ${idx + 1}")
+                                Icon(Icons.Rounded.ArrowDownward, contentDescription = stringResource(R.string.settings_page_move_down, idx + 1))
                             }
                             IconButton(
                                 enabled = state.pages.size > 1,
                                 onClick = { onDeletePage(page.id, deletionPolicy) }
                             ) {
-                                Icon(Icons.Rounded.DeleteOutline, contentDescription = "Eliminar Página ${idx + 1}")
+                                Icon(Icons.Rounded.DeleteOutline, contentDescription = stringResource(R.string.settings_page_delete, idx + 1))
                             }
                         }
                     }
@@ -666,10 +666,10 @@ fun AppearanceSettingsContent(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 28.dp)
     ) {
-        item { SettingsSectionHeader("Colores y tema") }
+        item { SettingsSectionHeader(stringResource(R.string.settings_colors_theme_section)) }
         item {
             SettingsCard {
-                SettingsChipGroupRow(title = "Tema") {
+                SettingsChipGroupRow(title = stringResource(R.string.settings_theme)) {
                     val chipColors = carpinchoFilterChipColors()
                     ThemeMode.entries.forEach { mode ->
                         FilterChip(
@@ -681,7 +681,7 @@ fun AppearanceSettingsContent(
                     }
                 }
                 SettingsInsetDivider()
-                SettingsChipGroupRow(title = "Paleta de color") {
+                SettingsChipGroupRow(title = stringResource(R.string.settings_color_palette)) {
                     val chipColors = carpinchoFilterChipColors()
                     AccentPalette.entries.forEach { palette ->
                         FilterChip(
@@ -694,8 +694,8 @@ fun AppearanceSettingsContent(
                 }
                 SettingsInsetDivider()
                 SettingsChipGroupRow(
-                    title = "Orientación de pantalla",
-                    subtitle = "Elegí si querés permitir rotación o fijar vertical u horizontal"
+                    title = stringResource(R.string.settings_orientation_title),
+                    subtitle = stringResource(R.string.settings_orientation_sub)
                 ) {
                     val chipColors = carpinchoFilterChipColors()
                     ar.carpincho.launcher.domain.model.ScreenOrientationMode.entries.forEach { mode ->
@@ -710,10 +710,10 @@ fun AppearanceSettingsContent(
             }
         }
 
-        item { SettingsSectionHeader("Íconos") }
+        item { SettingsSectionHeader(stringResource(R.string.settings_icons_section)) }
         item {
             SettingsCard {
-                SettingsChipGroupRow(title = "Forma uniforme de íconos") {
+                SettingsChipGroupRow(title = stringResource(R.string.settings_icon_shape)) {
                     val chipColors = carpinchoFilterChipColors()
                     IconShape.entries.forEach { shape ->
                         FilterChip(
@@ -726,22 +726,22 @@ fun AppearanceSettingsContent(
                 }
                 SettingsInsetDivider()
                 SettingsSwitchRow(
-                    title = "Íconos temáticos",
-                    subtitle = "Tiñe los íconos compatibles con la paleta activa",
+                    title = stringResource(R.string.settings_themed_icons),
+                    subtitle = stringResource(R.string.settings_themed_icons_sub),
                     checked = appearance.useThemedIcons,
                     onCheckedChange = { onUpdateAppearance(appearance.copy(useThemedIcons = it)) }
                 )
             }
         }
 
-        item { SettingsSectionHeader("Superficies glass (Dock, carpetas y widgets)") }
+        item { SettingsSectionHeader(stringResource(R.string.settings_glass_section)) }
         item {
             SettingsCard {
                 GlassSurfacePreviewCard(appearance = appearance)
                 SettingsInsetDivider()
                 SettingsChipGroupRow(
-                    title = "Estilo de superficie",
-                    subtitle = "Elegí entre estilo clásico, vidrio esmerilado o cristal líquido"
+                    title = stringResource(R.string.settings_surface_style),
+                    subtitle = stringResource(R.string.settings_surface_style_sub)
                 ) {
                     val chipColors = carpinchoFilterChipColors()
                     SurfaceStyle.entries.forEach { style ->
@@ -769,7 +769,7 @@ fun AppearanceSettingsContent(
                 }
                 SettingsInsetDivider()
                 SettingsSliderRow(
-                    label = "Opacidad del dock",
+                    label = stringResource(R.string.settings_opacity_dock),
                     value = appearance.dockOpacityPercent,
                     range = 0..100,
                     unitSuffix = "%",
@@ -777,7 +777,7 @@ fun AppearanceSettingsContent(
                 )
                 SettingsInsetDivider()
                 SettingsSliderRow(
-                    label = "Opacidad de carpetas",
+                    label = stringResource(R.string.settings_opacity_folders),
                     value = appearance.folderOpacityPercent,
                     range = 20..100,
                     unitSuffix = "%",
@@ -785,7 +785,7 @@ fun AppearanceSettingsContent(
                 )
                 SettingsInsetDivider()
                 SettingsSliderRow(
-                    label = "Opacidad de widgets",
+                    label = stringResource(R.string.settings_opacity_widgets),
                     value = appearance.widgetOpacityPercent,
                     range = 20..100,
                     unitSuffix = "%",
@@ -794,7 +794,7 @@ fun AppearanceSettingsContent(
                 if (appearance.surfaceStyle != SurfaceStyle.STANDARD) {
                     SettingsInsetDivider()
                     SettingsSliderRow(
-                        label = "Desenfoque glass",
+                        label = stringResource(R.string.settings_glass_blur),
                         value = appearance.glassBlurDp,
                         range = 0..32,
                         unitSuffix = "dp",
@@ -802,8 +802,8 @@ fun AppearanceSettingsContent(
                     )
                     SettingsInsetDivider()
                     SettingsSwitchRow(
-                        title = "Reducir efectos de vidrio",
-                        subtitle = "Desactiva desenfoque en vivo y refracción para mayor fluidez y contraste",
+                        title = stringResource(R.string.settings_reduce_glass),
+                        subtitle = stringResource(R.string.settings_reduce_glass_sub),
                         checked = appearance.reduceGlassEffects,
                         onCheckedChange = { onUpdateAppearance(appearance.copy(reduceGlassEffects = it)) }
                     )
@@ -879,7 +879,12 @@ private fun GlassSurfacePreviewCard(appearance: AppearanceConfig) {
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "Dock ${appearance.dockOpacityPercent}% · Carpetas ${appearance.folderOpacityPercent}% · Widgets ${appearance.widgetOpacityPercent}%",
+                                text = stringResource(
+                                    R.string.settings_opacity_summary,
+                                    appearance.dockOpacityPercent,
+                                    appearance.folderOpacityPercent,
+                                    appearance.widgetOpacityPercent
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -1015,7 +1020,7 @@ fun WeatherSettingsContent(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 28.dp)
     ) {
-        item { SettingsSectionHeader("Ubicación y fecha") }
+        item { SettingsSectionHeader(stringResource(R.string.settings_weather_location_date)) }
         item {
             SettingsCard {
                 Column(
@@ -1027,7 +1032,7 @@ fun WeatherSettingsContent(
                     OutlinedTextField(
                         value = cityDraft,
                         onValueChange = { cityDraft = it },
-                        label = { Text("Ciudad para wttr.in (vacío = automática)") },
+                        label = { Text(stringResource(R.string.settings_weather_city_label)) },
                         trailingIcon = if (cityDraft.isNotEmpty()) {
                             {
                                 IconButton(
@@ -1038,7 +1043,7 @@ fun WeatherSettingsContent(
                                         }
                                     }
                                 ) {
-                                    Icon(Icons.Rounded.Close, contentDescription = "Usar ubicación automática")
+                                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.settings_weather_auto_location_desc))
                                 }
                             }
                         } else null,
@@ -1091,7 +1096,7 @@ fun WeatherSettingsContent(
                             }
                             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(
-                                    text = "Área detectada por wttr.in",
+                                    text = stringResource(R.string.settings_weather_detected_area),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     fontWeight = FontWeight.Medium
@@ -1112,14 +1117,14 @@ fun WeatherSettingsContent(
                     OutlinedTextField(
                         value = dateDraft,
                         onValueChange = { dateDraft = it },
-                        label = { Text("""Formato de fecha (ej. dd "de" MMM o dd/MM/yyyy)""") },
+                        label = { Text(stringResource(R.string.settings_weather_date_format_label)) },
                         isError = !datePatternValid,
                         supportingText = {
                             if (!datePatternValid) {
-                                Text("Patrón de fecha inválido para SimpleDateFormat")
+                                Text(stringResource(R.string.settings_weather_date_format_invalid))
                             } else {
                                 val effectivePreview = datePreview ?: formatDatePatternPreview("EEE d MMM").orEmpty()
-                                Text("Vista previa: $effectivePreview")
+                                Text(stringResource(R.string.settings_weather_date_format_preview, effectivePreview))
                             }
                         },
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
@@ -1148,23 +1153,23 @@ fun WeatherSettingsContent(
             }
         }
 
-        item { SettingsSectionHeader("Unidades y presentación") }
+        item { SettingsSectionHeader(stringResource(R.string.settings_weather_units_section)) }
         item {
             SettingsCard {
                 SettingsSwitchRow(
-                    title = "Usar Fahrenheit (°F)",
+                    title = stringResource(R.string.settings_weather_use_fahrenheit),
                     checked = weatherConfig.useFahrenheit,
                     onCheckedChange = { onUpdateWeather(weatherConfig.copy(useFahrenheit = it)) }
                 )
                 SettingsInsetDivider()
                 SettingsSwitchRow(
-                    title = "Formato de 24 horas",
+                    title = stringResource(R.string.settings_weather_24h),
                     checked = weatherConfig.use24HourFormat,
                     onCheckedChange = { onUpdateWeather(weatherConfig.copy(use24HourFormat = it)) }
                 )
                 SettingsInsetDivider()
                 SettingsSwitchRow(
-                    title = "Mostrar mín/máx en el widget",
+                    title = stringResource(R.string.settings_weather_show_minmax),
                     checked = weatherConfig.showForecast,
                     onCheckedChange = { onUpdateWeather(weatherConfig.copy(showForecast = it)) }
                 )
@@ -1201,12 +1206,12 @@ fun HiddenAppsLockedContent(
                         contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                     Text(
-                        text = "Apps ocultas bloqueadas",
+                        text = stringResource(R.string.settings_hidden_locked_title),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        text = "Confirmá tu identidad con el bloqueo de tu teléfono (huella, rostro, PIN o patrón) para ver esta sección.",
+                        text = stringResource(R.string.settings_hidden_locked_body),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1216,7 +1221,7 @@ fun HiddenAppsLockedContent(
                     ) {
                         Icon(Icons.Rounded.Fingerprint, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Desbloquear")
+                        Text(stringResource(R.string.settings_hidden_unlock))
                     }
                 }
             }
@@ -1244,11 +1249,11 @@ fun HiddenAppsSettingsContent(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 28.dp)
     ) {
-        item { SettingsSectionHeader("Seguridad del dispositivo") }
+        item { SettingsSectionHeader(stringResource(R.string.settings_device_security_section)) }
         item {
             SettingsCard {
                 SettingsSwitchRow(
-                    title = "Proteger con seguridad del dispositivo",
+                    title = stringResource(R.string.settings_protect_with_device_lock),
                     subtitle = if (deviceSecurityAvailable) {
                         "Usa huella, rostro, PIN o patrón configurado en Android"
                     } else {
@@ -1266,7 +1271,7 @@ fun HiddenAppsSettingsContent(
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     CarpinchoEmptyStateCard(
                         kind = EmptyStateKind.EMPTY_COLLECTION,
-                        title = "Sin aplicaciones ocultas",
+                        title = stringResource(R.string.settings_hidden_empty),
                         description = "Mantené presionada cualquier app en tu pantalla o buscador para ocultarla de la vista."
                     )
                 }
@@ -1274,7 +1279,7 @@ fun HiddenAppsSettingsContent(
             return@LazyColumn
         }
 
-        item { SettingsSectionHeader("Apps ocultas (abrí o volvé a mostrar)") }
+        item { SettingsSectionHeader(stringResource(R.string.settings_hidden_list_section)) }
         item {
             SettingsCard {
                 sortedPackages.forEachIndexed { idx, pkg ->
@@ -1313,7 +1318,7 @@ fun HiddenAppsSettingsContent(
                                 ) {
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
-                                        contentDescription = "Abrir $displayName",
+                                        contentDescription = stringResource(R.string.settings_hidden_open_desc, displayName),
                                         tint = MaterialTheme.colorScheme.primary
                                     )
                                 }
@@ -1324,7 +1329,7 @@ fun HiddenAppsSettingsContent(
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.Visibility,
-                                    contentDescription = "Mostrar $displayName",
+                                    contentDescription = stringResource(R.string.settings_hidden_unhide_desc, displayName),
                                     tint = MaterialTheme.colorScheme.secondary
                                 )
                             }
@@ -1354,12 +1359,12 @@ fun GesturesSettingsContent(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 28.dp)
     ) {
-        item { SettingsSectionHeader("Gestos en la pantalla de inicio") }
+        item { SettingsSectionHeader(stringResource(R.string.settings_gestures_section)) }
         item {
             SettingsCard {
                 SettingsChipGroupRow(
-                    title = "Deslizar hacia abajo",
-                    subtitle = "Acción al deslizar un dedo hacia abajo en el escritorio"
+                    title = stringResource(R.string.settings_gesture_swipe_down),
+                    subtitle = stringResource(R.string.settings_gesture_swipe_down_sub)
                 ) {
                     val chipColors = carpinchoFilterChipColors()
                     availableActions.forEach { action ->
@@ -1373,8 +1378,8 @@ fun GesturesSettingsContent(
                 }
                 SettingsInsetDivider()
                 SettingsChipGroupRow(
-                    title = "Deslizar hacia arriba",
-                    subtitle = "Acción al deslizar un dedo hacia arriba en el escritorio"
+                    title = stringResource(R.string.settings_gesture_swipe_up),
+                    subtitle = stringResource(R.string.settings_gesture_swipe_up_sub)
                 ) {
                     val chipColors = carpinchoFilterChipColors()
                     availableActions.forEach { action ->
@@ -1388,8 +1393,8 @@ fun GesturesSettingsContent(
                 }
                 SettingsInsetDivider()
                 SettingsChipGroupRow(
-                    title = "Doble toque",
-                    subtitle = "Acción al tocar dos veces un espacio libre del escritorio"
+                    title = stringResource(R.string.settings_gesture_double_tap),
+                    subtitle = stringResource(R.string.settings_gesture_double_tap_sub)
                 ) {
                     val chipColors = carpinchoFilterChipColors()
                     availableActions.forEach { action ->
@@ -1419,19 +1424,19 @@ fun PrivacySettingsContent(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 28.dp)
     ) {
-        item { SettingsSectionHeader("Registro de uso y buscador") }
+        item { SettingsSectionHeader(stringResource(R.string.settings_privacy_tracking_section)) }
         item {
             SettingsCard {
                 SettingsSwitchRow(
-                    title = "Registrar apps recientes y más usadas",
-                    subtitle = "Alimenta la fila de recientes en el buscador y el orden automático por Más usadas",
+                    title = stringResource(R.string.settings_privacy_tracking_title),
+                    subtitle = stringResource(R.string.settings_privacy_tracking_sub),
                     checked = trackAppUsageStats,
                     onCheckedChange = onToggleTracking
                 )
             }
         }
 
-        item { SettingsSectionHeader("Datos almacenados localmente") }
+        item { SettingsSectionHeader(stringResource(R.string.settings_privacy_local_section)) }
         item {
             SettingsCard {
                 Column(
@@ -1441,12 +1446,12 @@ fun PrivacySettingsContent(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
-                        text = "$recentCount apps recientes • $launchCountEntries apps con contador de apertura",
+                        text = stringResource(R.string.settings_privacy_stats_summary, recentCount, launchCountEntries),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium
                     )
                     Text(
-                        text = "Estos datos solo se guardan en este teléfono para agilizar tus búsquedas.",
+                        text = stringResource(R.string.settings_privacy_local_note),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1456,7 +1461,7 @@ fun PrivacySettingsContent(
                     ) {
                         Icon(Icons.Rounded.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Limpiar historial y estadísticas")
+                        Text(stringResource(R.string.settings_privacy_clear))
                     }
                 }
             }
@@ -1474,26 +1479,26 @@ fun BackupSettingsContent(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 28.dp)
     ) {
-        item { SettingsSectionHeader("Acciones de respaldo") }
+        item { SettingsSectionHeader(stringResource(R.string.settings_backup_actions_section)) }
         item {
             SettingsCard {
                 SettingsActionRow(
                     icon = Icons.Rounded.Upload,
-                    title = "Exportar layout",
-                    subtitle = "Guardá tus páginas, carpetas, dock, gestos y apariencia en un JSON",
+                    title = stringResource(R.string.settings_backup_export),
+                    subtitle = stringResource(R.string.settings_backup_export_sub),
                     onClick = onExportLayout
                 )
                 SettingsInsetDivider(startIndent = 72.dp)
                 SettingsActionRow(
                     icon = Icons.Rounded.Download,
-                    title = "Importar layout",
-                    subtitle = "Restaurá tu diseño desde un archivo JSON",
+                    title = stringResource(R.string.settings_backup_import),
+                    subtitle = stringResource(R.string.settings_backup_import_sub),
                     onClick = onImportLayout
                 )
             }
         }
 
-        item { SettingsSectionHeader("Detalles del archivo") }
+        item { SettingsSectionHeader(stringResource(R.string.settings_backup_details_section)) }
         item {
             SettingsCard {
                 Column(
@@ -1503,12 +1508,12 @@ fun BackupSettingsContent(
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
-                        text = "Qué se exporta",
+                        text = stringResource(R.string.settings_backup_whats_exported),
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.Medium
                     )
                     Text(
-                        text = "Se incluyen páginas, carpetas, dock, cuadrículas por perfil, gestos, apariencia y apps ocultas. Las API keys, fotos locales y la protección del dispositivo permanecen solo en este teléfono.",
+                        text = stringResource(R.string.settings_backup_whats_exported_body),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1589,7 +1594,7 @@ fun AboutSettingsContent(
                     )
 
                     Text(
-                        text = "Tu pantalla de inicio, liviana y bien nuestra",
+                        text = stringResource(R.string.settings_about_tagline),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Medium,
@@ -1599,12 +1604,12 @@ fun AboutSettingsContent(
             }
         }
 
-        item { SettingsSectionHeader("Detalles de la aplicación") }
+        item { SettingsSectionHeader(stringResource(R.string.settings_about_details_section)) }
         item {
             SettingsCard {
                 if (versionName.isNotBlank()) {
                     AboutInfoRow(
-                        label = "Versión",
+                        label = stringResource(R.string.settings_about_version),
                         value = versionName
                     )
                     SettingsInsetDivider()
@@ -1627,13 +1632,13 @@ fun AboutSettingsContent(
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         Text(
-                            text = "Licencia",
+                            text = stringResource(R.string.settings_about_license),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = "MIT License",
+                            text = stringResource(R.string.settings_about_mit_license),
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -1646,13 +1651,13 @@ fun AboutSettingsContent(
                 }
                 SettingsInsetDivider()
                 AboutInfoRow(
-                    label = "Autor",
+                    label = stringResource(R.string.settings_about_author),
                     value = "keze87"
                 )
             }
         }
 
-        item { SettingsSectionHeader("Atribuciones") }
+        item { SettingsSectionHeader(stringResource(R.string.settings_about_attributions)) }
         item {
             SettingsCard {
                 ABOUT_ATTRIBUTIONS.forEachIndexed { idx, entry ->
@@ -1669,7 +1674,7 @@ fun AboutSettingsContent(
     if (showLicenseDialog) {
         AlertDialog(
             onDismissRequest = { showLicenseDialog = false },
-            title = { Text("Licencia MIT") },
+            title = { Text(stringResource(R.string.settings_about_mit_license)) },
             text = {
                 Column(
                     modifier = Modifier
@@ -1685,7 +1690,7 @@ fun AboutSettingsContent(
             },
             confirmButton = {
                 TextButton(onClick = { showLicenseDialog = false }) {
-                    Text("Cerrar")
+                    Text(stringResource(R.string.action_close))
                 }
             }
         )

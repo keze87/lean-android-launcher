@@ -4,6 +4,9 @@
  */
 package ar.carpincho.launcher.ui.settings
 
+import androidx.compose.ui.res.stringResource
+import ar.carpincho.launcher.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -173,7 +176,7 @@ fun SettingsScaffold(
                         IconButton(onClick = onNavigateBack) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = "Volver"
+                                contentDescription = stringResource(R.string.action_back)
                             )
                         }
                     },
@@ -211,7 +214,7 @@ fun SettingsScaffold(
                         IconButton(onClick = onNavigateBack) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = "Volver"
+                                contentDescription = stringResource(R.string.action_back)
                             )
                         }
                     },

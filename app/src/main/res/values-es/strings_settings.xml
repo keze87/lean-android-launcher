@@ -36,4 +36,128 @@
     <string name="auth_confirm_device_lock_subtitle">Confirmá tu identidad con el bloqueo del dispositivo</string>
     <string name="auth_protection_enabled">Protección activada</string>
     <string name="auth_protection_disabled">Protección desactivada</string>
+
+    <!-- Grid & Folders -->
+    <string name="settings_grid_columns">Columnas</string>
+    <string name="settings_grid_rows">Filas</string>
+    <string name="settings_folders_section">Carpetas</string>
+    <string name="settings_folders_columns">Columnas dentro de carpetas</string>
+    <string name="settings_folders_rows">Filas visibles en carpetas</string>
+    <string name="settings_folders_auto_delete">Eliminar carpetas vacías automáticamente</string>
+    <string name="settings_icons_spacing_section">Íconos y espaciado</string>
+    <string name="settings_icon_size">Tamaño de íconos</string>
+    <string name="settings_spacing_horizontal">Espaciado horizontal</string>
+    <string name="settings_spacing_vertical">Espaciado vertical</string>
+    <string name="settings_icon_label_gap">Separación ícono-etiqueta</string>
+    <string name="settings_margin_horizontal">Margen horizontal</string>
+    <string name="settings_margin_vertical">Margen vertical</string>
+    <string name="settings_labels_section">Etiquetas</string>
+    <string name="settings_labels_show">Mostrar etiquetas</string>
+    <string name="settings_auto_sort_section">Orden automático de íconos</string>
+    <string name="settings_auto_sort_criteria">Criterio de orden</string>
+
+    <!-- Pages & Dock -->
+    <string name="settings_dock_section">Dock persistente (%1$s)</string>
+    <string name="settings_dock_count">Cantidad de apps en dock</string>
+    <string name="settings_dock_icon_size">Tamaño de íconos del dock</string>
+    <string name="settings_dock_padding_top">Padding superior del dock</string>
+    <string name="settings_dock_padding_bottom">Padding inferior del dock</string>
+    <string name="settings_dock_show_labels">Mostrar etiquetas en el dock</string>
+    <string name="settings_dock_position">Posición del dock</string>
+    <string name="settings_dock_position_hint">En Automático pasa al costado cuando la pantalla es apaisada</string>
+    <string name="settings_dock_search_pill">Píldora de búsqueda en el dock</string>
+    <string name="settings_dock_search_pill_sub">Muestra un acceso rápido al buscador arriba del dock</string>
+    <string name="settings_pages_section">Páginas (%1$d)</string>
+    <string name="settings_pages_manage">Administrar páginas</string>
+    <string name="settings_pages_count_desc">%1$d páginas en el escritorio</string>
+    <string name="settings_pages_new">Nueva página</string>
+    <string name="settings_pages_infinite">Páginas cíclicas (scroll infinito)</string>
+    <string name="settings_pages_indicator">Indicador de páginas</string>
+    <string name="settings_pages_on_delete">Al borrar una página</string>
+    <string name="settings_page_item_count">Página %1$d (%2$d elementos)</string>
+    <string name="settings_page_move_up">Subir Página %1$d</string>
+    <string name="settings_page_move_down">Bajar Página %1$d</string>
+    <string name="settings_page_delete">Eliminar Página %1$d</string>
+
+    <!-- Appearance -->
+    <string name="settings_colors_theme_section">Colores y tema</string>
+    <string name="settings_theme">Tema</string>
+    <string name="settings_color_palette">Paleta de color</string>
+    <string name="settings_orientation_title">Orientación de pantalla</string>
+    <string name="settings_orientation_sub">Elegí si querés permitir rotación o fijar vertical u horizontal</string>
+    <string name="settings_icons_section">Íconos</string>
+    <string name="settings_icon_shape">Forma uniforme de íconos</string>
+    <string name="settings_themed_icons">Íconos temáticos</string>
+    <string name="settings_themed_icons_sub">Tiñe los íconos compatibles con la paleta activa</string>
+    <string name="settings_glass_section">Superficies glass (Dock, carpetas y widgets)</string>
+    <string name="settings_surface_style">Estilo de superficie</string>
+    <string name="settings_surface_style_sub">Elegí entre estilo clásico, vidrio esmerilado o cristal líquido</string>
+    <string name="settings_opacity_dock">Opacidad del dock</string>
+    <string name="settings_opacity_folders">Opacidad de carpetas</string>
+    <string name="settings_opacity_widgets">Opacidad de widgets</string>
+    <string name="settings_glass_blur">Desenfoque glass</string>
+    <string name="settings_reduce_glass">Reducir efectos de vidrio</string>
+    <string name="settings_reduce_glass_sub">Desactiva desenfoque en vivo y refracción para mayor fluidez y contraste</string>
+    <string name="settings_opacity_summary">Dock %1$d%% · Carpetas %2$d%% · Widgets %3$d%%</string>
+
+    <!-- Weather & Clock -->
+    <string name="settings_weather_location_date">Ubicación y fecha</string>
+    <string name="settings_weather_city_label">Ciudad para wttr.in (vacío = automática)</string>
+    <string name="settings_weather_auto_location_desc">Usar ubicación automática</string>
+    <string name="settings_weather_detected_area">Área detectada por wttr.in</string>
+    <string name="settings_weather_date_format_label">Formato de fecha (ej. dd &quot;de&quot; MMM o dd/MM/yyyy)</string>
+    <string name="settings_weather_date_format_invalid">Patrón de fecha inválido para SimpleDateFormat</string>
+    <string name="settings_weather_date_format_preview">Vista previa: %1$s</string>
+    <string name="settings_weather_units_section">Unidades y presentación</string>
+    <string name="settings_weather_use_fahrenheit">Usar Fahrenheit (°F)</string>
+    <string name="settings_weather_24h">Formato de 24 horas</string>
+    <string name="settings_weather_show_minmax">Mostrar mín/máx en el widget</string>
+
+    <!-- Hidden Apps -->
+    <string name="settings_hidden_locked_title">Apps ocultas bloqueadas</string>
+    <string name="settings_hidden_locked_body">Confirmá tu identidad con el bloqueo de tu teléfono (huella, rostro, PIN o patrón) para ver esta sección.</string>
+    <string name="settings_hidden_unlock">Desbloquear</string>
+    <string name="settings_device_security_section">Seguridad del dispositivo</string>
+    <string name="settings_protect_with_device_lock">Proteger con seguridad del dispositivo</string>
+    <string name="settings_hidden_empty">Sin aplicaciones ocultas</string>
+    <string name="settings_hidden_list_section">Apps ocultas (abrí o volvé a mostrar)</string>
+    <string name="settings_hidden_open_desc">Abrir %1$s</string>
+    <string name="settings_hidden_unhide_desc">Mostrar %1$s</string>
+
+    <!-- Gestures -->
+    <string name="settings_gestures_section">Gestos en la pantalla de inicio</string>
+    <string name="settings_gesture_swipe_down">Deslizar hacia abajo</string>
+    <string name="settings_gesture_swipe_down_sub">Acción al deslizar un dedo hacia abajo en el escritorio</string>
+    <string name="settings_gesture_swipe_up">Deslizar hacia arriba</string>
+    <string name="settings_gesture_swipe_up_sub">Acción al deslizar un dedo hacia arriba en el escritorio</string>
+    <string name="settings_gesture_double_tap">Doble toque</string>
+    <string name="settings_gesture_double_tap_sub">Acción al tocar dos veces un espacio libre del escritorio</string>
+
+    <!-- Privacy -->
+    <string name="settings_privacy_tracking_section">Registro de uso y buscador</string>
+    <string name="settings_privacy_tracking_title">Registrar apps recientes y más usadas</string>
+    <string name="settings_privacy_tracking_sub">Alimenta la fila de recientes en el buscador y el orden automático por Más usadas</string>
+    <string name="settings_privacy_local_section">Datos almacenados localmente</string>
+    <string name="settings_privacy_stats_summary">%1$d apps recientes • %2$d apps con contador de apertura</string>
+    <string name="settings_privacy_local_note">Estos datos solo se guardan en este teléfono para agilizar tus búsquedas.</string>
+    <string name="settings_privacy_clear">Limpiar historial y estadísticas</string>
+
+    <!-- Backup -->
+    <string name="settings_backup_actions_section">Acciones de respaldo</string>
+    <string name="settings_backup_export">Exportar layout</string>
+    <string name="settings_backup_export_sub">Guardá tus páginas, carpetas, dock, gestos y apariencia en un JSON</string>
+    <string name="settings_backup_import">Importar layout</string>
+    <string name="settings_backup_import_sub">Restaurá tu diseño desde un archivo JSON</string>
+    <string name="settings_backup_details_section">Detalles del archivo</string>
+    <string name="settings_backup_whats_exported">Qué se exporta</string>
+    <string name="settings_backup_whats_exported_body">Se incluyen páginas, carpetas, dock, cuadrículas por perfil, gestos, apariencia y apps ocultas. Las API keys, fotos locales y la protección del dispositivo permanecen solo en este teléfono.</string>
+
+    <!-- About -->
+    <string name="settings_about_tagline">Tu pantalla de inicio, liviana y bien nuestra</string>
+    <string name="settings_about_details_section">Detalles de la aplicación</string>
+    <string name="settings_about_version">Versión</string>
+    <string name="settings_about_license">Licencia</string>
+    <string name="settings_about_mit_license">Licencia MIT</string>
+    <string name="settings_about_author">Autor</string>
+    <string name="settings_about_attributions">Atribuciones</string>
 </resources>
