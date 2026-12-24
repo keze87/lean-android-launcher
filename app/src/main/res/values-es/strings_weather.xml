@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Qué hace: Recursos de texto en español (Argentina) para widget de clima/reloj y hoja de detalle. -->
+<!-- Cómo se usa: Android selecciona este archivo cuando el idioma activo es español. -->
+<resources>
+    <string name="weather_title">Clima</string>
+    <string name="weather_refresh_desc">Actualizar clima</string>
+    <string name="weather_settings_desc">Ajustes del clima</string>
+    <string name="weather_close_desc">Cerrar clima</string>
+    <string name="weather_warning_prefix">Aviso: %1$s</string>
+    <string name="weather_feels_like">Sensación térmica: %1$s</string>
+    <string name="weather_rain_prob">Prob. de precipitaciones: %1$s</string>
+    <string name="weather_humidity">Humedad: %1$s</string>
+    <string name="weather_wind">Viento: %1$s</string>
+    <string name="weather_no_hourly">Sin detalle horario disponible</string>
+    <string name="weather_sun_moon">Amanecer %1$s • Atardecer %2$s • %3$s</string>
+    <string name="weather_extra_metrics">UV %1$s • Presión %2$s • Visib. %3$s • Nubes %4$s</string>
+    <string name="weather_offline">Sin conexión</string>
+    <string name="weather_tap_to_refresh">Tocá para actualizar</string>
+    <string name="weather_updating">Actualizando…</string>
+    <string name="weather_updated_at">Actualizado %1$s</string>
+    <string name="weather_error_http">Servicio climático no disponible (HTTP %1$d)</string>
+    <string name="weather_error_no_internet">Sin conexión a internet</string>
+    <string name="weather_error_timeout">Tiempo de espera agotado</string>
+    <string name="weather_error_network">Error de red al conectar</string>
+</resources>

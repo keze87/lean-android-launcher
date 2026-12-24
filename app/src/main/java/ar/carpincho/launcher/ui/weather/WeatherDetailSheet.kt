@@ -5,6 +5,9 @@
  */
 package ar.carpincho.launcher.ui.weather
 
+import androidx.compose.ui.res.stringResource
+import ar.carpincho.launcher.R
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -330,7 +333,7 @@ fun WeatherDetailSheet(
                         } else {
                             Icon(
                                 imageVector = Icons.Rounded.Refresh,
-                                contentDescription = "Actualizar clima",
+                                contentDescription = stringResource(R.string.weather_refresh_desc),
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -341,7 +344,7 @@ fun WeatherDetailSheet(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Settings,
-                            contentDescription = "Ajustes del clima",
+                            contentDescription = stringResource(R.string.weather_settings_desc),
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -351,7 +354,7 @@ fun WeatherDetailSheet(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Close,
-                            contentDescription = "Cerrar clima",
+                            contentDescription = stringResource(R.string.weather_close_desc),
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -364,7 +367,7 @@ fun WeatherDetailSheet(
                     color = MaterialTheme.colorScheme.errorContainer
                 ) {
                     Text(
-                        text = "Aviso: ${effectiveWeather.errorMessage}",
+                        text = stringResource(R.string.weather_warning_prefix, effectiveWeather.errorMessage),
                         color = MaterialTheme.colorScheme.onErrorContainer,
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
@@ -417,11 +420,11 @@ fun WeatherDetailSheet(
                         fontFeatureSettings = "tnum"
                     )
                     if (effectiveWeather.feelsLike != "--") {
-                        Text("Sensación térmica: ${effectiveWeather.feelsLike}", style = metaStyle)
+                        Text(stringResource(R.string.weather_feels_like, effectiveWeather.feelsLike), style = metaStyle)
                     }
-                    Text("Prob. de precipitaciones: $currentRainProb", style = metaStyle)
-                    Text("Humedad: ${effectiveWeather.humidity}", style = metaStyle)
-                    Text("Viento: ${effectiveWeather.wind}", style = metaStyle)
+                    Text(stringResource(R.string.weather_rain_prob, currentRainProb), style = metaStyle)
+                    Text(stringResource(R.string.weather_humidity, effectiveWeather.humidity), style = metaStyle)
+                    Text(stringResource(R.string.weather_wind, effectiveWeather.wind), style = metaStyle)
                 }
 
                 Column(
@@ -431,7 +434,7 @@ fun WeatherDetailSheet(
                         .padding(start = 8.dp)
                 ) {
                     Text(
-                        text = "Clima",
+                        text = stringResource(R.string.weather_title),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onSurface
@@ -482,7 +485,7 @@ fun WeatherDetailSheet(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "Sin detalle horario disponible",
+                        text = stringResource(R.string.weather_no_hourly),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -521,12 +524,23 @@ fun WeatherDetailSheet(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        text = "Amanecer ${formatSunTime(day.sunrise, config.use24HourFormat)} • Atardecer ${formatSunTime(day.sunset, config.use24HourFormat)} • ${day.moonPhase}",
+                        text = stringResource(
+                            R.string.weather_sun_moon,
+                            formatSunTime(day.sunrise, config.use24HourFormat),
+                            formatSunTime(day.sunset, config.use24HourFormat),
+                            day.moonPhase
+                        ),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = "UV ${effectiveWeather.uvIndex} • Presión ${effectiveWeather.pressure} • Visib. ${effectiveWeather.visibility} • Nubes ${effectiveWeather.cloudCover}",
+                        text = stringResource(
+                            R.string.weather_extra_metrics,
+                            effectiveWeather.uvIndex,
+                            effectiveWeather.pressure,
+                            effectiveWeather.visibility,
+                            effectiveWeather.cloudCover
+                        ),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
                     )

@@ -349,11 +349,11 @@ class BrandIdentityTest {
         )
         assertTrue(
             "WeatherDetailSheet debe incluir botón explícito de cierre",
-            weather.contains("Cerrar clima")
+            weather.contains("R.string.weather_close_desc")
         )
         assertTrue(
             "WeatherDetailSheet debe incluir botón para abrir ajustes del clima",
-            weather.contains("Ajustes del clima")
+            weather.contains("R.string.weather_settings_desc")
         )
         assertTrue(
             "WeatherDetailSheet no debe mostrar fecha y hora redundantes en el encabezado",

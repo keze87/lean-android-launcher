@@ -4,6 +4,10 @@
  */
 package ar.carpincho.launcher.ui.components
 
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
+import ar.carpincho.launcher.R
+
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -197,8 +201,16 @@ internal fun formatTwelveHourClockPart(nowMs: Long, locale: Locale): String =
     SimpleDateFormat("h:mm", locale).format(Date(nowMs))
 
 @OptIn(ExperimentalFoundationApi::class)
-internal fun resolveWidgetDatePattern(basePattern: String, isLargeWidget: Boolean): String =
-    if (isLargeWidget) "EEEE d 'de' MMMM" else basePattern.ifBlank { "EEE d MMM" }
+internal fun resolveWidgetDatePattern(
+    basePattern: String,
+    isLargeWidget: Boolean,
+    locale: Locale = Locale.forLanguageTag("es-AR")
+): String =
+    if (isLargeWidget) {
+        if (locale.language == "es") "EEEE d 'de' MMMM" else "EEEE, MMMM d"
+    } else {
+        basePattern.ifBlank { "EEE d MMM" }
+    }
 
 internal fun formatWeatherLastUpdatedLabel(lastUpdatedMs: Long, use24HourFormat: Boolean): String? {
     if (lastUpdatedMs <= 0L) return null
@@ -257,29 +269,29 @@ fun BuiltInWeatherClockWidget(
         }
     }
 
-    val localeAr = remember { Locale.forLanguageTag("es-AR") }
+    val activeLocale = LocalConfiguration.current.locales.get(0) ?: Locale.getDefault()
     val rawDatePattern = config.dateFormatPattern.ifBlank { "EEE d MMM" }
     val datePattern = if (ar.carpincho.launcher.domain.model.isSupportedDateFormatPattern(rawDatePattern)) {
         ar.carpincho.launcher.domain.model.normalizeDateFormatPattern(rawDatePattern).ifBlank { "EEE d MMM" }
     } else {
         "EEE d MMM"
     }
-    val cachedDateFormatter = remember(datePattern, localeAr) {
-        runCatching { SimpleDateFormat(datePattern, localeAr) }
-            .getOrElse { SimpleDateFormat("EEE d MMM", localeAr) }
+    val cachedDateFormatter = remember(datePattern, activeLocale) {
+        runCatching { SimpleDateFormat(datePattern, activeLocale) }
+            .getOrElse { SimpleDateFormat("EEE d MMM", activeLocale) }
     }
-    val dateText = remember(nowMs, cachedDateFormatter) {
+    val dateText = remember(nowMs, cachedDateFormatter, activeLocale) {
         cachedDateFormatter.format(Date(nowMs))
-            .replaceFirstChar { it.uppercase(localeAr) }
+            .replaceFirstChar { it.uppercase(activeLocale) }
     }
-    val fullDatePattern = resolveWidgetDatePattern(datePattern, isLargeWidget = true)
-    val cachedFullDateFormatter = remember(fullDatePattern, localeAr) {
-        runCatching { SimpleDateFormat(fullDatePattern, localeAr) }
+    val fullDatePattern = resolveWidgetDatePattern(datePattern, isLargeWidget = true, locale = activeLocale)
+    val cachedFullDateFormatter = remember(fullDatePattern, activeLocale) {
+        runCatching { SimpleDateFormat(fullDatePattern, activeLocale) }
             .getOrElse { cachedDateFormatter }
     }
-    val fullDateText = remember(nowMs, cachedFullDateFormatter) {
+    val fullDateText = remember(nowMs, cachedFullDateFormatter, activeLocale) {
         cachedFullDateFormatter.format(Date(nowMs))
-            .replaceFirstChar { it.uppercase(localeAr) }
+            .replaceFirstChar { it.uppercase(activeLocale) }
     }
 
     val isNight = remember(nowMs, weather.today?.sunrise, weather.today?.sunset) {
@@ -329,8 +341,8 @@ fun BuiltInWeatherClockWidget(
     }
 
     val spokenTimePattern = if (config.use24HourFormat) "HH:mm" else "h:mm a"
-    val spokenTimeFormatter = remember(spokenTimePattern, localeAr) {
-        SimpleDateFormat(spokenTimePattern, localeAr)
+    val spokenTimeFormatter = remember(spokenTimePattern, activeLocale) {
+        SimpleDateFormat(spokenTimePattern, activeLocale)
     }
     val spokenTime = remember(nowMs, spokenTimeFormatter) {
         spokenTimeFormatter.format(Date(nowMs))
@@ -399,7 +411,7 @@ fun BuiltInWeatherClockWidget(
                     ExpandedWeatherClockLayout(
                         nowMs = nowMs,
                         use24HourFormat = config.use24HourFormat,
-                        locale = localeAr,
+                        locale = activeLocale,
                         dateText = dateText,
                         fullDateText = fullDateText,
                         weather = weather,
@@ -418,7 +430,7 @@ fun BuiltInWeatherClockWidget(
                     CompactWeatherClockLayout(
                         nowMs = nowMs,
                         use24HourFormat = config.use24HourFormat,
-                        locale = localeAr,
+                        locale = activeLocale,
                         dateText = dateText,
                         weather = weather,
                         displayMode = displayMode,
@@ -434,7 +446,7 @@ fun BuiltInWeatherClockWidget(
                     HorizontalWeatherClockLayout(
                         nowMs = nowMs,
                         use24HourFormat = config.use24HourFormat,
-                        locale = localeAr,
+                        locale = activeLocale,
                         dateText = dateText,
                         weather = weather,
                         displayMode = displayMode,
@@ -755,7 +767,7 @@ private fun HorizontalWeatherClockLayout(
                 WeatherDisplayMode.ERROR_NO_CACHE -> {
                     Column(horizontalAlignment = Alignment.End) {
                         Text(
-                            text = "Sin conexión",
+                            text = stringResource(R.string.weather_offline),
                             style = TextStyle(
                                 fontSize = 12.5.sp,
                                 lineHeight = 15.sp,
@@ -1007,7 +1019,7 @@ private fun ExpandedWeatherClockLayout(
                         when (displayMode) {
                             WeatherDisplayMode.ERROR_NO_CACHE -> {
                                 Text(
-                                    text = "Sin conexión",
+                                    text = stringResource(R.string.weather_offline),
                                     style = TextStyle(
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.SemiBold,
@@ -1300,7 +1312,7 @@ private fun ExpandedWeatherClockLayout(
                             verticalArrangement = Arrangement.Center
                         ) {
                             Text(
-                                text = "Sin conexión",
+                                text = stringResource(R.string.weather_offline),
                                 style = TextStyle(
                                     fontSize = 14.sp,
                                     lineHeight = 17.sp,
@@ -1312,7 +1324,7 @@ private fun ExpandedWeatherClockLayout(
                             )
                             if (!isNarrow) {
                                 Text(
-                                    text = "Tocá para actualizar",
+                                    text = stringResource(R.string.weather_tap_to_refresh),
                                     style = TextStyle(
                                         fontSize = 11.5.sp,
                                         lineHeight = 14.sp,
@@ -1342,7 +1354,7 @@ private fun ExpandedWeatherClockLayout(
                                 maxLines = 1
                             )
                             Text(
-                                text = "Actualizando…",
+                                text = stringResource(R.string.weather_updating),
                                 style = TextStyle(
                                     fontSize = 11.5.sp,
                                     lineHeight = 14.sp,

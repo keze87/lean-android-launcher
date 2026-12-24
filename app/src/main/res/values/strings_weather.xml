@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Qué hace: Recursos de texto base (inglés) para widget de clima/reloj y hoja de detalle. -->
+<!-- Cómo se usa: Referenciado desde Compose mediante stringResource(R.string.*). -->
+<resources>
+    <string name="weather_title">Weather</string>
+    <string name="weather_refresh_desc">Refresh weather</string>
+    <string name="weather_settings_desc">Weather settings</string>
+    <string name="weather_close_desc">Close weather</string>
+    <string name="weather_warning_prefix">Notice: %1$s</string>
+    <string name="weather_feels_like">Feels like: %1$s</string>
+    <string name="weather_rain_prob">Precipitation chance: %1$s</string>
+    <string name="weather_humidity">Humidity: %1$s</string>
+    <string name="weather_wind">Wind: %1$s</string>
+    <string name="weather_no_hourly">No hourly detail available</string>
+    <string name="weather_sun_moon">Sunrise %1$s • Sunset %2$s • %3$s</string>
+    <string name="weather_extra_metrics">UV %1$s • Pressure %2$s • Vis. %3$s • Clouds %4$s</string>
+    <string name="weather_offline">Offline</string>
+    <string name="weather_tap_to_refresh">Tap to refresh</string>
+    <string name="weather_updating">Updating…</string>
+    <string name="weather_updated_at">Updated %1$s</string>
+    <string name="weather_error_http">Weather service unavailable (HTTP %1$d)</string>
+    <string name="weather_error_no_internet">No internet connection</string>
+    <string name="weather_error_timeout">Request timed out</string>
+    <string name="weather_error_network">Network connection error</string>
+</resources>
