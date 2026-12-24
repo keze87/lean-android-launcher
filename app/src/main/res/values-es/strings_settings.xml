@@ -187,4 +187,22 @@
     <string name="wallpaper_hub_tab_explore">Explorar</string>
     <string name="wallpaper_hub_tab_gallery">Galería</string>
     <string name="wallpaper_hub_tab_settings">Ajustes</string>
+
+    <!-- Weather Approximate Location & Settings Search -->
+    <string name="settings_weather_use_device_location">Usar ubicación aproximada</string>
+    <string name="settings_weather_use_device_location_sub">Usa la ubicación aproximada de Android (~1 km) para el clima</string>
+    <string name="settings_weather_location_denied">Permiso de ubicación denegado. Se usa la ciudad manual o IP.</string>
+    <string name="settings_weather_location_active_city_hint">En pausa mientras la ubicación aproximada esté activa</string>
+    <string name="settings_search_hint">Buscar en ajustes…</string>
+    <string name="settings_search_empty">No se encontraron ajustes</string>
+    <string name="settings_search_item_location">Ubicación aproximada</string>
+    <string name="settings_search_item_location_sub">Usar la ubicación de Android para el clima</string>
+    <string name="settings_search_item_language">Idioma</string>
+    <string name="settings_search_item_language_sub">Elegir el idioma de la aplicación</string>
+    <string name="settings_search_item_icon_shape">Forma de íconos</string>
+    <string name="settings_search_item_icon_shape_sub">Cambiar la silueta de apps y carpetas</string>
+    <string name="settings_search_item_dock_suggestions">Apps sugeridas en el dock</string>
+    <string name="settings_search_item_dock_suggestions_sub">Sugerencias locales según uso</string>
+    <string name="settings_search_item_haptics">Vibración háptica</string>
+    <string name="settings_search_item_haptics_sub">Respuesta táctil en gestos y acciones</string>
 </resources>

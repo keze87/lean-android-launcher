@@ -118,6 +118,7 @@ fun buildUpcomingHourlyForecast(
 @Immutable
 data class WeatherWidgetConfig(
     val city: String = "",
+    val useDeviceLocation: Boolean = false,
     val useFahrenheit: Boolean = false,
     val use24HourFormat: Boolean = true,
     val dateFormatPattern: String = "EEE d MMM",

@@ -118,7 +118,8 @@ class AppContainer(
         readCache = { WeatherCache.read(appContext) },
         writeCache = { cityKey, rawJson, nowMs -> WeatherCache.write(appContext, cityKey, rawJson, nowMs) },
         fetchRaw = { city -> WttrApi.fetchRaw(city) },
-        networkPolicy = networkPolicy
+        networkPolicy = networkPolicy,
+        coordsProvider = { ar.carpincho.launcher.data.weather.DeviceLocationProvider.getApproxCoordinates(appContext) }
     )
 
     private val _installedApps = MutableStateFlow<List<InstalledApp>>(emptyList())
@@ -431,12 +432,17 @@ class AppContainer(
     }
 
     fun updateWeatherConfig(newWeather: WeatherWidgetConfig) {
-        val (cityChanged, unitChanged) = stateManager.mutateState { current ->
+        val (cityChanged, unitChanged, locationChanged) = stateManager.mutateState { current ->
             val cChanged = current.weatherConfig.city.trim() != newWeather.city.trim()
             val uChanged = current.weatherConfig.useFahrenheit != newWeather.useFahrenheit
-            StateMutation(current.copy(weatherConfig = newWeather), cChanged to uChanged)
+            val lChanged = current.weatherConfig.useDeviceLocation != newWeather.useDeviceLocation
+            StateMutation(current.copy(weatherConfig = newWeather), Triple(cChanged, uChanged, lChanged))
         }
-        weatherCoordinator.onConfigChanged(cityChanged = cityChanged, unitChanged = unitChanged)
+        weatherCoordinator.onConfigChanged(
+            cityChanged = cityChanged,
+            unitChanged = unitChanged,
+            locationChanged = locationChanged
+        )
     }
 
     fun ensureWeatherRunning() = weatherCoordinator.ensureRunning()

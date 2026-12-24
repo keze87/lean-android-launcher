@@ -174,6 +174,7 @@ object LauncherStateSerializer {
 
         root.put("weatherConfig", JSONObject().apply {
             put("city", state.weatherConfig.city)
+            put("useDeviceLocation", state.weatherConfig.useDeviceLocation)
             put("useFahrenheit", state.weatherConfig.useFahrenheit)
             put("use24HourFormat", state.weatherConfig.use24HourFormat)
             put("dateFormatPattern", state.weatherConfig.dateFormatPattern)
@@ -345,6 +346,7 @@ object LauncherStateSerializer {
             val weatherConfig = if (weatherObj != null) {
                 WeatherWidgetConfig(
                     city = weatherObj.optString("city", "").trim(),
+                    useDeviceLocation = weatherObj.optBoolean("useDeviceLocation", false),
                     useFahrenheit = weatherObj.optBoolean("useFahrenheit", false),
                     use24HourFormat = weatherObj.optBoolean("use24HourFormat", true),
                     dateFormatPattern = weatherObj.optString("dateFormatPattern", "EEE d MMM").ifBlank { "EEE d MMM" },

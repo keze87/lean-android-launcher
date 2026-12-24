@@ -101,9 +101,14 @@ import ar.carpincho.launcher.ui.components.EmptyStateKind
 import ar.carpincho.launcher.ui.components.GlassSurfaceContainer
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
+import android.Manifest
 import android.os.SystemClock
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
+import ar.carpincho.launcher.data.weather.DeviceLocationProvider
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import ar.carpincho.launcher.ui.components.GlassBackdropState
@@ -132,8 +137,13 @@ fun SettingsHomeContent(
 ) {
     val gridCfg = state.gridConfigFor(activeProfile)
     val context = LocalContext.current
+    val resources = LocalResources.current
     var showLanguageDialog by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
     val currentLanguage = remember(context) { AppLanguageManager.currentOption(context) }
+    val searchResults = remember(searchQuery, resources) {
+        searchSettings(searchQuery, SettingsSearchCatalog.entries) { resId -> resources.getString(resId) }
+    }
 
     if (showLanguageDialog) {
         val options = listOf(
@@ -182,6 +192,76 @@ fun SettingsHomeContent(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 28.dp)
     ) {
+        item {
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                placeholder = { Text(stringResource(R.string.settings_search_hint)) },
+                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                trailingIcon = if (searchQuery.isNotEmpty()) {
+                    {
+                        IconButton(onClick = { searchQuery = "" }) {
+                            Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.search_clear_desc))
+                        }
+                    }
+                } else null,
+                singleLine = true,
+                shape = RoundedCornerShape(24.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
+            )
+        }
+        if (searchQuery.isNotBlank()) {
+            if (searchResults.isEmpty()) {
+                item {
+                    CarpinchoEmptyStateCard(
+                        kind = EmptyStateKind.NO_SEARCH_RESULTS,
+                        title = stringResource(R.string.settings_search_empty),
+                        description = "",
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 20.dp)
+                    )
+                }
+            } else {
+                item {
+                    SettingsCard {
+                        searchResults.forEachIndexed { idx, entry ->
+                            if (idx > 0) SettingsInsetDivider(startIndent = 72.dp)
+                            val title = stringResource(entry.titleResId)
+                            val summary = entry.summaryResId?.let { stringResource(it) }
+                                ?: stringResource(entry.destination.titleResId())
+                            SettingsCategoryRow(
+                                icon = when (entry.destination) {
+                                    SettingsDestination.GRID -> Icons.Rounded.GridView
+                                    SettingsDestination.PAGES_DOCK -> Icons.Rounded.Dock
+                                    SettingsDestination.GESTURES -> Icons.Rounded.TouchApp
+                                    SettingsDestination.APPEARANCE -> Icons.Rounded.Palette
+                                    SettingsDestination.WALLPAPERS -> Icons.Rounded.Wallpaper
+                                    SettingsDestination.WEATHER -> Icons.Rounded.WbSunny
+                                    SettingsDestination.HIDDEN_APPS -> Icons.Rounded.VisibilityOff
+                                    SettingsDestination.PRIVACY -> Icons.Rounded.Shield
+                                    SettingsDestination.BACKUP -> Icons.Rounded.Sync
+                                    SettingsDestination.ABOUT -> Icons.Rounded.Info
+                                    SettingsDestination.HOME -> Icons.Rounded.Tune
+                                },
+                                title = title,
+                                summary = summary,
+                                selected = false,
+                                showTrailingChevron = showTrailingChevrons,
+                                onClick = {
+                                    if (entry.opensLanguageDialog) {
+                                        showLanguageDialog = true
+                                    } else {
+                                        onNavigate(entry.destination)
+                                    }
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+            return@LazyColumn
+        }
         item { SettingsSectionHeader(stringResource(R.string.settings_section_home)) }
         item {
             SettingsCard {
@@ -1040,6 +1120,19 @@ fun WeatherSettingsContent(
     }
 
     val areaFeedback = remember(weather) { formatWttrAreaFeedback(weather) }
+    val context = LocalContext.current
+    var locationDeniedHint by remember { mutableStateOf(false) }
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            locationDeniedHint = false
+            latestOnUpdateWeather(latestConfig.copy(useDeviceLocation = true))
+        } else {
+            locationDeniedHint = true
+            latestOnUpdateWeather(latestConfig.copy(useDeviceLocation = false))
+        }
+    }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -1048,6 +1141,32 @@ fun WeatherSettingsContent(
         item { SettingsSectionHeader(stringResource(R.string.settings_weather_location_date)) }
         item {
             SettingsCard {
+                SettingsSwitchRow(
+                    title = stringResource(R.string.settings_weather_use_device_location),
+                    subtitle = stringResource(
+                        if (locationDeniedHint) {
+                            R.string.settings_weather_location_denied
+                        } else {
+                            R.string.settings_weather_use_device_location_sub
+                        }
+                    ),
+                    checked = weatherConfig.useDeviceLocation &&
+                        DeviceLocationProvider.hasCoarseLocationPermission(context),
+                    onCheckedChange = { enable ->
+                        if (enable) {
+                            if (DeviceLocationProvider.hasCoarseLocationPermission(context)) {
+                                locationDeniedHint = false
+                                latestOnUpdateWeather(latestConfig.copy(useDeviceLocation = true))
+                            } else {
+                                locationPermissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+                            }
+                        } else {
+                            locationDeniedHint = false
+                            latestOnUpdateWeather(latestConfig.copy(useDeviceLocation = false))
+                        }
+                    }
+                )
+                SettingsInsetDivider()
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1057,7 +1176,18 @@ fun WeatherSettingsContent(
                     OutlinedTextField(
                         value = cityDraft,
                         onValueChange = { cityDraft = it },
-                        label = { Text(stringResource(R.string.settings_weather_city_label)) },
+                        enabled = !weatherConfig.useDeviceLocation,
+                        label = {
+                            Text(
+                                stringResource(
+                                    if (weatherConfig.useDeviceLocation) {
+                                        R.string.settings_weather_location_active_city_hint
+                                    } else {
+                                        R.string.settings_weather_city_label
+                                    }
+                                )
+                            )
+                        },
                         trailingIcon = if (cityDraft.isNotEmpty()) {
                             {
                                 IconButton(

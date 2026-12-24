@@ -189,4 +189,22 @@
     <string name="wallpaper_hub_tab_explore">Explore</string>
     <string name="wallpaper_hub_tab_gallery">Gallery</string>
     <string name="wallpaper_hub_tab_settings">Settings</string>
+
+    <!-- Weather Approximate Location & Settings Search -->
+    <string name="settings_weather_use_device_location">Use approximate location</string>
+    <string name="settings_weather_use_device_location_sub">Uses Android coarse location (~1 km) for local weather</string>
+    <string name="settings_weather_location_denied">Location permission denied. Using manual city or IP fallback.</string>
+    <string name="settings_weather_location_active_city_hint">Overridden while approximate location is enabled</string>
+    <string name="settings_search_hint">Search settings…</string>
+    <string name="settings_search_empty">No matching settings found</string>
+    <string name="settings_search_item_location">Approximate location</string>
+    <string name="settings_search_item_location_sub">Use Android coarse location for weather</string>
+    <string name="settings_search_item_language">Language</string>
+    <string name="settings_search_item_language_sub">Choose the app language</string>
+    <string name="settings_search_item_icon_shape">Icon shape</string>
+    <string name="settings_search_item_icon_shape_sub">Change icon silhouette for apps and folders</string>
+    <string name="settings_search_item_dock_suggestions">Suggested dock apps</string>
+    <string name="settings_search_item_dock_suggestions_sub">Local usage-based dock suggestions</string>
+    <string name="settings_search_item_haptics">Haptic feedback</string>
+    <string name="settings_search_item_haptics_sub">Tactile response on gestures and actions</string>
 </resources>

@@ -27,6 +27,7 @@ class WeatherSyncCoordinator(
     private val writeCache: suspend (cityKey: String, rawJson: String, nowMs: Long) -> Unit,
     private val fetchRaw: suspend (String) -> WttrApi.RawResult,
     private val networkPolicy: NetworkPolicy? = null,
+    private val coordsProvider: suspend () -> ApproxCoordinates? = { null },
     private val computeDispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val nowMs: () -> Long = { System.currentTimeMillis() }
 ) {
@@ -73,8 +74,8 @@ class WeatherSyncCoordinator(
         return true
     }
 
-    fun onConfigChanged(cityChanged: Boolean, unitChanged: Boolean) {
-        if (cityChanged) {
+    fun onConfigChanged(cityChanged: Boolean, unitChanged: Boolean, locationChanged: Boolean = false) {
+        if (cityChanged || locationChanged) {
             reparseJob?.cancel()
             start(forceRefresh = true)
         } else if (unitChanged) {
@@ -85,7 +86,9 @@ class WeatherSyncCoordinator(
 
     private suspend fun reparseCached() {
         val cfg = weatherConfigProvider()
-        val expectedCityKey = cfg.city.trim().lowercase()
+        val coords = if (cfg.useDeviceLocation) coordsProvider() else null
+        val expectedQuery = resolveWeatherQuery(cfg, coords)
+        val expectedCityKey = expectedQuery.lowercase()
         val expectedFahrenheit = cfg.useFahrenheit
         val cached = readCache()
         val isFreshEnough = cached != null &&
@@ -93,10 +96,11 @@ class WeatherSyncCoordinator(
             (nowMs() - cached.fetchedAtMs).coerceAtLeast(0L) < WeatherCache.MAX_STALE_AGE_MS
         if (isFreshEnough) {
             val parsed = withContext(computeDispatcher) {
-                WttrApi.parseWeatherJson(cached.rawJson, cfg.city, expectedFahrenheit, cached.fetchedAtMs)
+                WttrApi.parseWeatherJson(cached.rawJson, expectedQuery, expectedFahrenheit, cached.fetchedAtMs)
             }
             val latest = weatherConfigProvider()
-            if (latest.city.trim().lowercase() == expectedCityKey && latest.useFahrenheit == expectedFahrenheit) {
+            val latestCoords = if (latest.useDeviceLocation) coordsProvider() else null
+            if (resolveEffectiveCityKey(latest, latestCoords) == expectedCityKey && latest.useFahrenheit == expectedFahrenheit) {
                 _weather.value = parsed
             }
         }
@@ -108,7 +112,9 @@ class WeatherSyncCoordinator(
 
         while (true) {
             val cfg = weatherConfigProvider()
-            val cityKey = cfg.city.trim().lowercase()
+            val coords = if (cfg.useDeviceLocation) coordsProvider() else null
+            val effectiveQuery = resolveWeatherQuery(cfg, coords)
+            val cityKey = effectiveQuery.lowercase()
             val cached = readCache()
             val cacheMatchesCity = cached != null && cached.cityKey == cityKey
             val ageMs = if (cacheMatchesCity) {
@@ -119,7 +125,7 @@ class WeatherSyncCoordinator(
             val cacheMatches = cacheMatchesCity && ageMs < WeatherCache.MAX_STALE_AGE_MS
             if (cacheMatchesCity && !cacheMatches) {
                 // Más de 24h sin actualizar: limpiamos la info meteorológica vieja
-                _weather.value = WttrApi.errorState(cfg.city, "Los datos del clima tienen más de 24 horas")
+                _weather.value = WttrApi.errorState(effectiveQuery, "Los datos del clima tienen más de 24 horas")
             }
 
             val isForcedFetch = forceNext
@@ -127,7 +133,7 @@ class WeatherSyncCoordinator(
                 val cachedState = withContext(computeDispatcher) {
                     WttrApi.parseWeatherJson(
                         jsonText = cached.rawJson,
-                        requestedCity = cfg.city,
+                        requestedCity = effectiveQuery,
                         useFahrenheit = cfg.useFahrenheit,
                         updatedAtMs = cached.fetchedAtMs
                     )
@@ -150,7 +156,7 @@ class WeatherSyncCoordinator(
 
             if (networkPolicy != null && !networkPolicy.currentStatus().isConnected) {
                 if (!cacheMatches) {
-                    _weather.value = WttrApi.errorState(cfg.city, "Sin conexión a internet")
+                    _weather.value = WttrApi.errorState(effectiveQuery, "Sin conexión a internet")
                 }
                 networkPolicy.status.first { it.isConnected }
                 retryStep = 0
@@ -160,27 +166,30 @@ class WeatherSyncCoordinator(
             if (!cacheMatches || isForcedFetch) {
                 _weather.value = _weather.value.copy(status = WeatherStatus.LOADING, errorMessage = null)
             }
-            val rawResult = fetchRaw(cfg.city)
+            val rawResult = fetchRaw(effectiveQuery)
             val afterFetchCfg = weatherConfigProvider()
-            if (afterFetchCfg.city.trim().lowercase() != cityKey) {
-                // La ciudad cambió mientras la petición estaba en vuelo: descartamos la respuesta vieja
+            val afterFetchCoords = if (afterFetchCfg.useDeviceLocation) coordsProvider() else null
+            val afterFetchQuery = resolveWeatherQuery(afterFetchCfg, afterFetchCoords)
+            if (afterFetchQuery.lowercase() != cityKey) {
+                // La ciudad o ubicación cambió mientras la petición estaba en vuelo: descartamos la respuesta vieja
                 forceNext = true
                 continue
             }
 
             val err: String? = when (rawResult) {
                 is WttrApi.RawResult.Error -> {
-                    if (!cacheMatches) _weather.value = WttrApi.errorState(afterFetchCfg.city, rawResult.message)
+                    if (!cacheMatches) _weather.value = WttrApi.errorState(afterFetchQuery, rawResult.message)
                     rawResult.message
                 }
 
                 is WttrApi.RawResult.Ok -> {
                     val now = nowMs()
                     val parsed = withContext(computeDispatcher) {
-                        WttrApi.parseWeatherJson(rawResult.json, afterFetchCfg.city, afterFetchCfg.useFahrenheit, now)
+                        WttrApi.parseWeatherJson(rawResult.json, afterFetchQuery, afterFetchCfg.useFahrenheit, now)
                     }
                     val latestCfg = weatherConfigProvider()
-                    if (latestCfg.city.trim().lowercase() != cityKey) {
+                    val latestCoords = if (latestCfg.useDeviceLocation) coordsProvider() else null
+                    if (resolveEffectiveCityKey(latestCfg, latestCoords) != cityKey) {
                         forceNext = true
                         continue
                     }
