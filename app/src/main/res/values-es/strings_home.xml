@@ -33,6 +33,8 @@
     <string name="dock_remove">Quitar del dock</string>
     <string name="dock_move_left">Mover a la izquierda</string>
     <string name="dock_move_right">Mover a la derecha</string>
+    <string name="dock_suggested_disabled_on_pin">Se desactivaron las sugerencias del dock para mostrar el ítem fijado</string>
+    <string name="dock_currently_disabled_hint">El dock está oculto. Activalo en Ajustes → Páginas y Dock</string>
 
     <!-- Folder Overlay & Dialogs -->
     <string name="folder_empty_hint">Carpeta vacía. Tocá + para sumar apps.</string>

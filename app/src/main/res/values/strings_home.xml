@@ -33,6 +33,8 @@
     <string name="dock_remove">Remove from dock</string>
     <string name="dock_move_left">Move left</string>
     <string name="dock_move_right">Move right</string>
+    <string name="dock_suggested_disabled_on_pin">Dock suggestions turned off to show pinned item</string>
+    <string name="dock_currently_disabled_hint">Dock is hidden. Enable it in Settings → Pages &amp; Dock</string>
 
     <!-- Folder Overlay & Dialogs -->
     <string name="folder_empty_hint">Empty folder. Tap + to add apps.</string>

@@ -1499,6 +1499,8 @@ fun LauncherRoot(
             )
         }
 
+        val suggestedDisabledMsg = stringResource(R.string.dock_suggested_disabled_on_pin)
+        val dockHiddenMsg = stringResource(R.string.dock_currently_disabled_hint)
         contextMenuTarget?.let { req ->
             val app = req.app
             val gridItem = req.gridItem
@@ -1551,7 +1553,14 @@ fun LauncherRoot(
                 },
                 onAddToDock = {
                     contextMenuTarget = null
+                    if (dockConfig.useSuggestedApps) {
+                        vm.workspace.updateDockConfig(activeProfile, dockConfig.copy(useSuggestedApps = false))
+                        vm.showToast(suggestedDisabledMsg)
+                    }
                     vm.workspace.addAppToDock(app)
+                    if (!dockConfig.enabled) {
+                        vm.showToast(dockHiddenMsg)
+                    }
                 },
                 onRemoveFromDock = req.dockItemId?.let { dockId ->
                     {
@@ -1625,7 +1634,14 @@ fun LauncherRoot(
                 },
                 onPinToDock = {
                     folderMenuTarget = null
+                    if (dockConfig.useSuggestedApps) {
+                        vm.workspace.updateDockConfig(activeProfile, dockConfig.copy(useSuggestedApps = false))
+                        vm.showToast(suggestedDisabledMsg)
+                    }
                     vm.workspace.moveGridItemToDock(req.pageId, folder.id)
+                    if (!dockConfig.enabled) {
+                        vm.showToast(dockHiddenMsg)
+                    }
                 },
                 onMoveToPage = { targetIdx ->
                     folderMenuTarget = null
