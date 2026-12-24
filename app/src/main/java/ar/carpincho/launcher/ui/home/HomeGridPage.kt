@@ -1684,7 +1684,7 @@ private fun WidgetEdgeResizeHandle(
                             rows = rows
                         )
                         if (candidate != latestBounds) {
-                            latestOnResize(candidate)
+                            if (latestOnResize(candidate)) Unit
                         }
                     }
                 )
@@ -1781,7 +1781,7 @@ private fun WidgetResizeControlsBar(
             // 3. Ancho (- N +)
             IconButton(
                 enabled = item.colSpan > minCol,
-                onClick = { onResize(item.bounds.copy(colSpan = item.colSpan - 1)) },
+                onClick = { if (onResize(item.bounds.copy(colSpan = item.colSpan - 1))) Unit },
                 modifier = Modifier.size(34.dp)
             ) {
                 Icon(Icons.Rounded.Remove, contentDescription = stringResource(R.string.widget_decrease_width_desc), modifier = Modifier.size(16.dp))
@@ -1800,7 +1800,7 @@ private fun WidgetResizeControlsBar(
                 enabled = item.colSpan < maxCol && (item.col + item.colSpan < cols || item.col > 0),
                 onClick = {
                     val nextCol = if (item.col + item.colSpan < cols) item.col else (item.col - 1).coerceAtLeast(0)
-                    onResize(item.bounds.copy(col = nextCol, colSpan = item.colSpan + 1))
+                    if (onResize(item.bounds.copy(col = nextCol, colSpan = item.colSpan + 1))) Unit
                 },
                 modifier = Modifier.size(34.dp)
             ) {
@@ -1810,7 +1810,7 @@ private fun WidgetResizeControlsBar(
             // 4. Alto (- N +)
             IconButton(
                 enabled = item.rowSpan > minRow,
-                onClick = { onResize(item.bounds.copy(rowSpan = item.rowSpan - 1)) },
+                onClick = { if (onResize(item.bounds.copy(rowSpan = item.rowSpan - 1))) Unit },
                 modifier = Modifier.size(34.dp)
             ) {
                 Icon(Icons.Rounded.Remove, contentDescription = stringResource(R.string.widget_decrease_height_desc), modifier = Modifier.size(16.dp))
@@ -1829,7 +1829,7 @@ private fun WidgetResizeControlsBar(
                 enabled = item.rowSpan < maxRow && (item.row + item.rowSpan < rows || item.row > 0),
                 onClick = {
                     val nextRow = if (item.row + item.rowSpan < rows) item.row else (item.row - 1).coerceAtLeast(0)
-                    onResize(item.bounds.copy(row = nextRow, rowSpan = item.rowSpan + 1))
+                    if (onResize(item.bounds.copy(row = nextRow, rowSpan = item.rowSpan + 1))) Unit
                 },
                 modifier = Modifier.size(34.dp)
             ) {

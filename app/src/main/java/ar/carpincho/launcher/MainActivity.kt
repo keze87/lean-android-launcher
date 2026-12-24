@@ -151,7 +151,6 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
         )
         window.isNavigationBarContrastEnforced = false
-        window.isStatusBarContrastEnforced = false
         super.onCreate(savedInstanceState)
 
         if (savedInstanceState == null) {

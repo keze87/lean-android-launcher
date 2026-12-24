@@ -39,6 +39,8 @@ import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.rememberSliderState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -551,8 +553,18 @@ fun SettingsSliderRow(
         }
         Spacer(modifier = Modifier.height(2.dp))
         val displayText = if (unitSuffix.isNotEmpty()) "$shown $unitSuffix" else "$shown"
+        val sliderState = rememberSliderState(
+            shown.toFloat(),
+            resolveSliderSteps(range),
+            range.first.toFloat()..range.last.toFloat()
+        )
+        LaunchedEffect(shown) {
+            if (sliderState.value != shown.toFloat()) {
+                sliderState.value = shown.toFloat()
+            }
+        }
         Slider(
-            value = shown.toFloat(),
+            state = sliderState,
             onValueChange = { raw ->
                 val clamped = raw.roundToInt().coerceIn(range.first, range.last)
                 if (onValueChangeFinished != null) {
@@ -568,8 +580,6 @@ fun SettingsSliderRow(
                     }
                 }
             },
-            valueRange = range.first.toFloat()..range.last.toFloat(),
-            steps = resolveSliderSteps(range),
             modifier = Modifier.semantics {
                 contentDescription = label
                 stateDescription = displayText

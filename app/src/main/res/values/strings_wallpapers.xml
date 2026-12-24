@@ -48,6 +48,8 @@
     <string name="wallpaper_api_section">Wallhaven API</string>
     <string name="wallpaper_api_key_label">Wallhaven API Key (optional)</string>
     <string name="wallpaper_api_key_save">Save API Key</string>
+    <string name="wallpaper_api_key_show">Show API key</string>
+    <string name="wallpaper_api_key_hide">Hide API key</string>
     <string name="wallpaper_storage_section">Wallpaper storage</string>
     <string name="wallpaper_storage_saved">Saved gallery: %1$s (%2$d files, 500 MB limit)</string>
     <string name="wallpaper_storage_cache">Temporary cache (Coil &amp; Wallhaven): %1$s</string>

@@ -203,9 +203,11 @@ class IconPipelineBenchmarkTest {
         engine.invalidatePackage("pkg.home1")
         engine.invalidateThemedIcons()
         val sizeBeforeTrim = engine.cacheSizeKb()
+        @Suppress("DEPRECATION")
         engine.onTrimMemory(android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW)
         val sizeAfterHalfTrim = engine.cacheSizeKb()
         assertTrue("TRIM_MEMORY_RUNNING_LOW debe reducir caché ($sizeAfterHalfTrim <= $sizeBeforeTrim)", sizeAfterHalfTrim <= sizeBeforeTrim)
+        @Suppress("DEPRECATION")
         engine.onTrimMemory(android.content.ComponentCallbacks2.TRIM_MEMORY_MODERATE)
         assertEquals(0, engine.cacheSizeKb())
 

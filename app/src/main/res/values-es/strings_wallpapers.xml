@@ -48,6 +48,8 @@
     <string name="wallpaper_api_section">Wallhaven API</string>
     <string name="wallpaper_api_key_label">API Key de Wallhaven (opcional)</string>
     <string name="wallpaper_api_key_save">Guardar API Key</string>
+    <string name="wallpaper_api_key_show">Mostrar API key</string>
+    <string name="wallpaper_api_key_hide">Ocultar API key</string>
     <string name="wallpaper_storage_section">Almacenamiento de fondos</string>
     <string name="wallpaper_storage_saved">Galería guardada: %1$s (%2$d archivos, tope 500 MB)</string>
     <string name="wallpaper_storage_cache">Caché temporal (Coil y Wallhaven): %1$s</string>

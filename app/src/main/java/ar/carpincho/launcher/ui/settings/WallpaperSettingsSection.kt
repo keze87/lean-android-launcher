@@ -43,7 +43,11 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -62,8 +66,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ar.carpincho.launcher.data.wallhaven.WallpaperStorage
@@ -826,7 +828,12 @@ private fun WallpaperPreferencesColumn(
     onUpdateWallpaper: (WallpaperConfig) -> Unit,
     onClearWallpaperCache: () -> Unit
 ) {
-    var apiKeyDraft by remember(wallpaperConfig.filter.apiKey) { mutableStateOf(wallpaperConfig.filter.apiKey) }
+    val apiKeyState = rememberTextFieldState(initialText = wallpaperConfig.filter.apiKey)
+    LaunchedEffect(wallpaperConfig.filter.apiKey) {
+        if (apiKeyState.text.toString() != wallpaperConfig.filter.apiKey) {
+            apiKeyState.setTextAndPlaceCursorAtEnd(wallpaperConfig.filter.apiKey)
+        }
+    }
     var showApiKey by remember { mutableStateOf(false) }
 
     LazyColumn(
@@ -924,17 +931,21 @@ private fun WallpaperPreferencesColumn(
                         .padding(horizontal = 20.dp, vertical = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    OutlinedTextField(
-                        value = apiKeyDraft,
-                        onValueChange = { apiKeyDraft = it },
+                    OutlinedSecureTextField(
+                        state = apiKeyState,
                         label = { Text(stringResource(R.string.wallpaper_api_key_label)) },
-                        singleLine = true,
-                        visualTransformation = if (showApiKey) VisualTransformation.None else PasswordVisualTransformation(),
+                        textObfuscationMode = if (showApiKey) {
+                            TextObfuscationMode.Visible
+                        } else {
+                            TextObfuscationMode.RevealLastTyped
+                        },
                         trailingIcon = {
                             IconButton(onClick = { showApiKey = !showApiKey }) {
                                 Icon(
                                     imageVector = if (showApiKey) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                                    contentDescription = if (showApiKey) "Ocultar API key" else "Mostrar API key"
+                                    contentDescription = stringResource(
+                                        if (showApiKey) R.string.wallpaper_api_key_hide else R.string.wallpaper_api_key_show
+                                    )
                                 )
                             }
                         },
@@ -944,7 +955,7 @@ private fun WallpaperPreferencesColumn(
                         onClick = {
                             onUpdateWallpaper(
                                 wallpaperConfig.copy(
-                                    filter = wallpaperConfig.filter.copy(apiKey = apiKeyDraft.trim())
+                                    filter = wallpaperConfig.filter.copy(apiKey = apiKeyState.text.toString().trim())
                                 )
                             )
                         }
