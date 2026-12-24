@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Qué hace: Declara los idiomas soportados por la app para Android 13+ (Per-App Language Preferences). -->
+<!-- Cómo se usa: Referenciado por AndroidManifest.xml mediante android:localeConfig="@xml/locales_config". -->
+<locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <locale android:name="en" />
+    <locale android:name="es" />
+</locale-config>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Qué hace: Recursos de texto en español (Argentina) de Carpincho Launcher. -->
+<!-- Cómo se usa: Android selecciona automáticamente este archivo cuando el idioma de la app o del sistema es español. -->
+<resources>
+    <string name="settings_title">Ajustes</string>
+    <string name="search_apps_hint">Buscar apps…</string>
+    <string name="add_page_label">Agregar página</string>
+    <string name="action_back">Volver</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_save">Guardar</string>
+    <string name="action_delete">Eliminar</string>
+    <string name="action_close">Cerrar</string>
+    <string name="action_done">Listo</string>
+    <string name="action_retry">Reintentar</string>
+</resources>

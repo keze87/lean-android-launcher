@@ -1,9 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Qué hace: Recursos de texto principales de Carpincho Launcher. -->
-<!-- Cómo se usa: Referenciado por AndroidManifest.xml mediante @string/app_name. -->
+<!-- Qué hace: Recursos de texto base (inglés) de Carpincho Launcher. Fallback para idiomas no traducidos. -->
+<!-- Cómo se usa: Referenciado desde AndroidManifest.xml y Compose mediante stringResource(R.string.*). -->
 <resources>
-    <string name="app_name">Carpincho Launcher</string>
-    <string name="search_apps_hint">Buscar apps...</string>
-    <string name="add_page_label">Agregar página</string>
-    <string name="action_back">Volver</string>
+    <string name="app_name" translatable="false">Carpincho Launcher</string>
+    <string name="settings_title">Settings</string>
+    <string name="search_apps_hint">Search apps…</string>
+    <string name="add_page_label">Add page</string>
+    <string name="action_back">Back</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_save">Save</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_close">Close</string>
+    <string name="action_done">Done</string>
+    <string name="action_retry">Retry</string>
 </resources>
