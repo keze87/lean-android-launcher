@@ -297,7 +297,14 @@ class UserFeedbackRegressionTest {
             appsByKey = kotlinx.coroutines.flow.MutableStateFlow(kotlinx.collections.immutable.persistentMapOf()),
             installedApps = kotlinx.coroutines.flow.MutableStateFlow(emptyList()),
             widgetController = WidgetManagerController(bridge),
-            showToast = { toasts += it }
+            showToast = { toasts += it },
+            resolveString = { resId, _ ->
+                if (resId == ar.carpincho.launcher.R.string.toast_sort_manual) {
+                    "Orden automático desactivado (Manual)"
+                } else {
+                    ""
+                }
+            }
         )
         assertTrue(mutator.moveGridItem("page-1", "a1", "page-1", 1, 1))
         assertTrue(toasts.any { it.contains("Manual", ignoreCase = true) })

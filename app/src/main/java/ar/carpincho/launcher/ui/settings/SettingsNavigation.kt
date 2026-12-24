@@ -4,6 +4,8 @@
  */
 package ar.carpincho.launcher.ui.settings
 
+import androidx.annotation.StringRes
+import ar.carpincho.launcher.R
 import ar.carpincho.launcher.domain.model.AppearanceConfig
 import ar.carpincho.launcher.domain.model.GesturesConfig
 import ar.carpincho.launcher.domain.model.GridConfig
@@ -47,6 +49,28 @@ enum class WallpaperHubTab(
         fun fromRouteKey(raw: String?): WallpaperHubTab =
             entries.firstOrNull { it.routeKey == raw } ?: EXPLORE
     }
+}
+
+@StringRes
+fun SettingsDestination.titleResId(): Int = when (this) {
+    SettingsDestination.HOME -> R.string.settings_dest_home
+    SettingsDestination.GRID -> R.string.settings_dest_grid
+    SettingsDestination.PAGES_DOCK -> R.string.settings_dest_pages_dock
+    SettingsDestination.GESTURES -> R.string.settings_dest_gestures
+    SettingsDestination.APPEARANCE -> R.string.settings_dest_appearance
+    SettingsDestination.WALLPAPERS -> R.string.settings_dest_wallpapers
+    SettingsDestination.WEATHER -> R.string.settings_dest_weather
+    SettingsDestination.HIDDEN_APPS -> R.string.settings_dest_hidden_apps
+    SettingsDestination.PRIVACY -> R.string.settings_dest_privacy
+    SettingsDestination.BACKUP -> R.string.settings_dest_backup
+    SettingsDestination.ABOUT -> R.string.settings_dest_about
+}
+
+@StringRes
+fun WallpaperHubTab.labelResId(): Int = when (this) {
+    WallpaperHubTab.EXPLORE -> R.string.wallpaper_hub_tab_explore
+    WallpaperHubTab.GALLERY -> R.string.wallpaper_hub_tab_gallery
+    WallpaperHubTab.SETTINGS -> R.string.wallpaper_hub_tab_settings
 }
 
 /**

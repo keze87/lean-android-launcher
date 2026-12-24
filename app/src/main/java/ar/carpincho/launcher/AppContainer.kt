@@ -152,7 +152,10 @@ class AppContainer(
         installedApps = installedApps,
         appsByKey = appsByKey,
         widgetController = widgetController,
-        showToast = ::showToast
+        showToast = ::showToast,
+        resolveString = { resId, args ->
+            if (args.isEmpty()) appContext.getString(resId) else appContext.getString(resId, *args)
+        }
     )
     val workspace: WorkspaceMutator get() = workspaceMutator
 

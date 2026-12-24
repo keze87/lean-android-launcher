@@ -22,4 +22,14 @@
     <string name="weather_error_no_internet">Sin conexión a internet</string>
     <string name="weather_error_timeout">Tiempo de espera agotado</string>
     <string name="weather_error_network">Error de red al conectar</string>
+    <string name="weather_tab_temp_rain">Temperatura y lluvia</string>
+    <string name="weather_tab_wind_uv">Viento y UV</string>
+    <string name="weather_feels_short">Sensación %1$s</string>
+    <string name="weather_rain_short">Lluvia %1$s</string>
+    <string name="weather_a11y_updating">Actualizando clima.</string>
+    <string name="weather_a11y_offline">Clima sin conexión.</string>
+    <string name="weather_a11y_temp">Temperatura %1$s. </string>
+    <string name="weather_a11y_city">En %1$s. </string>
+    <string name="weather_a11y_range">Rango %1$s. </string>
+    <string name="weather_a11y_cached">Sin conexión, mostrando últimos datos guardados.</string>
 </resources>

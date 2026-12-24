@@ -4,6 +4,8 @@
  */
 package ar.carpincho.launcher
 
+import ar.carpincho.launcher.R
+
 import android.app.ActivityManager
 import android.content.Context
 import android.net.Uri
@@ -168,12 +170,12 @@ class WallpaperController(
 
     fun rotateWallpaperNow() {
         if (!stateManager.rotateWallpaperNow()) {
-            val msg = when (stateManager.state.value.wallpaperConfig.rotationSource) {
-                WallpaperRotationSource.FAVORITES -> "Todavía no marcaste fondos favoritos en la Galería"
-                WallpaperRotationSource.SAVED -> "Todavía no tenés fondos guardados en la Galería"
-                WallpaperRotationSource.WALLHAVEN -> "Todavía no hay fondos cargados de Wallhaven"
+            val msgRes = when (stateManager.state.value.wallpaperConfig.rotationSource) {
+                WallpaperRotationSource.FAVORITES -> R.string.toast_wallpaper_no_favorites
+                WallpaperRotationSource.SAVED -> R.string.toast_wallpaper_no_saved
+                WallpaperRotationSource.WALLHAVEN -> R.string.toast_wallpaper_no_wallhaven
             }
-            showToast(msg)
+            showToast(appContext.getString(msgRes))
         }
     }
 
@@ -239,7 +241,7 @@ class WallpaperController(
                 is WallpaperSaveResult.Success -> applyAndPruneSavedWallpaper(
                     file = saved.file,
                     sourceUrl = url,
-                    toastMessage = "Fondo guardado y aplicado ✓"
+                    toastMessage = appContext.getString(R.string.toast_wallpaper_saved_applied)
                 )
                 is WallpaperSaveResult.Error -> showToast(saved.message)
             }
@@ -261,7 +263,7 @@ class WallpaperController(
         containerScope.launch {
             WallpaperStorage.clearWallpaperCaches(appContext)
             _wallpaperStorageStats.value = WallpaperStorage.storageStats(appContext)
-            showToast("Caché de fondos limpiado ✓")
+            showToast(appContext.getString(R.string.toast_wallpaper_cache_cleared))
         }
     }
 
@@ -274,12 +276,20 @@ class WallpaperController(
             }
             refreshSavedWallpapers()
         }
-        showToast(if (setAsDefault) "Fondo aplicado y fijado por defecto ✓" else "Fondo local aplicado ✓")
+        showToast(
+            appContext.getString(
+                if (setAsDefault) R.string.toast_wallpaper_local_default else R.string.toast_wallpaper_local_applied
+            )
+        )
     }
 
     fun toggleFavoriteWallpaper(item: SavedWallpaperItem) {
         val added = stateManager.toggleFavoriteWallpaper(item.uriString)
-        showToast(if (added) "Fondo guardado en favoritos" else "Fondo quitado de favoritos")
+        showToast(
+            appContext.getString(
+                if (added) R.string.toast_wallpaper_fav_added else R.string.toast_wallpaper_fav_removed
+            )
+        )
     }
 
     fun deleteSavedWallpaper(item: SavedWallpaperItem) {
@@ -288,7 +298,7 @@ class WallpaperController(
                 WallpaperStorage.delete(appContext, item.file)
             }
             if (!deleted) {
-                showToast("No se pudo borrar el fondo")
+                showToast(appContext.getString(R.string.toast_wallpaper_delete_error))
                 return@launch
             }
             val uri = item.uriString
@@ -311,7 +321,7 @@ class WallpaperController(
                 }
             }
             refreshSavedWallpapers()
-            showToast("Fondo eliminado de la galería")
+            showToast(appContext.getString(R.string.toast_wallpaper_deleted))
         }
     }
 

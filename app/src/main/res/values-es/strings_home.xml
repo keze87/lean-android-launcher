@@ -62,6 +62,28 @@
     <string name="context_move_to_folder">Mover a carpeta</string>
     <string name="context_folder_header">Carpeta • %1$s</string>
     <string name="context_folder_item_count">%1$s (%2$d)</string>
+    <string name="context_pin_dock">Fijar en el dock</string>
+    <string name="context_unpin_dock">Quitar del dock</string>
+    <string name="context_edit_home">Editar pantalla</string>
+    <string name="context_app_info">Información de la app</string>
+    <string name="context_hide_app">Ocultar del launcher</string>
+    <string name="context_open_folder">Abrir y editar apps</string>
+    <string name="context_rename_folder">Renombrar carpeta</string>
+    <string name="context_remove_folder">Quitar carpeta</string>
+
+    <!-- Workspace Toasts -->
+    <string name="toast_app_hidden">Aplicación ocultada</string>
+    <string name="toast_cannot_delete_only_page">No podés eliminar la única página</string>
+    <string name="toast_sort_manual">Orden automático desactivado (Manual)</string>
+    <string name="toast_sort_az">Orden automático activado (A-Z)</string>
+    <string name="toast_sort_za">Orden automático activado (Z-A)</string>
+    <string name="toast_sort_most_used">Orden automático activado (Más usadas)</string>
+    <string name="toast_moved_to_page">Movido a página %1$d</string>
+    <string name="toast_app_moved_to_page">App movida a página %1$d</string>
+    <string name="toast_dock_full">El dock está lleno</string>
+    <string name="toast_app_pinned_dock">%1$s fijada en el dock</string>
+    <string name="toast_dock_full_or_exists">El dock ya está completo o la app ya está fijada</string>
+    <string name="toast_dock_item_full_or_exists">El dock ya está completo o ese ítem ya está fijado</string>
 
     <!-- App Search Overlay -->
     <string name="search_app_placeholder">Buscar aplicación…</string>

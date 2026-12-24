@@ -22,4 +22,14 @@
     <string name="weather_error_no_internet">No internet connection</string>
     <string name="weather_error_timeout">Request timed out</string>
     <string name="weather_error_network">Network connection error</string>
+    <string name="weather_tab_temp_rain">Temperature &amp; rain</string>
+    <string name="weather_tab_wind_uv">Wind &amp; UV</string>
+    <string name="weather_feels_short">Feels %1$s</string>
+    <string name="weather_rain_short">Rain %1$s</string>
+    <string name="weather_a11y_updating">Updating weather.</string>
+    <string name="weather_a11y_offline">Weather offline.</string>
+    <string name="weather_a11y_temp">Temperature %1$s. </string>
+    <string name="weather_a11y_city">In %1$s. </string>
+    <string name="weather_a11y_range">Range %1$s. </string>
+    <string name="weather_a11y_cached">Offline, showing last saved data.</string>
 </resources>

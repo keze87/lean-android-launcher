@@ -4,6 +4,8 @@
  */
 package ar.carpincho.launcher
 
+import ar.carpincho.launcher.R
+
 import ar.carpincho.launcher.domain.grid.DockEngine
 import ar.carpincho.launcher.domain.grid.FolderEngine
 import ar.carpincho.launcher.domain.grid.GridEngine
@@ -35,8 +37,14 @@ class WorkspaceMutator(
     private val installedApps: StateFlow<List<InstalledApp>>,
     private val appsByKey: StateFlow<ImmutableMap<String, InstalledApp>>,
     private val widgetController: WidgetManagerController,
-    private val showToast: (String) -> Unit
+    private val showToast: (String) -> Unit,
+    private val resolveString: (Int, Array<out Any>) -> String = { _, _ -> "" }
 ) {
+    private fun showToastRes(resId: Int, vararg args: Any) {
+        val text = resolveString(resId, args)
+        if (text.isNotEmpty()) showToast(text)
+    }
+
     fun hidePackage(packageName: String) {
         stateManager.updateState { current ->
             val nextHidden = normalizeHiddenPackages(current.hiddenPackages + packageName)
@@ -47,7 +55,7 @@ class WorkspaceMutator(
                 nextHidden = nextHidden
             )
         }
-        showToast("Aplicación ocultada")
+        showToastRes(R.string.toast_app_hidden)
     }
 
     fun unhidePackage(packageName: String) {
@@ -94,7 +102,7 @@ class WorkspaceMutator(
         }
         outcome.deletedWidgetIds.forEach { widgetController.deleteWidgetId(it) }
         if (outcome.rejected) {
-            showToast("No podés eliminar la única página")
+            showToastRes(R.string.toast_cannot_delete_only_page)
         }
     }
 
@@ -164,9 +172,9 @@ class WorkspaceMutator(
         }
         if (outcome.moved) {
             if (previousSortMode != AppSortMode.MANUAL) {
-                showToast("Orden automático desactivado (Manual)")
+                showToastRes(R.string.toast_sort_manual)
             } else {
-                showToast("Movido a página ${targetPageIndex.coerceIn(0, outcome.finalPageCount - 1) + 1}")
+                showToastRes(R.string.toast_moved_to_page, targetPageIndex.coerceIn(0, outcome.finalPageCount - 1) + 1)
             }
         }
         return outcome.moved
@@ -518,7 +526,7 @@ class WorkspaceMutator(
             StateMutation(applyAutoSort(current.copy(pages = cleanedPages)), targetIdx)
         }
         if (extractedPageIdx >= 0) {
-            showToast("App movida a página ${extractedPageIdx + 1}")
+            showToastRes(R.string.toast_app_moved_to_page, extractedPageIdx + 1)
         }
     }
 
@@ -545,7 +553,7 @@ class WorkspaceMutator(
             StateMutation(applyAutoSort(current.copy(pages = nextPages, dockItems = updatedDock)), false)
         }
         if (dockFull) {
-            showToast("El dock está lleno")
+            showToastRes(R.string.toast_dock_full)
         }
     }
 
@@ -574,9 +582,9 @@ class WorkspaceMutator(
             StateMutation(nextState, true)
         }
         if (added) {
-            showToast("${app.label} fijada en el dock")
+            showToastRes(R.string.toast_app_pinned_dock, app.label)
         } else {
-            showToast("El dock ya está completo o la app ya está fijada")
+            showToastRes(R.string.toast_dock_full_or_exists)
         }
     }
 
@@ -642,7 +650,7 @@ class WorkspaceMutator(
         if (moved) {
             notifyAutoSortDisabledIfNeeded(previousSortMode)
         } else {
-            showToast("El dock ya está completo o ese ítem ya está fijado")
+            showToastRes(R.string.toast_dock_item_full_or_exists)
         }
         return moved
     }
@@ -735,7 +743,7 @@ class WorkspaceMutator(
 
     private fun notifyAutoSortDisabledIfNeeded(previousMode: AppSortMode) {
         if (previousMode != AppSortMode.MANUAL) {
-            showToast("Orden automático desactivado (Manual)")
+            showToastRes(R.string.toast_sort_manual)
         }
     }
 
@@ -802,13 +810,13 @@ class WorkspaceMutator(
         stateManager.updateState { current ->
             applyAutoSort(current.copy(sortMode = mode))
         }
-        val msg = when (mode) {
-            AppSortMode.MANUAL -> "Orden automático desactivado (Manual)"
-            AppSortMode.ALPHABETICAL_ASC -> "Orden automático activado (A-Z)"
-            AppSortMode.ALPHABETICAL_DESC -> "Orden automático activado (Z-A)"
-            AppSortMode.MOST_USED -> "Orden automático activado (Más usadas)"
+        val msgRes = when (mode) {
+            AppSortMode.MANUAL -> R.string.toast_sort_manual
+            AppSortMode.ALPHABETICAL_ASC -> R.string.toast_sort_az
+            AppSortMode.ALPHABETICAL_DESC -> R.string.toast_sort_za
+            AppSortMode.MOST_USED -> R.string.toast_sort_most_used
         }
-        showToast(msg)
+        showToastRes(msgRes)
     }
 
     fun toggleSortMode() {

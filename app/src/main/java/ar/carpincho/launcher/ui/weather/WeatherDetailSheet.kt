@@ -80,9 +80,9 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
 
-private enum class WeatherDetailTab(val label: String) {
-    TEMP_RAIN("Temperatura y lluvia"),
-    WIND_UV("Viento y UV")
+private enum class WeatherDetailTab(val labelResId: Int) {
+    TEMP_RAIN(R.string.weather_tab_temp_rain),
+    WIND_UV(R.string.weather_tab_wind_uv)
 }
 
 private val TempLineColor = Color(0xFFF5B841)
@@ -578,7 +578,7 @@ private fun WeatherDetailTabs(
                     .padding(horizontal = 4.dp, vertical = 4.dp)
             ) {
                 Text(
-                    text = tab.label,
+                    text = stringResource(tab.labelResId),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                     color = if (isSelected) {

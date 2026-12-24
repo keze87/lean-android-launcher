@@ -54,4 +54,15 @@
     <string name="wallpaper_storage_saved">Galería guardada: %1$s (%2$d archivos, tope 500 MB)</string>
     <string name="wallpaper_storage_cache">Caché temporal (Coil y Wallhaven): %1$s</string>
     <string name="wallpaper_storage_clear_cache">Limpiar caché de fondos</string>
+    <string name="toast_wallpaper_no_favorites">Todavía no marcaste fondos favoritos en la Galería</string>
+    <string name="toast_wallpaper_no_saved">Todavía no tenés fondos guardados en la Galería</string>
+    <string name="toast_wallpaper_no_wallhaven">Todavía no hay fondos cargados de Wallhaven</string>
+    <string name="toast_wallpaper_saved_applied">Fondo guardado y aplicado ✓</string>
+    <string name="toast_wallpaper_cache_cleared">Caché de fondos limpiado ✓</string>
+    <string name="toast_wallpaper_local_default">Fondo aplicado y fijado por defecto ✓</string>
+    <string name="toast_wallpaper_local_applied">Fondo local aplicado ✓</string>
+    <string name="toast_wallpaper_fav_added">Fondo guardado en favoritos</string>
+    <string name="toast_wallpaper_fav_removed">Fondo quitado de favoritos</string>
+    <string name="toast_wallpaper_delete_error">No se pudo borrar el fondo</string>
+    <string name="toast_wallpaper_deleted">Fondo eliminado de la galería</string>
 </resources>

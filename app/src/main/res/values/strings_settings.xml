@@ -173,4 +173,20 @@
     <string name="settings_about_mit_license">MIT License</string>
     <string name="settings_about_author">Author</string>
     <string name="settings_about_attributions">Attributions</string>
+
+    <!-- Destinations & Wallpaper Hub Tabs -->
+    <string name="settings_dest_home">Settings</string>
+    <string name="settings_dest_grid">Grid &amp; folders</string>
+    <string name="settings_dest_pages_dock">Pages &amp; Dock</string>
+    <string name="settings_dest_gestures">Gestures</string>
+    <string name="settings_dest_appearance">Appearance</string>
+    <string name="settings_dest_wallpapers">Wallpapers</string>
+    <string name="settings_dest_weather">Weather &amp; clock</string>
+    <string name="settings_dest_hidden_apps">Hidden apps</string>
+    <string name="settings_dest_privacy">Privacy &amp; search</string>
+    <string name="settings_dest_backup">Layout backup</string>
+    <string name="settings_dest_about">About</string>
+    <string name="wallpaper_hub_tab_explore">Explore</string>
+    <string name="wallpaper_hub_tab_gallery">Gallery</string>
+    <string name="wallpaper_hub_tab_settings">Settings</string>
 </resources>

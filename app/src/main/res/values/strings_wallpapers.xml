@@ -54,4 +54,15 @@
     <string name="wallpaper_storage_saved">Saved gallery: %1$s (%2$d files, 500 MB limit)</string>
     <string name="wallpaper_storage_cache">Temporary cache (Coil &amp; Wallhaven): %1$s</string>
     <string name="wallpaper_storage_clear_cache">Clear wallpaper cache</string>
+    <string name="toast_wallpaper_no_favorites">You haven\'t favorited any wallpapers in Gallery yet</string>
+    <string name="toast_wallpaper_no_saved">You don\'t have any saved wallpapers in Gallery yet</string>
+    <string name="toast_wallpaper_no_wallhaven">No Wallhaven wallpapers loaded yet</string>
+    <string name="toast_wallpaper_saved_applied">Wallpaper saved and applied ✓</string>
+    <string name="toast_wallpaper_cache_cleared">Wallpaper cache cleared ✓</string>
+    <string name="toast_wallpaper_local_default">Wallpaper applied and set as default ✓</string>
+    <string name="toast_wallpaper_local_applied">Local wallpaper applied ✓</string>
+    <string name="toast_wallpaper_fav_added">Wallpaper added to favorites</string>
+    <string name="toast_wallpaper_fav_removed">Wallpaper removed from favorites</string>
+    <string name="toast_wallpaper_delete_error">Could not delete wallpaper</string>
+    <string name="toast_wallpaper_deleted">Wallpaper removed from gallery</string>
 </resources>

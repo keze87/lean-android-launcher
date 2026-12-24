@@ -180,12 +180,12 @@ fun AppContextMenuSheet(
             }
 
             if (onRemoveFromDock != null) {
-                SheetActionRow(Icons.Rounded.DeleteOutline, "Quitar del dock", onRemoveFromDock, isGlass)
+                SheetActionRow(Icons.Rounded.DeleteOutline, stringResource(R.string.context_unpin_dock), onRemoveFromDock, isGlass)
             } else {
-                SheetActionRow(Icons.Rounded.Dock, "Fijar en el dock", onAddToDock, isGlass)
+                SheetActionRow(Icons.Rounded.Dock, stringResource(R.string.context_pin_dock), onAddToDock, isGlass)
             }
             if (quickMode && onEnterEditMode != null) {
-                SheetActionRow(Icons.Rounded.Edit, "Editar pantalla", onEnterEditMode, isGlass)
+                SheetActionRow(Icons.Rounded.Edit, stringResource(R.string.context_edit_home), onEnterEditMode, isGlass)
             }
             if (showPageActions && onMoveToPage != null) {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
@@ -252,8 +252,8 @@ fun AppContextMenuSheet(
                     }
                 }
             }
-            SheetActionRow(Icons.Rounded.Info, "Información de la app", onOpenInfo, isGlass)
-            SheetActionRow(Icons.Rounded.VisibilityOff, "Ocultar del launcher", onHideApp, isGlass)
+            SheetActionRow(Icons.Rounded.Info, stringResource(R.string.context_app_info), onOpenInfo, isGlass)
+            SheetActionRow(Icons.Rounded.VisibilityOff, stringResource(R.string.context_hide_app), onHideApp, isGlass)
             Spacer(modifier = Modifier.height(8.dp))
         }
     }
@@ -321,9 +321,9 @@ fun FolderContextMenuSheet(
                 }
             }
             HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
-            SheetActionRow(Icons.Rounded.FolderOpen, "Abrir y editar apps", onOpenFolder, isGlass)
-            SheetActionRow(Icons.Rounded.Edit, "Renombrar carpeta", onRenameFolder, isGlass)
-            SheetActionRow(Icons.Rounded.Dock, "Fijar en el dock", onPinToDock, isGlass)
+            SheetActionRow(Icons.Rounded.FolderOpen, stringResource(R.string.context_open_folder), onOpenFolder, isGlass)
+            SheetActionRow(Icons.Rounded.Edit, stringResource(R.string.context_rename_folder), onRenameFolder, isGlass)
+            SheetActionRow(Icons.Rounded.Dock, stringResource(R.string.context_pin_dock), onPinToDock, isGlass)
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                 Text(
                     text = stringResource(R.string.context_move_to_page),
@@ -353,7 +353,7 @@ fun FolderContextMenuSheet(
                     )
                 }
             }
-            SheetActionRow(Icons.Rounded.DeleteOutline, "Quitar carpeta", onRemoveFolder, isGlass)
+            SheetActionRow(Icons.Rounded.DeleteOutline, stringResource(R.string.context_remove_folder), onRemoveFolder, isGlass)
             Spacer(modifier = Modifier.height(8.dp))
         }
     }

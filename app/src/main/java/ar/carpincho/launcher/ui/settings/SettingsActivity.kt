@@ -480,7 +480,7 @@ class SettingsActivity : ComponentActivity() {
                                             .padding(horizontal = 24.dp, vertical = 12.dp)
                                     ) {
                                         Text(
-                                            text = detailDestination.title,
+                                            text = androidx.compose.ui.res.stringResource(detailDestination.titleResId()),
                                             style = MaterialTheme.typography.headlineSmall,
                                             fontWeight = FontWeight.Bold,
                                             maxLines = 1,
@@ -519,7 +519,7 @@ class SettingsActivity : ComponentActivity() {
                     }
                 } else {
                     SettingsScaffold(
-                        title = destination.title,
+                        title = androidx.compose.ui.res.stringResource(destination.titleResId()),
                         subtitle = subtitle,
                         snackbarHostState = snackbarHostState,
                         onNavigateBack = ::navigateBack

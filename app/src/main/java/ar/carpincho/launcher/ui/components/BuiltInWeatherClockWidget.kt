@@ -374,6 +374,7 @@ fun BuiltInWeatherClockWidget(
         forecastRangeText
     ) {
         buildAccessibilitySummary(
+            context = context,
             time = spokenTime,
             date = dateText,
             displayMode = displayMode,
@@ -1088,10 +1089,12 @@ private fun ExpandedWeatherClockLayout(
                 (displayMode == WeatherDisplayMode.NORMAL || displayMode == WeatherDisplayMode.CACHED_ERROR) &&
                 ((isLargeWidget && hasDescription) || feelsLikeText != null || nextRainText != null || weather.humidity != "--" || weather.wind != "--")
             ) {
+                val feelsLabel = feelsLikeText?.let { stringResource(R.string.weather_feels_short, it) }
+                val rainLabel = nextRainText?.let { stringResource(R.string.weather_rain_short, it) }
                 val metaParts = buildList {
                     if (isLargeWidget && hasDescription) add(weather.description)
-                    if (feelsLikeText != null) add("Sensación $feelsLikeText")
-                    if (nextRainText != null) add("Lluvia $nextRainText")
+                    if (feelsLabel != null) add(feelsLabel)
+                    if (rainLabel != null) add(rainLabel)
                     if (weather.humidity != "--") add("Hum. ${weather.humidity}")
                     if (maxWidth >= 300.dp && weather.wind != "--") add(weather.wind)
                 }
@@ -1451,9 +1454,11 @@ private fun ExpandedWeatherClockLayout(
                                 }
                             }
                             if (showDetailLines && !isNarrow && (feelsLikeText != null || nextRainText != null)) {
+                                val feelsLabel = feelsLikeText?.let { stringResource(R.string.weather_feels_short, it) }
+                                val rainLabel = nextRainText?.let { stringResource(R.string.weather_rain_short, it) }
                                 val extraMeta = buildList {
-                                    if (feelsLikeText != null) add("Sensación $feelsLikeText")
-                                    if (nextRainText != null) add("Lluvia $nextRainText")
+                                    if (feelsLabel != null) add(feelsLabel)
+                                    if (rainLabel != null) add(rainLabel)
                                 }.joinToString(" • ")
                                 Text(
                                     text = extraMeta,
@@ -1742,6 +1747,7 @@ private fun formatTempRange(minTemp: String, maxTemp: String): String? {
 }
 
 private fun buildAccessibilitySummary(
+    context: Context,
     time: String,
     date: String,
     displayMode: WeatherDisplayMode,
@@ -1752,16 +1758,16 @@ private fun buildAccessibilitySummary(
 ): String = buildString {
     append("$time, $date. ")
     when (displayMode) {
-        WeatherDisplayMode.INITIAL_LOADING -> append("Actualizando clima.")
-        WeatherDisplayMode.ERROR_NO_CACHE -> append("Clima sin conexión.")
+        WeatherDisplayMode.INITIAL_LOADING -> append(context.getString(R.string.weather_a11y_updating))
+        WeatherDisplayMode.ERROR_NO_CACHE -> append(context.getString(R.string.weather_a11y_offline))
         WeatherDisplayMode.CACHED_ERROR,
         WeatherDisplayMode.NORMAL -> {
-            if (temp.isNotBlank()) append("Temperatura $temp. ")
+            if (temp.isNotBlank()) append(context.getString(R.string.weather_a11y_temp, temp))
             if (description.isNotBlank()) append("$description. ")
-            if (city.isNotBlank()) append("En $city. ")
-            if (!forecastRange.isNullOrBlank()) append("Rango $forecastRange. ")
+            if (city.isNotBlank()) append(context.getString(R.string.weather_a11y_city, city))
+            if (!forecastRange.isNullOrBlank()) append(context.getString(R.string.weather_a11y_range, forecastRange))
             if (displayMode == WeatherDisplayMode.CACHED_ERROR) {
-                append("Sin conexión, mostrando últimos datos guardados.")
+                append(context.getString(R.string.weather_a11y_cached))
             }
         }
     }

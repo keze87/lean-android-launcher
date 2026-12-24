@@ -456,7 +456,8 @@ private fun WallpaperHubHeaderCard(
             ) {
                 val chipColors = carpinchoFilterChipColors()
                 WallpaperHubTab.entries.forEach { tab ->
-                    val label = if (tab == WallpaperHubTab.GALLERY) "${tab.label} ($savedCount)" else tab.label
+                    val tabLabel = stringResource(tab.labelResId())
+                    val label = if (tab == WallpaperHubTab.GALLERY) "$tabLabel ($savedCount)" else tabLabel
                     FilterChip(
                         selected = activeTab == tab,
                         onClick = { onSelectTab(tab) },
