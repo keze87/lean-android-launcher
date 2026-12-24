@@ -52,6 +52,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.stringResource
+import ar.carpincho.launcher.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -339,8 +341,8 @@ class SettingsActivity : ComponentActivity() {
                                         modifier = contentModifier,
                                         onRequestDeviceUnlock = {
                                             launchDeviceAuth(
-                                                title = "Desbloquear Apps ocultas",
-                                                subtitle = "Confirmá tu identidad con el bloqueo del dispositivo",
+                                                title = getString(R.string.auth_unlock_hidden_title),
+                                                subtitle = getString(R.string.auth_confirm_device_lock_subtitle),
                                                 onSuccess = { hiddenAppsUnlockedState.value = true },
                                                 onError = { msg -> viewModel.showToast(msg) }
                                             )
@@ -362,14 +364,18 @@ class SettingsActivity : ComponentActivity() {
                                         modifier = contentModifier,
                                         onToggleLock = { enable ->
                                             launchDeviceAuth(
-                                                title = if (enable) "Proteger Apps ocultas" else "Quitar protección",
-                                                subtitle = "Confirmá tu identidad con el bloqueo del dispositivo",
+                                                title = getString(
+                                                    if (enable) R.string.auth_protect_hidden_title else R.string.auth_remove_protection_title
+                                                ),
+                                                subtitle = getString(R.string.auth_confirm_device_lock_subtitle),
                                                 onSuccess = {
                                                     lockStore.setLockEnabled(enable)
                                                     lockEnabledState.value = enable
                                                     hiddenAppsUnlockedState.value = true
                                                     viewModel.showToast(
-                                                        if (enable) "Protección activada" else "Protección desactivada"
+                                                        getString(
+                                                            if (enable) R.string.auth_protection_enabled else R.string.auth_protection_disabled
+                                                        )
                                                     )
                                                 },
                                                 onError = { msg -> viewModel.showToast(msg) }

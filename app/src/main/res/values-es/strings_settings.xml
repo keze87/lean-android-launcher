@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Qué hace: Recursos de texto en español (Argentina) para Ajustes y selector de idioma. -->
+<!-- Cómo se usa: Android selecciona este archivo cuando el idioma activo es español. -->
+<resources>
+    <!-- Section Headers -->
+    <string name="settings_section_home">Pantalla de inicio</string>
+    <string name="settings_section_personalization">Personalización</string>
+    <string name="settings_section_apps">Aplicaciones</string>
+    <string name="settings_section_system_backup">Sistema y respaldo</string>
+    <string name="settings_section_info">Información</string>
+
+    <!-- Category Rows -->
+    <string name="settings_grid_title">Cuadrícula y carpetas</string>
+    <string name="settings_pages_dock_title">Páginas y Dock</string>
+    <string name="settings_gestures_title">Gestos</string>
+    <string name="settings_appearance_title">Apariencia</string>
+    <string name="settings_wallpapers_title">Fondos de pantalla</string>
+    <string name="settings_weather_title">Clima y reloj</string>
+    <string name="settings_hidden_apps_title">Apps ocultas</string>
+    <string name="settings_privacy_title">Privacidad y buscador</string>
+    <string name="settings_default_launcher_title">Launcher predeterminado</string>
+    <string name="settings_default_launcher_subtitle">Elegí Carpincho Launcher como pantalla de inicio del sistema</string>
+    <string name="settings_backup_title">Respaldo de layout</string>
+    <string name="settings_backup_summary">Exportar o importar diseño en JSON</string>
+    <string name="settings_about_title">Acerca de Carpincho Launcher</string>
+
+    <!-- Language Picker -->
+    <string name="settings_language_title">Idioma</string>
+    <string name="settings_language_system">Predeterminado del sistema</string>
+    <string name="settings_language_dialog_title">Idioma de la app</string>
+
+    <!-- Biometric Prompts -->
+    <string name="auth_unlock_hidden_title">Desbloquear Apps ocultas</string>
+    <string name="auth_protect_hidden_title">Proteger Apps ocultas</string>
+    <string name="auth_remove_protection_title">Quitar protección</string>
+    <string name="auth_confirm_device_lock_subtitle">Confirmá tu identidad con el bloqueo del dispositivo</string>
+    <string name="auth_protection_enabled">Protección activada</string>
+    <string name="auth_protection_disabled">Protección desactivada</string>
+</resources>

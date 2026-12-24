@@ -4,7 +4,7 @@
  */
 package ar.carpincho.launcher.ui.components
 
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import ar.carpincho.launcher.R
 
@@ -269,7 +269,7 @@ fun BuiltInWeatherClockWidget(
         }
     }
 
-    val activeLocale = LocalConfiguration.current.locales.get(0) ?: Locale.getDefault()
+    val activeLocale = LocalLocale.current.platformLocale
     val rawDatePattern = config.dateFormatPattern.ifBlank { "EEE d MMM" }
     val datePattern = if (ar.carpincho.launcher.domain.model.isSupportedDateFormatPattern(rawDatePattern)) {
         ar.carpincho.launcher.domain.model.normalizeDateFormatPattern(rawDatePattern).ifBlank { "EEE d MMM" }

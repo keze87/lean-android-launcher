@@ -4,6 +4,13 @@
  */
 package ar.carpincho.launcher.ui.settings
 
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import ar.carpincho.launcher.R
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -121,17 +128,63 @@ fun SettingsHomeContent(
     onOpenDefaultLauncherSettings: () -> Unit
 ) {
     val gridCfg = state.gridConfigFor(activeProfile)
+    val context = LocalContext.current
+    var showLanguageDialog by remember { mutableStateOf(false) }
+    val currentLanguage = remember(context) { AppLanguageManager.currentOption(context) }
+
+    if (showLanguageDialog) {
+        val options = listOf(
+            AppLanguageOption.SYSTEM to stringResource(R.string.settings_language_system),
+            AppLanguageOption.ENGLISH to stringResource(R.string.settings_language_english),
+            AppLanguageOption.SPANISH to stringResource(R.string.settings_language_spanish_ar)
+        )
+        AlertDialog(
+            onDismissRequest = { showLanguageDialog = false },
+            title = { Text(stringResource(R.string.settings_language_dialog_title)) },
+            text = {
+                Column {
+                    options.forEach { (option, label) ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    showLanguageDialog = false
+                                    AppLanguageManager.applyOption(context, option)
+                                }
+                                .padding(vertical = 8.dp)
+                        ) {
+                            RadioButton(
+                                selected = option == currentLanguage,
+                                onClick = {
+                                    showLanguageDialog = false
+                                    AppLanguageManager.applyOption(context, option)
+                                }
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(label)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showLanguageDialog = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
+    }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 28.dp)
     ) {
-        item { SettingsSectionHeader("Pantalla de inicio") }
+        item { SettingsSectionHeader(stringResource(R.string.settings_section_home)) }
         item {
             SettingsCard {
                 SettingsCategoryRow(
                     icon = Icons.Rounded.GridView,
-                    title = "Cuadrícula y carpetas",
+                    title = stringResource(R.string.settings_grid_title),
                     summary = SettingsSummaryFormatter.gridSummary(gridCfg, activeProfile),
                     selected = selectedDestination == SettingsDestination.GRID,
                     showTrailingChevron = showTrailingChevrons,
@@ -140,7 +193,7 @@ fun SettingsHomeContent(
                 SettingsInsetDivider(startIndent = 72.dp)
                 SettingsCategoryRow(
                     icon = Icons.Rounded.Dock,
-                    title = "Páginas y Dock",
+                    title = stringResource(R.string.settings_pages_dock_title),
                     summary = SettingsSummaryFormatter.pagesDockSummary(state, activeProfile),
                     selected = selectedDestination == SettingsDestination.PAGES_DOCK,
                     showTrailingChevron = showTrailingChevrons,
@@ -149,7 +202,7 @@ fun SettingsHomeContent(
                 SettingsInsetDivider(startIndent = 72.dp)
                 SettingsCategoryRow(
                     icon = Icons.Rounded.TouchApp,
-                    title = "Gestos",
+                    title = stringResource(R.string.settings_gestures_title),
                     summary = SettingsSummaryFormatter.gesturesSummary(state.gestures),
                     selected = selectedDestination == SettingsDestination.GESTURES,
                     showTrailingChevron = showTrailingChevrons,
@@ -158,12 +211,12 @@ fun SettingsHomeContent(
             }
         }
 
-        item { SettingsSectionHeader("Personalización") }
+        item { SettingsSectionHeader(stringResource(R.string.settings_section_personalization)) }
         item {
             SettingsCard {
                 SettingsCategoryRow(
                     icon = Icons.Rounded.Palette,
-                    title = "Apariencia",
+                    title = stringResource(R.string.settings_appearance_title),
                     summary = SettingsSummaryFormatter.appearanceSummary(state.appearance),
                     selected = selectedDestination == SettingsDestination.APPEARANCE,
                     showTrailingChevron = showTrailingChevrons,
@@ -172,7 +225,7 @@ fun SettingsHomeContent(
                 SettingsInsetDivider(startIndent = 72.dp)
                 SettingsCategoryRow(
                     icon = Icons.Rounded.Wallpaper,
-                    title = "Fondos de pantalla",
+                    title = stringResource(R.string.settings_wallpapers_title),
                     summary = SettingsSummaryFormatter.wallpaperSummary(state.wallpaperConfig),
                     selected = selectedDestination == SettingsDestination.WALLPAPERS,
                     showTrailingChevron = showTrailingChevrons,
@@ -181,7 +234,7 @@ fun SettingsHomeContent(
                 SettingsInsetDivider(startIndent = 72.dp)
                 SettingsCategoryRow(
                     icon = Icons.Rounded.WbSunny,
-                    title = "Clima y reloj",
+                    title = stringResource(R.string.settings_weather_title),
                     summary = SettingsSummaryFormatter.weatherSummary(state.weatherConfig),
                     selected = selectedDestination == SettingsDestination.WEATHER,
                     showTrailingChevron = showTrailingChevrons,
@@ -190,12 +243,12 @@ fun SettingsHomeContent(
             }
         }
 
-        item { SettingsSectionHeader("Aplicaciones") }
+        item { SettingsSectionHeader(stringResource(R.string.settings_section_apps)) }
         item {
             SettingsCard {
                 SettingsCategoryRow(
                     icon = Icons.Rounded.VisibilityOff,
-                    title = "Apps ocultas",
+                    title = stringResource(R.string.settings_hidden_apps_title),
                     summary = SettingsSummaryFormatter.hiddenAppsSummary(
                         count = state.hiddenPackages.size,
                         isProtected = hiddenAppsProtected
@@ -207,7 +260,7 @@ fun SettingsHomeContent(
                 SettingsInsetDivider(startIndent = 72.dp)
                 SettingsCategoryRow(
                     icon = Icons.Rounded.Shield,
-                    title = "Privacidad y buscador",
+                    title = stringResource(R.string.settings_privacy_title),
                     summary = SettingsSummaryFormatter.privacySummary(
                         recentCount = state.recentAppKeys.size,
                         statsCount = state.appLaunchCounts.size,
@@ -220,20 +273,31 @@ fun SettingsHomeContent(
             }
         }
 
-        item { SettingsSectionHeader("Sistema y respaldo") }
+        item { SettingsSectionHeader(stringResource(R.string.settings_section_system_backup)) }
         item {
             SettingsCard {
                 SettingsActionRow(
+                    icon = Icons.Rounded.Tune,
+                    title = stringResource(R.string.settings_language_title),
+                    subtitle = when (currentLanguage) {
+                        AppLanguageOption.SYSTEM -> stringResource(R.string.settings_language_system)
+                        AppLanguageOption.ENGLISH -> stringResource(R.string.settings_language_english)
+                        AppLanguageOption.SPANISH -> stringResource(R.string.settings_language_spanish_ar)
+                    },
+                    onClick = { showLanguageDialog = true }
+                )
+                SettingsInsetDivider(startIndent = 72.dp)
+                SettingsActionRow(
                     icon = Icons.Rounded.Home,
-                    title = "Launcher predeterminado",
-                    subtitle = "Elegí Carpincho Launcher como pantalla de inicio del sistema",
+                    title = stringResource(R.string.settings_default_launcher_title),
+                    subtitle = stringResource(R.string.settings_default_launcher_subtitle),
                     onClick = onOpenDefaultLauncherSettings
                 )
                 SettingsInsetDivider(startIndent = 72.dp)
                 SettingsCategoryRow(
                     icon = Icons.Rounded.Sync,
-                    title = "Respaldo de layout",
-                    summary = "Exportar o importar diseño en JSON",
+                    title = stringResource(R.string.settings_backup_title),
+                    summary = stringResource(R.string.settings_backup_summary),
                     selected = selectedDestination == SettingsDestination.BACKUP,
                     showTrailingChevron = showTrailingChevrons,
                     onClick = { onNavigate(SettingsDestination.BACKUP) }
@@ -241,12 +305,12 @@ fun SettingsHomeContent(
             }
         }
 
-        item { SettingsSectionHeader("Información") }
+        item { SettingsSectionHeader(stringResource(R.string.settings_section_info)) }
         item {
             SettingsCard {
                 SettingsCategoryRow(
                     icon = Icons.Rounded.Info,
-                    title = "Acerca de Carpincho Launcher",
+                    title = stringResource(R.string.settings_about_title),
                     summary = SettingsSummaryFormatter.aboutSummary(),
                     selected = selectedDestination == SettingsDestination.ABOUT,
                     showTrailingChevron = showTrailingChevrons,

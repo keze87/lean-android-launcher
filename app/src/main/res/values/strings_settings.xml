@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Qué hace: Recursos de texto base (inglés) para Ajustes y selector de idioma. -->
+<!-- Cómo se usa: Referenciado desde SettingsActivity y SettingsSections mediante stringResource/getString. -->
+<resources>
+    <!-- Section Headers -->
+    <string name="settings_section_home">Home screen</string>
+    <string name="settings_section_personalization">Personalization</string>
+    <string name="settings_section_apps">Apps</string>
+    <string name="settings_section_system_backup">System &amp; backup</string>
+    <string name="settings_section_info">About</string>
+
+    <!-- Category Rows -->
+    <string name="settings_grid_title">Grid &amp; folders</string>
+    <string name="settings_pages_dock_title">Pages &amp; Dock</string>
+    <string name="settings_gestures_title">Gestures</string>
+    <string name="settings_appearance_title">Appearance</string>
+    <string name="settings_wallpapers_title">Wallpapers</string>
+    <string name="settings_weather_title">Weather &amp; clock</string>
+    <string name="settings_hidden_apps_title">Hidden apps</string>
+    <string name="settings_privacy_title">Privacy &amp; search</string>
+    <string name="settings_default_launcher_title">Default launcher</string>
+    <string name="settings_default_launcher_subtitle">Set Carpincho Launcher as your system home screen</string>
+    <string name="settings_backup_title">Layout backup</string>
+    <string name="settings_backup_summary">Export or import layout as JSON</string>
+    <string name="settings_about_title">About Carpincho Launcher</string>
+
+    <!-- Language Picker -->
+    <string name="settings_language_title">Language</string>
+    <string name="settings_language_system">System default</string>
+    <string name="settings_language_english" translatable="false">English</string>
+    <string name="settings_language_spanish_ar" translatable="false">Español (Argentina)</string>
+    <string name="settings_language_dialog_title">App language</string>
+
+    <!-- Biometric Prompts -->
+    <string name="auth_unlock_hidden_title">Unlock Hidden apps</string>
+    <string name="auth_protect_hidden_title">Protect Hidden apps</string>
+    <string name="auth_remove_protection_title">Remove protection</string>
+    <string name="auth_confirm_device_lock_subtitle">Confirm your identity with your device lock</string>
+    <string name="auth_protection_enabled">Protection enabled</string>
+    <string name="auth_protection_disabled">Protection disabled</string>
+</resources>
