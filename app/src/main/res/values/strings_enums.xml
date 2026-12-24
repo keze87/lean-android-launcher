@@ -16,6 +16,17 @@
     <string name="enum_icon_shape_heart">Heart</string>
     <string name="enum_icon_shape_clover">Clover</string>
     <string name="enum_icon_shape_arch">Arch</string>
+    <string name="enum_icon_shape_cloudy">Cloudy</string>
+    <string name="enum_icon_shape_cylinder">Cylinder</string>
+    <string name="enum_icon_shape_four_sided_cookie">4-sided cookie</string>
+    <string name="enum_icon_shape_leaf">Leaf</string>
+    <string name="enum_icon_shape_meow">Cat</string>
+    <string name="enum_icon_shape_pebble">Pebble</string>
+    <string name="enum_icon_shape_rounded_hexagon">Rounded hexagon</string>
+    <string name="enum_icon_shape_square">Square</string>
+    <string name="enum_icon_shape_stretched">Stretched</string>
+    <string name="enum_icon_shape_tapered_rect">Tapered rect</string>
+    <string name="enum_icon_shape_vessel">Vessel</string>
 
     <!-- HomeGestureAction -->
     <string name="enum_gesture_none">Disabled</string>

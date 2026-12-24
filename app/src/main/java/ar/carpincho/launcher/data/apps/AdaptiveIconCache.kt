@@ -1280,134 +1280,21 @@ class AdaptiveIconCache(context: Context) : TrimMemoryListener, IconLoader {
     }
 
     private fun buildMaskPath(shape: IconShape, size: Float): Path {
-        val path = Path()
-        val rect = RectF(0f, 0f, size, size)
-        when (shape) {
-            IconShape.CIRCLE -> {
-                path.addOval(rect, Path.Direction.CW)
-            }
-
-            IconShape.ROUNDED_SQUARE -> {
-                val r = size * 0.24f
-                path.addRoundRect(rect, r, r, Path.Direction.CW)
-            }
-
-            IconShape.SQUIRCLE -> {
-                val half = size / 2f
-                val ctrl = size * SQUIRCLE_CONTROL_FACTOR
-                path.moveTo(half, 0f)
-                path.cubicTo(size - ctrl, 0f, size, ctrl, size, half)
-                path.cubicTo(size, size - ctrl, size - ctrl, size, half, size)
-                path.cubicTo(ctrl, size, 0f, size - ctrl, 0f, half)
-                path.cubicTo(0f, ctrl, ctrl, 0f, half, 0f)
-                path.close()
-            }
-
-            IconShape.TEARDROP -> {
-                val r = size * 0.48f
-                val small = size * 0.14f
-                val radii = floatArrayOf(r, r, r, r, small, small, r, r)
-                path.addRoundRect(rect, radii, Path.Direction.CW)
-            }
-
-            IconShape.HEXAGON -> {
-                val half = size / 2f
-                val radius = half * 0.96f
-                for (i in 0 until 6) {
-                    val angle = Math.toRadians((60.0 * i) - 30.0)
-                    val x = half + (radius * kotlin.math.cos(angle)).toFloat()
-                    val y = half + (radius * kotlin.math.sin(angle)).toFloat()
-                    if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-                }
-                path.close()
-            }
-
-            IconShape.PILL -> {
-                val r = size * 0.36f
-                path.addRoundRect(rect, r, r, Path.Direction.CW)
-            }
-
-            IconShape.COOKIE -> {
-                val half = size / 2f
-                val base = half * 0.88f
-                val amp = half * 0.08f
-                val steps = 64
-                for (i in 0 until steps) {
-                    val theta = (2.0 * Math.PI * i) / steps
-                    val radius = base + amp * kotlin.math.cos(8.0 * theta).toFloat()
-                    val x = half + radius * kotlin.math.cos(theta).toFloat()
-                    val y = half + radius * kotlin.math.sin(theta).toFloat()
-                    if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-                }
-                path.close()
-            }
-
-            IconShape.DIAMOND -> {
-                val half = size / 2f
-                val inset = size * 0.04f
-                path.moveTo(half, inset)
-                path.lineTo(size - inset, half)
-                path.lineTo(half, size - inset)
-                path.lineTo(inset, half)
-                path.close()
-            }
-
-            IconShape.PENTAGON -> {
-                val half = size / 2f
-                val radius = half * 0.96f
-                for (i in 0 until 5) {
-                    val angle = Math.toRadians((72.0 * i) - 90.0)
-                    val x = half + (radius * kotlin.math.cos(angle)).toFloat()
-                    val y = half + (radius * kotlin.math.sin(angle)).toFloat()
-                    if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-                }
-                path.close()
-            }
-
-            IconShape.OCTAGON -> {
-                val half = size / 2f
-                val radius = half * 0.96f
-                for (i in 0 until 8) {
-                    val angle = Math.toRadians((45.0 * i) - 22.5)
-                    val x = half + (radius * kotlin.math.cos(angle)).toFloat()
-                    val y = half + (radius * kotlin.math.sin(angle)).toFloat()
-                    if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-                }
-                path.close()
-            }
-
-            IconShape.HEART -> {
-                path.moveTo(size * 0.50f, size * 0.90f)
-                path.cubicTo(size * 0.14f, size * 0.66f, size * 0.04f, size * 0.42f, size * 0.12f, size * 0.24f)
-                path.cubicTo(size * 0.20f, size * 0.08f, size * 0.40f, size * 0.08f, size * 0.50f, size * 0.26f)
-                path.cubicTo(size * 0.60f, size * 0.08f, size * 0.80f, size * 0.08f, size * 0.88f, size * 0.24f)
-                path.cubicTo(size * 0.96f, size * 0.42f, size * 0.86f, size * 0.66f, size * 0.50f, size * 0.90f)
-                path.close()
-            }
-
-            IconShape.CLOVER -> {
-                val half = size / 2f
-                val base = half * 0.78f
-                val amp = half * 0.18f
-                val steps = 64
-                for (i in 0 until steps) {
-                    val theta = (2.0 * Math.PI * i) / steps
-                    val radius = base + amp * kotlin.math.cos(4.0 * theta).toFloat()
-                    val x = half + radius * kotlin.math.cos(theta).toFloat()
-                    val y = half + radius * kotlin.math.sin(theta).toFloat()
-                    if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-                }
-                path.close()
-            }
-
-            IconShape.ARCH -> {
-                val topR = size * 0.50f
-                val botR = size * 0.14f
-                val radii = floatArrayOf(topR, topR, topR, topR, botR, botR, botR, botR)
-                path.addRoundRect(rect, radii, Path.Direction.CW)
-            }
-        }
-        return path
+        val raw = androidx.core.graphics.PathParser.createPathFromPathData(
+            ar.carpincho.launcher.domain.model.IconShapePaths.svgPathFor(shape)
+        )
+        val bounds = RectF()
+        raw.computeBounds(bounds, true)
+        val matrix = android.graphics.Matrix()
+        val bw = bounds.width().coerceAtLeast(1f)
+        val bh = bounds.height().coerceAtLeast(1f)
+        val scale = minOf(size / bw, size / bh)
+        val dx = (size - bw * scale) / 2f - bounds.left * scale
+        val dy = (size - bh * scale) / 2f - bounds.top * scale
+        matrix.setScale(scale, scale)
+        matrix.postTranslate(dx, dy)
+        raw.transform(matrix)
+        return raw
     }
 
     private inline fun <T> traceDebug(sectionName: String, block: () -> T): T {

@@ -162,115 +162,24 @@ private val CarpinchoSquircleShape: Shape = GenericShape { size, _ ->
     close()
 }
 
-fun iconShapeToComposeShape(iconShape: IconShape): Shape = when (iconShape) {
-    IconShape.CIRCLE -> CircleShape
-    IconShape.SQUIRCLE -> CarpinchoSquircleShape
-    IconShape.ROUNDED_SQUARE -> RoundedCornerShape(percent = 24)
-    IconShape.TEARDROP -> RoundedCornerShape(
-        topStartPercent = 48,
-        topEndPercent = 48,
-        bottomEndPercent = 14,
-        bottomStartPercent = 48
-    )
-    IconShape.HEXAGON -> GenericShape { size, _ ->
-        val halfW = size.width / 2f
-        val halfH = size.height / 2f
-        val rx = halfW * 0.96f
-        val ry = halfH * 0.96f
-        for (i in 0 until 6) {
-            val angle = Math.toRadians((60.0 * i) - 30.0)
-            val x = halfW + (rx * kotlin.math.cos(angle)).toFloat()
-            val y = halfH + (ry * kotlin.math.sin(angle)).toFloat()
-            if (i == 0) moveTo(x, y) else lineTo(x, y)
-        }
-        close()
+fun iconShapeToComposeShape(iconShape: IconShape): Shape {
+    val parsed = androidx.compose.ui.graphics.vector.PathParser()
+        .parsePathString(ar.carpincho.launcher.domain.model.IconShapePaths.svgPathFor(iconShape))
+        .toPath()
+    return GenericShape { size, _ ->
+        val bounds = parsed.getBounds()
+        val bw = bounds.width.coerceAtLeast(1f)
+        val bh = bounds.height.coerceAtLeast(1f)
+        val scale = minOf(size.width / bw, size.height / bh)
+        val dx = (size.width - bw * scale) / 2f - bounds.left * scale
+        val dy = (size.height - bh * scale) / 2f - bounds.top * scale
+        val matrix = androidx.compose.ui.graphics.Matrix()
+        matrix.translate(dx, dy)
+        matrix.scale(scale, scale)
+        val copy = androidx.compose.ui.graphics.Path().apply { addPath(parsed) }
+        copy.transform(matrix)
+        addPath(copy)
     }
-    IconShape.PILL -> RoundedCornerShape(percent = 36)
-    IconShape.COOKIE -> GenericShape { size, _ ->
-        val halfW = size.width / 2f
-        val halfH = size.height / 2f
-        val baseX = halfW * 0.88f
-        val baseY = halfH * 0.88f
-        val amp = 0.08f
-        val steps = 64
-        for (i in 0 until steps) {
-            val theta = (2.0 * Math.PI * i) / steps
-            val wave = kotlin.math.cos(8.0 * theta).toFloat()
-            val x = halfW + (baseX + halfW * amp * wave) * kotlin.math.cos(theta).toFloat()
-            val y = halfH + (baseY + halfH * amp * wave) * kotlin.math.sin(theta).toFloat()
-            if (i == 0) moveTo(x, y) else lineTo(x, y)
-        }
-        close()
-    }
-    IconShape.DIAMOND -> GenericShape { size, _ ->
-        val halfW = size.width / 2f
-        val halfH = size.height / 2f
-        val insetX = size.width * 0.04f
-        val insetY = size.height * 0.04f
-        moveTo(halfW, insetY)
-        lineTo(size.width - insetX, halfH)
-        lineTo(halfW, size.height - insetY)
-        lineTo(insetX, halfH)
-        close()
-    }
-    IconShape.PENTAGON -> GenericShape { size, _ ->
-        val halfW = size.width / 2f
-        val halfH = size.height / 2f
-        val rx = halfW * 0.96f
-        val ry = halfH * 0.96f
-        for (i in 0 until 5) {
-            val angle = Math.toRadians((72.0 * i) - 90.0)
-            val x = halfW + (rx * kotlin.math.cos(angle)).toFloat()
-            val y = halfH + (ry * kotlin.math.sin(angle)).toFloat()
-            if (i == 0) moveTo(x, y) else lineTo(x, y)
-        }
-        close()
-    }
-    IconShape.OCTAGON -> GenericShape { size, _ ->
-        val halfW = size.width / 2f
-        val halfH = size.height / 2f
-        val rx = halfW * 0.96f
-        val ry = halfH * 0.96f
-        for (i in 0 until 8) {
-            val angle = Math.toRadians((45.0 * i) - 22.5)
-            val x = halfW + (rx * kotlin.math.cos(angle)).toFloat()
-            val y = halfH + (ry * kotlin.math.sin(angle)).toFloat()
-            if (i == 0) moveTo(x, y) else lineTo(x, y)
-        }
-        close()
-    }
-    IconShape.HEART -> GenericShape { size, _ ->
-        val w = size.width
-        val h = size.height
-        moveTo(w * 0.50f, h * 0.90f)
-        cubicTo(w * 0.14f, h * 0.66f, w * 0.04f, h * 0.42f, w * 0.12f, h * 0.24f)
-        cubicTo(w * 0.20f, h * 0.08f, w * 0.40f, h * 0.08f, w * 0.50f, h * 0.26f)
-        cubicTo(w * 0.60f, h * 0.08f, w * 0.80f, h * 0.08f, w * 0.88f, h * 0.24f)
-        cubicTo(w * 0.96f, h * 0.42f, w * 0.86f, h * 0.66f, w * 0.50f, h * 0.90f)
-        close()
-    }
-    IconShape.CLOVER -> GenericShape { size, _ ->
-        val halfW = size.width / 2f
-        val halfH = size.height / 2f
-        val baseX = halfW * 0.78f
-        val baseY = halfH * 0.78f
-        val amp = 0.18f
-        val steps = 64
-        for (i in 0 until steps) {
-            val theta = (2.0 * Math.PI * i) / steps
-            val wave = kotlin.math.cos(4.0 * theta).toFloat()
-            val x = halfW + (baseX + halfW * amp * wave) * kotlin.math.cos(theta).toFloat()
-            val y = halfH + (baseY + halfH * amp * wave) * kotlin.math.sin(theta).toFloat()
-            if (i == 0) moveTo(x, y) else lineTo(x, y)
-        }
-        close()
-    }
-    IconShape.ARCH -> RoundedCornerShape(
-        topStartPercent = 50,
-        topEndPercent = 50,
-        bottomEndPercent = 14,
-        bottomStartPercent = 14
-    )
 }
 
 internal fun folderPreviewKeys(appKeys: List<String>): List<String> = appKeys.take(9)

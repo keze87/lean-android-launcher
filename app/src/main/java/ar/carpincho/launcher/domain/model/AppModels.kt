@@ -32,7 +32,18 @@ enum class IconShape(val label: String) {
     OCTAGON("Octágono"),
     HEART("Corazón"),
     CLOVER("Trébol"),
-    ARCH("Arco")
+    ARCH("Arco"),
+    CLOUDY("Nube"),
+    CYLINDER("Cilindro"),
+    FOUR_SIDED_COOKIE("Galleta 4 lados"),
+    LEAF("Hoja"),
+    MEOW("Gato"),
+    PEBBLE("Guijarro"),
+    ROUNDED_HEXAGON("Hexágono suave"),
+    SQUARE("Cuadrada"),
+    STRETCHED("Estirada"),
+    TAPERED_RECT("Octógono biselado"),
+    VESSEL("Vasija")
 }
 
 @Immutable

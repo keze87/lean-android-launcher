@@ -16,6 +16,17 @@
     <string name="enum_icon_shape_heart">Corazón</string>
     <string name="enum_icon_shape_clover">Trébol</string>
     <string name="enum_icon_shape_arch">Arco</string>
+    <string name="enum_icon_shape_cloudy">Nube</string>
+    <string name="enum_icon_shape_cylinder">Cilindro</string>
+    <string name="enum_icon_shape_four_sided_cookie">Galleta 4 lados</string>
+    <string name="enum_icon_shape_leaf">Hoja</string>
+    <string name="enum_icon_shape_meow">Gato</string>
+    <string name="enum_icon_shape_pebble">Guijarro</string>
+    <string name="enum_icon_shape_rounded_hexagon">Hexágono suave</string>
+    <string name="enum_icon_shape_square">Cuadrada</string>
+    <string name="enum_icon_shape_stretched">Estirada</string>
+    <string name="enum_icon_shape_tapered_rect">Rectángulo biselado</string>
+    <string name="enum_icon_shape_vessel">Vasija</string>
 
     <!-- HomeGestureAction -->
     <string name="enum_gesture_none">Desactivado</string>

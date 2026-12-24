@@ -14,17 +14,13 @@ import org.junit.Test
 class IconAndFolderShapesTest {
 
     @Test
-    fun `IconShape incluye formas curadas HEXAGON, PILL y COOKIE`() {
-        val names = IconShape.entries.map { it.name }.toSet()
-        assertTrue(
-            names.containsAll(
-                listOf(
-                    "CIRCLE", "SQUIRCLE", "ROUNDED_SQUARE", "TEARDROP",
-                    "HEXAGON", "PILL", "COOKIE",
-                    "DIAMOND", "PENTAGON", "OCTAGON", "HEART", "CLOVER", "ARCH"
-                )
-            )
-        )
+    fun `IconShape incluye formas curadas y paths SVG no vacios`() {
+        val entries = IconShape.entries
+        assertTrue(entries.size >= 24)
+        entries.forEach { shape ->
+            val svg = ar.carpincho.launcher.domain.model.IconShapePaths.svgPathFor(shape)
+            assertTrue("Path vacío para $shape", svg.isNotBlank())
+        }
     }
 
     @Test
