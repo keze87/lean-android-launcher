@@ -75,6 +75,12 @@ enum class LayoutProfile(val label: String) {
     EXPANDED_PORTRAIT("Tablet vertical"),
     EXPANDED_LANDSCAPE("Tablet horizontal");
 
+    val isExpandedLayout: Boolean
+        get() = this == EXPANDED_PORTRAIT || this == EXPANDED_LANDSCAPE
+
+    val isDerivedOnlyLayout: Boolean
+        get() = this == COMPACT_LANDSCAPE
+
     companion object {
         fun resolve(widthDp: Int, heightDp: Int): LayoutProfile {
             val shortestSide = minOf(widthDp, heightDp)

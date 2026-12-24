@@ -42,6 +42,7 @@ data class GesturesConfig(
 data class LauncherPersistedState(
     val schemaVersion: Int = CURRENT_SCHEMA_VERSION,
     val pages: List<HomePageModel> = listOf(HomePageModel(id = "page-1")),
+    val expandedPages: List<HomePageModel>? = null,
     val dockItems: List<DockItem> = emptyList(),
     val dockConfigsByProfile: Map<LayoutProfile, DockConfig> = DockConfig.defaultMap(),
     val gridConfigsByProfile: Map<LayoutProfile, GridConfig> = GridConfig.defaultMap(),
@@ -58,6 +59,12 @@ data class LauncherPersistedState(
 ) {
     val dockConfig: DockConfig
         get() = dockConfigFor(LayoutProfile.COMPACT_PORTRAIT)
+
+    fun pagesFor(profile: LayoutProfile): List<HomePageModel> =
+        if (profile.isExpandedLayout) expandedPages ?: pages else pages
+
+    fun withPagesFor(profile: LayoutProfile, nextPages: List<HomePageModel>): LauncherPersistedState =
+        if (profile.isExpandedLayout) copy(expandedPages = nextPages) else copy(pages = nextPages)
 
     fun dockConfigFor(profile: LayoutProfile): DockConfig =
         (dockConfigsByProfile[profile] ?: DockConfig.defaultFor(profile)).normalized()

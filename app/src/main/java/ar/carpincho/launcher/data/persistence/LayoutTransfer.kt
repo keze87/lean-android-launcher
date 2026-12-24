@@ -45,9 +45,13 @@ object LayoutTransfer {
         val cleanPages = imported.pages.map { page ->
             page.copy(items = page.items.filterNot { it is GridItem.NativeWidgetItem }.toImmutableList())
         }
+        val cleanExpandedPages = imported.expandedPages?.map { page ->
+            page.copy(items = page.items.filterNot { it is GridItem.NativeWidgetItem }.toImmutableList())
+        }
         return GridEngine.sanitizeStateInvariants(
             current.copy(
                 pages = cleanPages,
+                expandedPages = cleanExpandedPages,
                 dockItems = imported.dockItems,
                 dockConfigsByProfile = imported.dockConfigsByProfile,
                 gridConfigsByProfile = imported.gridConfigsByProfile,

@@ -45,16 +45,10 @@ object LauncherStateSerializer {
         val root = JSONObject()
         root.put("schemaVersion", CURRENT_SCHEMA_VERSION)
 
-        root.put("pages", JSONArray().apply {
-            state.pages.forEach { page ->
-                put(JSONObject().apply {
-                    put("id", page.id)
-                    put("items", JSONArray().apply {
-                        page.items.forEach { item -> put(serializeGridItem(item)) }
-                    })
-                })
-            }
-        })
+        root.put("pages", serializePages(state.pages))
+        state.expandedPages?.takeIf { it.isNotEmpty() }?.let { expanded ->
+            root.put("expandedPages", serializePages(expanded))
+        }
 
         root.put("dockItems", JSONArray().apply {
             state.dockItems.forEach { dockItem -> put(serializeDockItem(dockItem)) }
@@ -196,25 +190,10 @@ object LauncherStateSerializer {
             val schemaVersion = root.optInt("schemaVersion", CURRENT_SCHEMA_VERSION)
             if (schemaVersion !in 1..CURRENT_SCHEMA_VERSION) return null
 
-            val pagesArr = root.optJSONArray("pages")
-            val parsedPages = buildList {
-                if (pagesArr != null) {
-                    for (i in 0 until pagesArr.length()) {
-                        val pObj = pagesArr.optJSONObject(i) ?: continue
-                        val pageId = pObj.optString("id", "").ifBlank { "page-${i + 1}" }
-                        val itemsArr = pObj.optJSONArray("items")
-                        val items = buildList {
-                            if (itemsArr != null) {
-                                for (j in 0 until itemsArr.length()) {
-                                    val itemObj = itemsArr.optJSONObject(j) ?: continue
-                                    deserializeGridItem(itemObj)?.let { add(it) }
-                                }
-                            }
-                        }
-                        add(HomePageModel(id = pageId, items = items))
-                    }
-                }
-            }.ifEmpty { listOf(HomePageModel(id = "page-1")) }
+            val parsedPages = deserializePages(root.optJSONArray("pages"))
+                .ifEmpty { listOf(HomePageModel(id = "page-1")) }
+            val parsedExpandedPages = deserializePages(root.optJSONArray("expandedPages"))
+                .takeIf { it.isNotEmpty() }
 
             val dockArr = root.optJSONArray("dockItems")
             val parsedDock = buildList {
@@ -406,6 +385,7 @@ object LauncherStateSerializer {
                 LauncherPersistedState(
                     schemaVersion = CURRENT_SCHEMA_VERSION,
                     pages = parsedPages,
+                    expandedPages = parsedExpandedPages,
                     dockItems = parsedDock,
                     dockConfigsByProfile = dockConfigsByProfile,
                     gridConfigsByProfile = gridMap,
@@ -610,6 +590,36 @@ object LauncherStateSerializer {
                 coverAppKey = obj.optString("coverAppKey", "").trim().ifEmpty { null }
             )
             else -> null
+        }
+    }
+
+    private fun serializePages(pages: List<HomePageModel>): JSONArray = JSONArray().apply {
+        pages.forEach { page ->
+            put(JSONObject().apply {
+                put("id", page.id)
+                put("items", JSONArray().apply {
+                    page.items.forEach { item -> put(serializeGridItem(item)) }
+                })
+            })
+        }
+    }
+
+    private fun deserializePages(pagesArr: JSONArray?): List<HomePageModel> = buildList {
+        if (pagesArr != null) {
+            for (i in 0 until pagesArr.length()) {
+                val pObj = pagesArr.optJSONObject(i) ?: continue
+                val pageId = pObj.optString("id", "").ifBlank { "page-${i + 1}" }
+                val itemsArr = pObj.optJSONArray("items")
+                val items = buildList {
+                    if (itemsArr != null) {
+                        for (j in 0 until itemsArr.length()) {
+                            val itemObj = itemsArr.optJSONObject(j) ?: continue
+                            deserializeGridItem(itemObj)?.let { add(it) }
+                        }
+                    }
+                }
+                add(HomePageModel(id = pageId, items = items))
+            }
         }
     }
 

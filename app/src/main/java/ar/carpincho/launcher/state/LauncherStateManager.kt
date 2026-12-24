@@ -167,8 +167,8 @@ class LauncherStateManager(
     }
 
     /**
-     * Materializa el layout adaptado actual si targetDisplayPageId o itemId pertenecen a una página
-     * generada por reflow temporal y devuelve un resultado explícito sin efectos secundarios en el lambda.
+     * Aplica una mutación sobre el diseño guardado correspondiente al perfil activo (compacto o expandido)
+     * sin persistir jamás el reflow temporal de vistas derivadas como COMPACT_LANDSCAPE.
      */
     fun <R> mutatePagesAtomically(
         targetDisplayPageId: String,
@@ -177,19 +177,39 @@ class LauncherStateManager(
         transform: (LauncherPersistedState, resolvedPageId: String) -> StateMutation<R>
     ): R {
         return mutateState(immediate = immediate) { current ->
-            val adapted = _displayPages.value
-            val baseState = if (targetDisplayPageId != "dock" && adapted != current.pages) {
-                current.copy(pages = adapted)
+            val profile = _activeProfile.value
+            val isExpanded = profile.isExpandedLayout
+            val baseState = if (targetDisplayPageId != "dock" && isExpanded) {
+                val cfg = current.gridConfigFor(profile)
+                val baseExpanded = current.expandedPages
+                    ?: GridEngine.adaptPagesForGrid(current.pages, cfg.columns, cfg.rows)
+                current.copy(pages = baseExpanded)
             } else {
                 current
             }
             val resolvedId = when {
                 targetDisplayPageId == "dock" -> "dock"
                 itemId != null -> baseState.pages.firstOrNull { p -> p.items.any { it.id == itemId } }?.id
+                    ?: baseState.pages.firstOrNull { it.id == targetDisplayPageId }?.id
+                    ?: baseState.pages.firstOrNull()?.id
                     ?: targetDisplayPageId
-                else -> targetDisplayPageId
+                baseState.pages.any { it.id == targetDisplayPageId } -> targetDisplayPageId
+                else -> baseState.pages.firstOrNull()?.id ?: targetDisplayPageId
             }
-            transform(baseState, resolvedId)
+            val mutation = transform(baseState, resolvedId)
+            val nextState = if (targetDisplayPageId != "dock" && isExpanded) {
+                if (mutation.nextState == baseState) {
+                    current
+                } else {
+                    mutation.nextState.copy(
+                        pages = current.pages,
+                        expandedPages = mutation.nextState.pages
+                    )
+                }
+            } else {
+                mutation.nextState
+            }
+            StateMutation(nextState = nextState, result = mutation.result)
         }
     }
 
@@ -213,10 +233,31 @@ class LauncherStateManager(
         transform: (LauncherPersistedState, resolvedIndex: Int) -> StateMutation<R>
     ): R {
         return mutateState(immediate = immediate) { current ->
-            val adapted = _displayPages.value
-            val baseState = if (adapted != current.pages) current.copy(pages = adapted) else current
+            val profile = _activeProfile.value
+            val isExpanded = profile.isExpandedLayout
+            val baseState = if (isExpanded) {
+                val cfg = current.gridConfigFor(profile)
+                val baseExpanded = current.expandedPages
+                    ?: GridEngine.adaptPagesForGrid(current.pages, cfg.columns, cfg.rows)
+                current.copy(pages = baseExpanded)
+            } else {
+                current
+            }
             val safeIdx = targetDisplayPageIndex.coerceIn(0, (baseState.pages.size - 1).coerceAtLeast(0))
-            transform(baseState, safeIdx)
+            val mutation = transform(baseState, safeIdx)
+            val nextState = if (isExpanded) {
+                if (mutation.nextState == baseState) {
+                    current
+                } else {
+                    mutation.nextState.copy(
+                        pages = current.pages,
+                        expandedPages = mutation.nextState.pages
+                    )
+                }
+            } else {
+                mutation.nextState
+            }
+            StateMutation(nextState = nextState, result = mutation.result)
         }
     }
 
@@ -319,11 +360,38 @@ class LauncherStateManager(
                         launchCounts = latest.appLaunchCounts
                     )
                 }
-                if (finalPages == latest.pages && reconciled.dockItems == latest.dockItems) {
+                val nextExpandedPages = latest.expandedPages?.let { expanded ->
+                    val reconciledExpanded = GridEngine.reconcileInstalledApps(
+                        pages = expanded,
+                        dockItems = reconciled.dockItems,
+                        installedApps = apps,
+                        hiddenPackages = latest.hiddenPackages,
+                        cols = canonicalCols,
+                        rows = canonicalRows,
+                        autoDeleteEmptyFolders = autoDeleteEmpty
+                    )
+                    if (latest.sortMode == AppSortMode.MANUAL) {
+                        reconciledExpanded.pages
+                    } else {
+                        GridEngine.sortAllPages(
+                            pages = reconciledExpanded.pages,
+                            appsByKey = apps.associateBy { it.componentKey },
+                            cols = canonicalCols,
+                            rows = canonicalRows,
+                            sortMode = latest.sortMode,
+                            launchCounts = latest.appLaunchCounts
+                        )
+                    }
+                }
+                if (finalPages == latest.pages &&
+                    nextExpandedPages == latest.expandedPages &&
+                    reconciled.dockItems == latest.dockItems
+                ) {
                     latest
                 } else {
                     latest.copy(
                         pages = finalPages,
+                        expandedPages = nextExpandedPages,
                         dockItems = reconciled.dockItems
                     )
                 }
@@ -664,8 +732,9 @@ class LauncherStateManager(
     }
 
     private fun recomputeDisplayPagesLocked(current: LauncherPersistedState) {
-        val cfg = current.gridConfigFor(_activeProfile.value)
-        _displayPages.value = GridEngine.adaptPagesForGrid(current.pages, cfg.columns, cfg.rows)
+        val profile = _activeProfile.value
+        val cfg = current.gridConfigFor(profile)
+        _displayPages.value = GridEngine.adaptPagesForGrid(current.pagesFor(profile), cfg.columns, cfg.rows)
     }
 
     private fun scheduleSaveLocked(immediate: Boolean) {

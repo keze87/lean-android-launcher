@@ -234,6 +234,7 @@ class UserFeedbackRegressionTest {
 
         // Grilla -> Dock
         assertTrue(mutator.moveGridItemToDock("page-1", "a1"))
+        assertEquals(0, manager.state.value.pagesFor(manager.activeProfile.value).first().items.size)
         assertEquals(0, manager.state.value.pages.first().items.size)
         assertEquals(1, manager.state.value.dockItems.size)
         val dockId = manager.state.value.dockItems.first().id
@@ -241,7 +242,7 @@ class UserFeedbackRegressionTest {
         // Dock -> Grilla
         assertTrue(mutator.moveDockItemToPage(dockId, "page-1", targetCol = 3, targetRow = 2))
         assertEquals(0, manager.state.value.dockItems.size)
-        val movedBack = manager.state.value.pages.first().items.first()
+        val movedBack = manager.state.value.pagesFor(manager.activeProfile.value).first().items.first()
         assertEquals(3, movedBack.col)
         assertEquals(2, movedBack.row)
         assertEquals(AppSortMode.MANUAL, manager.state.value.sortMode)

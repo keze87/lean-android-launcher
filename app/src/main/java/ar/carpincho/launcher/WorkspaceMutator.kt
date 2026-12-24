@@ -48,12 +48,13 @@ class WorkspaceMutator(
     fun hidePackage(packageName: String) {
         stateManager.updateState { current ->
             val nextHidden = normalizeHiddenPackages(current.hiddenPackages + packageName)
-            reconcileAndSort(
+            val base = reconcileAndSort(
                 current = current,
                 nextPages = current.pages,
                 nextDock = current.dockItems,
                 nextHidden = nextHidden
             )
+            reconcileExpandedLayoutIfPresent(base, nextHidden)
         }
         showToastRes(R.string.toast_app_hidden)
     }
@@ -61,13 +62,45 @@ class WorkspaceMutator(
     fun unhidePackage(packageName: String) {
         stateManager.updateState { current ->
             val nextHidden = current.hiddenPackages - packageName
-            reconcileAndSort(
+            val base = reconcileAndSort(
                 current = current,
                 nextPages = current.pages,
                 nextDock = current.dockItems,
                 nextHidden = nextHidden
             )
+            reconcileExpandedLayoutIfPresent(base, nextHidden)
         }
+    }
+
+    private fun reconcileExpandedLayoutIfPresent(
+        state: LauncherPersistedState,
+        hiddenPackages: Set<String>
+    ): LauncherPersistedState {
+        val expanded = state.expandedPages ?: return state
+        val cfg = state.gridConfigFor(LayoutProfile.EXPANDED_LANDSCAPE)
+        val reconciled = GridEngine.reconcileInstalledApps(
+            pages = expanded,
+            dockItems = state.dockItems,
+            installedApps = installedApps.value,
+            hiddenPackages = hiddenPackages,
+            cols = cfg.columns,
+            rows = cfg.rows,
+            autoDeleteEmptyFolders = cfg.autoDeleteEmptyFolders
+        )
+        val pruned = GridEngine.pruneEmptyPages(reconciled.pages)
+        val sorted = if (state.sortMode == AppSortMode.MANUAL) {
+            pruned
+        } else {
+            GridEngine.sortAllPages(
+                pages = pruned,
+                appsByKey = this.appsByKey.value,
+                cols = cfg.columns,
+                rows = cfg.rows,
+                sortMode = state.sortMode,
+                launchCounts = state.appLaunchCounts
+            )
+        }
+        return state.copy(expandedPages = sorted)
     }
 
     fun addPage() {
@@ -113,6 +146,7 @@ class WorkspaceMutator(
         targetCol: Int,
         targetRow: Int
     ): Boolean {
+        if (activeProfile.value.isDerivedOnlyLayout) return false
         var previousSortMode = AppSortMode.MANUAL
         val moved = stateManager.mutatePagesAtomically(
             targetDisplayPageId = fromPageId,
@@ -146,6 +180,7 @@ class WorkspaceMutator(
         itemId: String,
         targetPageIndex: Int
     ): Boolean {
+        if (activeProfile.value.isDerivedOnlyLayout) return false
         var previousSortMode = AppSortMode.MANUAL
         val outcome = stateManager.mutatePagesAtomically(
             targetDisplayPageId = fromPageId,
@@ -293,12 +328,23 @@ class WorkspaceMutator(
         val normalized = newConfig.normalized()
         stateManager.updateState(immediate = false) { current ->
             val nextMap = current.gridConfigsByProfile + (profile to normalized)
-            val nextPages = if (profile == activeProfile.value) {
-                GridEngine.reflowPagesForGridChange(current.pages, normalized.columns, normalized.rows)
-            } else {
-                current.pages
+            when {
+                profile.isDerivedOnlyLayout -> current.copy(gridConfigsByProfile = nextMap)
+                profile.isExpandedLayout -> {
+                    val nextExpanded = current.expandedPages?.let { expanded ->
+                        GridEngine.reflowPagesForGridChange(expanded, normalized.columns, normalized.rows)
+                    }
+                    current.copy(expandedPages = nextExpanded, gridConfigsByProfile = nextMap)
+                }
+                else -> {
+                    val nextPages = GridEngine.reflowPagesForGridChange(
+                        current.pages,
+                        normalized.columns,
+                        normalized.rows
+                    )
+                    applyAutoSort(current.copy(pages = nextPages, gridConfigsByProfile = nextMap))
+                }
             }
-            applyAutoSort(current.copy(pages = nextPages, gridConfigsByProfile = nextMap))
         }
     }
 
@@ -610,6 +656,7 @@ class WorkspaceMutator(
      */
     fun moveGridItemToDock(pageId: String, itemId: String): Boolean {
         var previousSortMode = AppSortMode.MANUAL
+        var movedDockKeys: Set<String> = emptySet()
         val moved = stateManager.mutatePagesAtomically(
             targetDisplayPageId = pageId,
             itemId = itemId
@@ -638,6 +685,10 @@ class WorkspaceMutator(
             if (nextDock == current.dockItems) {
                 return@mutatePagesAtomically StateMutation(current, false)
             }
+            movedDockKeys = when (dockCandidate) {
+                is DockItem.DockApp -> setOf(dockCandidate.componentKey)
+                is DockItem.DockFolder -> dockCandidate.appKeys.toSet()
+            }
             val nextPages = GridEngine.pruneEmptyPages(
                 current.pages.map { p ->
                     if (p.id == resolvedPageId) {
@@ -652,12 +703,40 @@ class WorkspaceMutator(
                 result = true
             )
         }
+        if (moved && movedDockKeys.isNotEmpty()) {
+            removeKeysFromInactiveLayout(movedDockKeys)
+        }
         if (moved) {
             notifyAutoSortDisabledIfNeeded(previousSortMode)
         } else {
             showToastRes(R.string.toast_dock_item_full_or_exists)
         }
         return moved
+    }
+
+    private fun removeKeysFromInactiveLayout(componentKeys: Set<String>) {
+        if (componentKeys.isEmpty()) return
+        val isExpandedActive = activeProfile.value.isExpandedLayout
+        stateManager.updateState { current ->
+            val targetPages = if (isExpandedActive) current.pages else current.expandedPages ?: return@updateState current
+            val cleaned = GridEngine.pruneEmptyPages(
+                targetPages.map { p ->
+                    val filtered = p.items.mapNotNull { item ->
+                        when (item) {
+                            is GridItem.AppItem -> item.takeUnless { it.componentKey in componentKeys }
+                            is GridItem.FolderItem -> {
+                                val nextApps = item.appKeys.filterNot { it in componentKeys }
+                                if (nextApps.isEmpty()) null else item.copy(appKeys = nextApps.toImmutableList())
+                            }
+                            else -> item
+                        }
+                    }
+                    if (filtered.size == p.items.size && filtered == p.items) p
+                    else p.copy(items = filtered.toImmutableList())
+                }
+            )
+            if (isExpandedActive) current.copy(pages = cleaned) else current.copy(expandedPages = cleaned)
+        }
     }
 
     fun setFolderCoverApp(pageId: String, folderId: String, coverAppKey: String?) {

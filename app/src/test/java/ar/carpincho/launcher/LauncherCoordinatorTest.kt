@@ -311,7 +311,7 @@ class LauncherCoordinatorTest {
     }
 
     @Test
-    fun `mutatePages materializa displayPages si la pagina pertenece a un reflow temporal`() = runTest {
+    fun `mutatePages en COMPACT_LANDSCAPE no persiste el reflow temporal sobre pages`() = runTest {
         val fullItems = (0 until 20).map { idx ->
             GridItem.AppItem(
                 id = "app-$idx",
@@ -321,12 +321,13 @@ class LauncherCoordinatorTest {
                 row = idx / 4
             )
         }
+        val originalPages = listOf(HomePageModel("page-1", fullItems))
         val store = FakeStateStore(
             LauncherPersistedState(
-                pages = listOf(HomePageModel("page-1", fullItems)),
+                pages = originalPages,
                 gridConfigsByProfile = mapOf(
                     LayoutProfile.COMPACT_PORTRAIT to GridConfig(columns = 4, rows = 5),
-                    LayoutProfile.EXPANDED_LANDSCAPE to GridConfig(columns = 6, rows = 3)
+                    LayoutProfile.COMPACT_LANDSCAPE to GridConfig(columns = 6, rows = 3)
                 )
             )
         )
@@ -336,17 +337,157 @@ class LauncherCoordinatorTest {
             onStartWeatherLoop = {}
         )
         manager.markLoaded(store.load())
-        // Cambiar a perfil tablet 6x3 genera 2 páginas en displayPages aunque state.pages tenía 1
-        manager.updateWindowMetrics(widthDp = 960, heightDp = 600)
+        manager.updateWindowMetrics(widthDp = 800, heightDp = 400)
+        assertEquals(LayoutProfile.COMPACT_LANDSCAPE, manager.activeProfile.value)
         assertEquals(2, manager.displayPages.value.size)
         val overflowPageId = manager.displayPages.value[1].id
 
-        var resolvedPageExists = false
-        manager.updatePagesAtomically(targetDisplayPageId = overflowPageId) { current, resolvedId ->
-            resolvedPageExists = current.pages.any { it.id == resolvedId }
+        // Incluso mutando usando el ID de una página temporal de reflow, state.pages no se sobrescribe con el 6x3
+        var resolvedPageId = ""
+        manager.updatePagesAtomically(
+            targetDisplayPageId = overflowPageId,
+            itemId = "app-19"
+        ) { current, resolvedId ->
+            resolvedPageId = resolvedId
             current
         }
-        assertTrue("La página adaptada debe materializarse en state.pages antes de mutar", resolvedPageExists)
+        assertEquals("page-1", resolvedPageId)
+        assertEquals(originalPages, manager.state.value.pages)
+        assertEquals(1, manager.state.value.pages.size)
+        assertEquals(3, manager.state.value.pages.first().items.first { it.id == "app-19" }.col)
+        assertEquals(4, manager.state.value.pages.first().items.first { it.id == "app-19" }.row)
+    }
+
+    @Test
+    fun `editar en expandido guarda en expandedPages sin pisar el diseno compacto y viceversa`() = runTest {
+        val compactPage = HomePageModel(
+            id = "page-1",
+            items = listOf(
+                GridItem.AppItem("a1", "com.a/.Main", "com.a", col = 0, row = 0),
+                GridItem.AppItem("a2", "com.b/.Main", "com.b", col = 1, row = 0)
+            )
+        )
+        val store = FakeStateStore(
+            LauncherPersistedState(
+                pages = listOf(compactPage),
+                gridConfigsByProfile = mapOf(
+                    LayoutProfile.COMPACT_PORTRAIT to GridConfig(columns = 4, rows = 5),
+                    LayoutProfile.EXPANDED_LANDSCAPE to GridConfig(columns = 8, rows = 4)
+                )
+            )
+        )
+        val manager = LauncherStateManager(
+            store = store,
+            scope = backgroundScope,
+            onStartWeatherLoop = {},
+            initialProfile = LayoutProfile.EXPANDED_LANDSCAPE
+        )
+        manager.markLoaded(store.load())
+
+        // En expandido movemos a2 a (7, 3)
+        manager.updatePagesAtomically(targetDisplayPageId = "page-1", itemId = "a2") { current, resolvedId ->
+            current.copy(
+                pages = current.pages.map { p ->
+                    if (p.id == resolvedId) {
+                        p.copy(items = p.items.map { if (it.id == "a2") it.movedTo(7, 3) else it }.toImmutableList())
+                    } else p
+                }
+            )
+        }
+        // Compacto intacto en (1, 0), expandido guardado en (7, 3)
+        assertEquals(1, manager.state.value.pages.first().items.first { it.id == "a2" }.col)
+        assertEquals(0, manager.state.value.pages.first().items.first { it.id == "a2" }.row)
+        assertEquals(7, manager.state.value.expandedPages?.first()?.items?.first { it.id == "a2" }?.col)
+        assertEquals(3, manager.state.value.expandedPages?.first()?.items?.first { it.id == "a2" }?.row)
+
+        // Volvemos a compacto y movemos a1 a (3, 4) -> expandido debe seguir intacto
+        manager.updateWindowMetrics(widthDp = 411, heightDp = 882)
+        assertEquals(LayoutProfile.COMPACT_PORTRAIT, manager.activeProfile.value)
+        assertEquals(1, manager.displayPages.value.first().items.first { it.id == "a2" }.col)
+        manager.updatePagesAtomically(targetDisplayPageId = "page-1", itemId = "a1") { current, resolvedId ->
+            current.copy(
+                pages = current.pages.map { p ->
+                    if (p.id == resolvedId) {
+                        p.copy(items = p.items.map { if (it.id == "a1") it.movedTo(3, 4) else it }.toImmutableList())
+                    } else p
+                }
+            )
+        }
+        assertEquals(3, manager.state.value.pages.first().items.first { it.id == "a1" }.col)
+        assertEquals(0, manager.state.value.expandedPages?.first()?.items?.first { it.id == "a1" }?.col)
+        assertEquals(7, manager.state.value.expandedPages?.first()?.items?.first { it.id == "a2" }?.col)
+
+        // Al volver a expandido se recupera el diseño expandido intacto
+        manager.updateWindowMetrics(widthDp = 1280, heightDp = 800)
+        assertEquals(7, manager.displayPages.value.first().items.first { it.id == "a2" }.col)
+        assertEquals(0, manager.displayPages.value.first().items.first { it.id == "a1" }.col)
+    }
+
+    @Test
+    fun `requestRefreshApps reconcilia expandedPages cuando existe`() = runTest {
+        val compactPage = HomePageModel(
+            id = "page-1",
+            items = listOf(
+                GridItem.AppItem("a1", "com.keep/.Main", "com.keep", col = 0, row = 0),
+                GridItem.AppItem("a2", "com.gone/.Main", "com.gone", col = 1, row = 0)
+            )
+        )
+        val expandedPage = HomePageModel(
+            id = "page-1",
+            items = listOf(
+                GridItem.AppItem("a1", "com.keep/.Main", "com.keep", col = 5, row = 2),
+                GridItem.AppItem("a2", "com.gone/.Main", "com.gone", col = 7, row = 3)
+            )
+        )
+        val store = FakeStateStore(
+            LauncherPersistedState(
+                pages = listOf(compactPage),
+                expandedPages = listOf(expandedPage),
+                sortMode = ar.carpincho.launcher.domain.model.AppSortMode.MANUAL
+            )
+        )
+        val manager = LauncherStateManager(
+            store = store,
+            scope = backgroundScope,
+            onStartWeatherLoop = {}
+        )
+        manager.markLoaded(store.load())
+
+        val keepApp = InstalledApp("com.keep/.Main", "com.keep", ".Main", "Keep", "keep")
+        manager.requestRefreshApps(loadApps = { listOf(keepApp) })
+        runCurrent()
+
+        assertEquals(listOf("com.keep/.Main"), manager.state.value.pages.flatMap { it.items }.filterIsInstance<GridItem.AppItem>().map { it.componentKey })
+        val expandedAfter = manager.state.value.expandedPages?.flatMap { it.items }?.filterIsInstance<GridItem.AppItem>().orEmpty()
+        assertEquals(listOf("com.keep/.Main"), expandedAfter.map { it.componentKey })
+        assertEquals(5, expandedAfter.first().col)
+        assertEquals(2, expandedAfter.first().row)
+    }
+
+    @Test
+    fun `LauncherStateSerializer persiste expandedPages cuando esta presente y conserva null si falta`() {
+        val base = LauncherPersistedState(
+            pages = listOf(
+                HomePageModel("page-1", listOf(GridItem.AppItem("a1", "com.a/.Main", "com.a", col = 0, row = 0)))
+            )
+        )
+        val roundTripNull = ar.carpincho.launcher.data.persistence.LauncherStateSerializer.fromJsonOrNull(
+            ar.carpincho.launcher.data.persistence.LauncherStateSerializer.toJson(base)
+        )
+        requireNotNull(roundTripNull)
+        assertEquals(null, roundTripNull.expandedPages)
+
+        val withExpanded = base.copy(
+            expandedPages = listOf(
+                HomePageModel("page-1", listOf(GridItem.AppItem("a1", "com.a/.Main", "com.a", col = 6, row = 3)))
+            )
+        )
+        val roundTripExpanded = ar.carpincho.launcher.data.persistence.LauncherStateSerializer.fromJsonOrNull(
+            ar.carpincho.launcher.data.persistence.LauncherStateSerializer.toJson(withExpanded)
+        )
+        requireNotNull(roundTripExpanded)
+        assertEquals(6, roundTripExpanded.expandedPages?.first()?.items?.first()?.col)
+        assertEquals(3, roundTripExpanded.expandedPages?.first()?.items?.first()?.row)
     }
 
     @Test

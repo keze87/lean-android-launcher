@@ -51,6 +51,7 @@ object WttrApi {
     private val PLACE_ACCENT_NORMALIZATIONS = mapOf(
         "metan" to "Metán",
         "san jose de metan" to "San José de Metán",
+        "metan viejo" to "Metán Viejo",
         "cordoba" to "Córdoba",
         "tucuman" to "Tucumán",
         "san miguel de tucuman" to "San Miguel de Tucumán",
