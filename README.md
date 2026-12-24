@@ -66,6 +66,12 @@ Si querés ver la arquitectura interna (`domain/`, `data/`, `ui/`, `widgets/`, `
 
 ---
 
+## 🤖 Metodología de desarrollo
+
+El código de este proyecto fue generado con asistencia de inteligencia artificial, bajo dirección humana continua en arquitectura, diseño de producto y revisión técnica. No se trata de generación sin control.
+
+---
+
 ## 📜 Licencia y atribuciones
 
 Distribuido bajo licencia [MIT](LICENSE). Incluye Gradle Wrapper (`Apache-2.0`), Coil (`Apache-2.0`) y librerías AndroidX / Jetpack Compose (`Apache-2.0`).
