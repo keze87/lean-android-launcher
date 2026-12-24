@@ -17,6 +17,7 @@ import androidx.core.graphics.drawable.toDrawable
 import androidx.core.graphics.toColorInt
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.ReportDrawnWhen
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -164,6 +165,7 @@ class MainActivity : ComponentActivity() {
             val appearance by viewModel.appearance.collectAsStateWithLifecycle()
             val useSystemWallpaper by viewModel.useSystemWallpaper.collectAsStateWithLifecycle()
             val isLoaded by viewModel.isLoaded.collectAsStateWithLifecycle()
+            ReportDrawnWhen { isLoaded }
             val wallpaperPalette by viewModel.wallpaperPalette.collectAsStateWithLifecycle()
             val containerSize = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize
 

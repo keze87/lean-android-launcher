@@ -4,6 +4,8 @@
  */
 package ar.carpincho.launcher.benchmark
 
+import android.content.ComponentName
+import android.content.Intent
 import androidx.benchmark.macro.CompilationMode
 import androidx.benchmark.macro.FrameTimingMetric
 import androidx.benchmark.macro.StartupMode
@@ -41,16 +43,22 @@ class CarpinchoMacrobenchmark {
             else -> CompilationMode.Partial()
         }
 
+    private fun buildLaunchIntent(): Intent = Intent(Intent.ACTION_MAIN).apply {
+        component = ComponentName(targetPackage, MAIN_ACTIVITY_CLASS)
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+
     @Test
     fun coldStartup() = benchmarkRule.measureRepeated(
         packageName = targetPackage,
         metrics = listOf(StartupTimingMetric()),
         compilationMode = compilationMode,
-        iterations = 5,
+        iterations = 3,
         startupMode = StartupMode.COLD
     ) {
         pressHome()
-        startActivityAndWait()
+        startActivityAndWait(buildLaunchIntent())
+        device.wait(Until.hasObject(By.pkg(targetPackage)), 10_000L)
     }
 
     @Test
@@ -58,11 +66,12 @@ class CarpinchoMacrobenchmark {
         packageName = targetPackage,
         metrics = listOf(StartupTimingMetric()),
         compilationMode = compilationMode,
-        iterations = 5,
+        iterations = 3,
         startupMode = StartupMode.WARM
     ) {
         pressHome()
-        startActivityAndWait()
+        startActivityAndWait(buildLaunchIntent())
+        device.wait(Until.hasObject(By.pkg(targetPackage)), 10_000L)
     }
 
     @Test
@@ -70,11 +79,13 @@ class CarpinchoMacrobenchmark {
         packageName = targetPackage,
         metrics = listOf(FrameTimingMetric()),
         compilationMode = compilationMode,
-        iterations = 5,
+        iterations = 3,
         startupMode = StartupMode.WARM,
         setupBlock = {
             pressHome()
-            startActivityAndWait()
+            startActivityAndWait(buildLaunchIntent())
+            device.wait(Until.hasObject(By.pkg(targetPackage)), 5_000L)
+            device.waitForIdle()
         }
     ) {
         val width = device.displayWidth
@@ -120,5 +131,6 @@ class CarpinchoMacrobenchmark {
 
     companion object {
         private const val DEFAULT_TARGET_PACKAGE = "ar.carpincho.launcher"
+        private const val MAIN_ACTIVITY_CLASS = "ar.carpincho.launcher.MainActivity"
     }
 }

@@ -200,6 +200,8 @@ class AppContainer(
         containerScope.launch {
             val loadedState = store.load()
             stateManager.markLoaded(loadedState)
+            // Prioriza poblar el catálogo de apps antes de validar/limpiar fondos en disco
+            refreshInstalledApps()
             val defUri = loadedState.wallpaperConfig.defaultWallpaperUri
             if (defUri.isNotBlank()) {
                 val ok = withContext(Dispatchers.IO) {
@@ -217,7 +219,6 @@ class AppContainer(
                     }
                 }
             }
-            refreshInstalledApps()
             withContext(Dispatchers.IO) {
                 WallpaperStorage.cleanupOrphanTempFiles(appContext)
             }
