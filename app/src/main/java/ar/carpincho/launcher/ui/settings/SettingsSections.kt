@@ -571,6 +571,13 @@ fun PagesAndDockSettingsContent(
                     checked = activeDock.showSearchPill,
                     onCheckedChange = { onUpdateDock(activeDock.copy(showSearchPill = it)) }
                 )
+                SettingsInsetDivider()
+                SettingsSwitchRow(
+                    title = stringResource(R.string.settings_dock_suggested_apps),
+                    subtitle = stringResource(R.string.settings_dock_suggested_apps_sub),
+                    checked = activeDock.useSuggestedApps,
+                    onCheckedChange = { onUpdateDock(activeDock.copy(useSuggestedApps = it)) }
+                )
             }
         }
 

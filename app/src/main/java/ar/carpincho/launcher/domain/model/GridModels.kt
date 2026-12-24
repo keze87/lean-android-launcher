@@ -373,7 +373,8 @@ data class DockConfig(
     val paddingTopDp: Int = 6,
     val paddingBottomDp: Int = 8,
     val position: DockPosition = DockPosition.BOTTOM,
-    val showSearchPill: Boolean = false
+    val showSearchPill: Boolean = false,
+    val useSuggestedApps: Boolean = false
 ) {
     fun normalized(): DockConfig = copy(
         maxSlots = maxSlots.coerceIn(1, 12),

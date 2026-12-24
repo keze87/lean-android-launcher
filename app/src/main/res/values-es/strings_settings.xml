@@ -69,6 +69,8 @@
     <string name="settings_dock_position_hint">En Automático pasa al costado cuando la pantalla es apaisada</string>
     <string name="settings_dock_search_pill">Píldora de búsqueda en el dock</string>
     <string name="settings_dock_search_pill_sub">Muestra un acceso rápido al buscador arriba del dock</string>
+    <string name="settings_dock_suggested_apps">Sugerencias en el dock</string>
+    <string name="settings_dock_suggested_apps_sub">Reemplaza los íconos fijados por tus apps recientes y más usadas</string>
     <string name="settings_pages_section">Páginas (%1$d)</string>
     <string name="settings_pages_manage">Administrar páginas</string>
     <string name="settings_pages_count_desc">%1$d páginas en el escritorio</string>

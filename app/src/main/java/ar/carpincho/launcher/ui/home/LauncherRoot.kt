@@ -839,7 +839,34 @@ fun LauncherRoot(
                 homeLayout.dockPlacement == ar.carpincho.launcher.domain.model.DockPlacement.START ||
                     homeLayout.dockPlacement == ar.carpincho.launcher.domain.model.DockPlacement.END
                 )
-            val dockImmutableItems = remember(state.dockItems) { state.dockItems.toImmutableList() }
+            val dockImmutableItems = remember(
+                state.dockItems,
+                dockConfig.useSuggestedApps,
+                dockConfig.maxSlots,
+                isEditMode,
+                visibleApps,
+                state.recentAppKeys,
+                state.appLaunchCounts,
+                state.hiddenPackages
+            ) {
+                if (dockConfig.useSuggestedApps && !isEditMode) {
+                    ar.carpincho.launcher.domain.search.AppSuggestionsEngine.suggest(
+                        visibleApps = visibleApps,
+                        recentAppKeys = state.recentAppKeys,
+                        launchCounts = state.appLaunchCounts,
+                        hiddenPackages = state.hiddenPackages,
+                        limit = dockConfig.maxSlots
+                    ).map { app ->
+                        ar.carpincho.launcher.domain.model.DockItem.DockApp(
+                            id = "suggested-${app.componentKey}",
+                            componentKey = app.componentKey,
+                            packageName = app.packageName
+                        )
+                    }.toImmutableList()
+                } else {
+                    state.dockItems.toImmutableList()
+                }
+            }
             var dockBoundsInRoot by remember { mutableStateOf<Rect?>(null) }
             var gridBoundsInRoot by remember { mutableStateOf<Rect?>(null) }
             var isDraggingOverDock by remember { mutableStateOf(false) }

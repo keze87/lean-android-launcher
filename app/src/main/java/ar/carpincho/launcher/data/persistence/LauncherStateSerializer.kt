@@ -93,6 +93,7 @@ object LauncherStateSerializer {
             put("paddingBottomDp", legacyDock.paddingBottomDp)
             put("position", legacyDock.position.name)
             put("showSearchPill", legacyDock.showSearchPill)
+            put("useSuggestedApps", legacyDock.useSuggestedApps)
         })
 
         root.put("dockConfigs", JSONObject().apply {
@@ -107,6 +108,7 @@ object LauncherStateSerializer {
                     put("paddingBottomDp", cfg.paddingBottomDp)
                     put("position", cfg.position.name)
                     put("showSearchPill", cfg.showSearchPill)
+                    put("useSuggestedApps", cfg.useSuggestedApps)
                 })
             }
         })
@@ -262,7 +264,8 @@ object LauncherStateSerializer {
                         paddingTopDp = obj.optInt("paddingTopDp", defaults.paddingTopDp),
                         paddingBottomDp = obj.optInt("paddingBottomDp", defaults.paddingBottomDp),
                         position = enumOrDefault(obj.optString("position", ""), defaults.position),
-                        showSearchPill = obj.optBoolean("showSearchPill", defaults.showSearchPill)
+                        showSearchPill = obj.optBoolean("showSearchPill", defaults.showSearchPill),
+                        useSuggestedApps = obj.optBoolean("useSuggestedApps", defaults.useSuggestedApps)
                     ).normalized()
                 }
             }

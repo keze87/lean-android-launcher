@@ -71,6 +71,8 @@
     <string name="settings_dock_position_hint">In Auto mode, moves to the side in landscape orientation</string>
     <string name="settings_dock_search_pill">Search pill in dock</string>
     <string name="settings_dock_search_pill_sub">Shows a quick search shortcut above the dock</string>
+    <string name="settings_dock_suggested_apps">Suggested apps in dock</string>
+    <string name="settings_dock_suggested_apps_sub">Replace pinned dock icons with your recent and most-used apps</string>
     <string name="settings_pages_section">Pages (%1$d)</string>
     <string name="settings_pages_manage">Manage pages</string>
     <string name="settings_pages_count_desc">%1$d pages on desktop</string>
