@@ -43,7 +43,8 @@ enum class IconShape(val label: String) {
     SQUARE("Cuadrada"),
     STRETCHED("Estirada"),
     TAPERED_RECT("Octógono biselado"),
-    VESSEL("Vasija")
+    VESSEL("Vasija"),
+    CARPINCHO("Carpincho")
 }
 
 @Immutable

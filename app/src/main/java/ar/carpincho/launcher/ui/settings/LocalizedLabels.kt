@@ -40,6 +40,7 @@ fun IconShape.labelRes(): Int = when (this) {
     IconShape.STRETCHED -> R.string.enum_icon_shape_stretched
     IconShape.TAPERED_RECT -> R.string.enum_icon_shape_tapered_rect
     IconShape.VESSEL -> R.string.enum_icon_shape_vessel
+    IconShape.CARPINCHO -> R.string.enum_icon_shape_carpincho
 }
 
 @StringRes
