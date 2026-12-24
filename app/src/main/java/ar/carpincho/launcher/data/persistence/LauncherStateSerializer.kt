@@ -156,6 +156,7 @@ object LauncherStateSerializer {
             put("accentPalette", normAppearance.accentPalette.name)
             put("iconShape", normAppearance.iconShape.name)
             put("useThemedIcons", normAppearance.useThemedIcons)
+            put("showNotificationBadges", normAppearance.showNotificationBadges)
             put("surfaceStyle", normAppearance.surfaceStyle.name)
             put("dockOpacityPercent", normAppearance.dockOpacityPercent)
             put("folderOpacityPercent", normAppearance.folderOpacityPercent)
@@ -304,6 +305,7 @@ object LauncherStateSerializer {
                     accentPalette = enumOrDefault(appObj.optString("accentPalette", ""), AccentPalette.CARPINCHO_AMBER),
                     iconShape = enumOrDefault(appObj.optString("iconShape", ""), IconShape.SQUIRCLE),
                     useThemedIcons = appObj.optBoolean("useThemedIcons", false),
+                    showNotificationBadges = appObj.optBoolean("showNotificationBadges", true),
                     surfaceStyle = enumOrDefault(appObj.optString("surfaceStyle", ""), SurfaceStyle.STANDARD),
                     dockOpacityPercent = appObj.optInt("dockOpacityPercent", 0),
                     folderOpacityPercent = appObj.optInt("folderOpacityPercent", 92),

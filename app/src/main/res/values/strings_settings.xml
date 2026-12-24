@@ -93,6 +93,10 @@
     <string name="settings_icon_shape">Uniform icon shape</string>
     <string name="settings_themed_icons">Themed icons</string>
     <string name="settings_themed_icons_sub">Tints supported icons with the active palette</string>
+    <string name="settings_notification_badges">Notification badges</string>
+    <string name="settings_notification_badges_sub">Show a dot on icons and folders with active notifications</string>
+    <string name="settings_notification_access_title">Grant notification access</string>
+    <string name="settings_notification_access_sub">Required by Android to display dots on apps with pending notifications</string>
     <string name="settings_glass_section">Glass surfaces (Dock, folders &amp; widgets)</string>
     <string name="settings_surface_style">Surface style</string>
     <string name="settings_surface_style_sub">Choose classic, frosted glass, or liquid crystal</string>

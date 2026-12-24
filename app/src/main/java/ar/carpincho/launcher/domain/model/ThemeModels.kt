@@ -53,6 +53,7 @@ data class AppearanceConfig(
     val accentPalette: AccentPalette = AccentPalette.CARPINCHO_AMBER,
     val iconShape: IconShape = IconShape.SQUIRCLE,
     val useThemedIcons: Boolean = false,
+    val showNotificationBadges: Boolean = true,
     val surfaceStyle: SurfaceStyle = SurfaceStyle.STANDARD,
     val dockOpacityPercent: Int = 0,
     val folderOpacityPercent: Int = 92,

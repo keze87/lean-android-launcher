@@ -738,6 +738,28 @@ fun AppearanceSettingsContent(
                     checked = appearance.useThemedIcons,
                     onCheckedChange = { onUpdateAppearance(appearance.copy(useThemedIcons = it)) }
                 )
+                SettingsInsetDivider()
+                val badgesContext = LocalContext.current
+                val badgeAccessGranted = remember(badgesContext, appearance.showNotificationBadges) {
+                    ar.carpincho.launcher.data.notifications.NotificationBadgeService.isAccessGranted(badgesContext)
+                }
+                SettingsSwitchRow(
+                    title = stringResource(R.string.settings_notification_badges),
+                    subtitle = stringResource(R.string.settings_notification_badges_sub),
+                    checked = appearance.showNotificationBadges,
+                    onCheckedChange = { onUpdateAppearance(appearance.copy(showNotificationBadges = it)) }
+                )
+                if (appearance.showNotificationBadges && !badgeAccessGranted) {
+                    SettingsInsetDivider()
+                    SettingsActionRow(
+                        icon = Icons.Rounded.Tune,
+                        title = stringResource(R.string.settings_notification_access_title),
+                        subtitle = stringResource(R.string.settings_notification_access_sub),
+                        onClick = {
+                            ar.carpincho.launcher.data.notifications.NotificationBadgeService.openAccessSettings(badgesContext)
+                        }
+                    )
+                }
             }
         }
 

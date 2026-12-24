@@ -11,7 +11,7 @@
 - User-facing UI copy and scripts embrace an authentic, friendly Argentine tone (_"ojo al piojo"_, _"joyita"_, _"cortala de una"_, _"más manija"_).
 - Internal Kotlin code remains clean, modular, and strongly typed.
 - Every file/script must have a header comment explaining what it does (`Qué hace`) and how to use it (`Cómo se usa`).
-- Comments in Argentine Spanish.
+- Comments and commits in Argentine Spanish.
 - Carpincho-inspired warm amber/dark colorscheme + dynamic wallpaper palette.
 - Conventional commits with friendly Argentine tone; never add `Co-Authored-By` or AI attribution.
 - One UI-inspired ergonomic principles (clear hierarchy, generous spacing, reachable primary actions, grouped surfaces) are welcome; never copy proprietary branding, icons, or visual elements from One UI / iOS.

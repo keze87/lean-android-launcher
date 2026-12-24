@@ -5,6 +5,7 @@
  */
 package ar.carpincho.launcher.ui.home
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.res.stringResource
 import ar.carpincho.launcher.R
 
@@ -501,6 +502,7 @@ fun HomeGridPage(
         contentAlignment = Alignment.TopCenter
     ) {
         val windowMetrics = AdaptiveWindowMetrics.resolve(maxWidth.value.toInt(), maxHeight.value.toInt())
+        val notificationCounts by ar.carpincho.launcher.data.notifications.NotificationBadgeStore.counts.collectAsStateWithLifecycle()
         val boundedMaxWidth = minOf(maxWidth, windowMetrics.maxGridWidthDp.dp)
         val cellMetrics = computeGridCellMetrics(
             maxWidthDp = boundedMaxWidth.value,
@@ -1181,6 +1183,13 @@ fun HomeGridPage(
                                                 )
                                             }
                                         }
+                                    } else if (appearance.showNotificationBadges && !isEditMode) {
+                                        ar.carpincho.launcher.ui.components.NotificationBadgeDot(
+                                            count = ar.carpincho.launcher.domain.model.NotificationBadgeHelper.countForComponentKey(
+                                                notificationCounts,
+                                                item.componentKey
+                                            )
+                                        )
                                     }
                                 }
                             }
@@ -1316,6 +1325,13 @@ fun HomeGridPage(
                                                 )
                                             }
                                         }
+                                    } else if (appearance.showNotificationBadges && !isEditMode) {
+                                        ar.carpincho.launcher.ui.components.NotificationBadgeDot(
+                                            count = ar.carpincho.launcher.domain.model.NotificationBadgeHelper.countForFolder(
+                                                notificationCounts,
+                                                item.appKeys
+                                            )
+                                        )
                                     }
                                 }
                             }

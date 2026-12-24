@@ -47,6 +47,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -705,7 +706,8 @@ fun PersistentDock(
                                 }
                             }
 
-                            if (isEditMode) {
+            val notificationCounts by ar.carpincho.launcher.data.notifications.NotificationBadgeStore.counts.collectAsState()
+            if (isEditMode) {
                                 Box(
                                     modifier = Modifier
                                         .size(48.dp)
@@ -727,6 +729,18 @@ fun PersistentDock(
                                         )
                                     }
                                 }
+                            } else if (appearance.showNotificationBadges) {
+                                val badgeCount = when (item) {
+                                    is DockItem.DockApp -> ar.carpincho.launcher.domain.model.NotificationBadgeHelper.countForComponentKey(
+                                        notificationCounts,
+                                        item.componentKey
+                                    )
+                                    is DockItem.DockFolder -> ar.carpincho.launcher.domain.model.NotificationBadgeHelper.countForFolder(
+                                        notificationCounts,
+                                        item.appKeys
+                                    )
+                                }
+                                ar.carpincho.launcher.ui.components.NotificationBadgeDot(count = badgeCount)
                             }
 
                             DropdownMenu(
