@@ -11,6 +11,7 @@ import androidx.benchmark.macro.StartupTimingMetric
 import androidx.benchmark.macro.junit4.MacrobenchmarkRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.Until
@@ -25,11 +26,26 @@ class CarpinchoMacrobenchmark {
     @get:Rule
     val benchmarkRule = MacrobenchmarkRule()
 
+    private val targetPackage: String
+        get() = InstrumentationRegistry.getArguments()
+            .getString("targetPackageName")
+            ?.takeIf { it.isNotBlank() }
+            ?: DEFAULT_TARGET_PACKAGE
+
+    private val compilationMode: CompilationMode
+        get() = when (
+            InstrumentationRegistry.getArguments().getString("compilationMode")?.lowercase()
+        ) {
+            "none" -> CompilationMode.None()
+            "full" -> CompilationMode.Full()
+            else -> CompilationMode.Partial()
+        }
+
     @Test
     fun coldStartup() = benchmarkRule.measureRepeated(
-        packageName = TARGET_PACKAGE,
+        packageName = targetPackage,
         metrics = listOf(StartupTimingMetric()),
-        compilationMode = CompilationMode.Partial(),
+        compilationMode = compilationMode,
         iterations = 5,
         startupMode = StartupMode.COLD
     ) {
@@ -39,9 +55,9 @@ class CarpinchoMacrobenchmark {
 
     @Test
     fun warmStartup() = benchmarkRule.measureRepeated(
-        packageName = TARGET_PACKAGE,
+        packageName = targetPackage,
         metrics = listOf(StartupTimingMetric()),
-        compilationMode = CompilationMode.Partial(),
+        compilationMode = compilationMode,
         iterations = 5,
         startupMode = StartupMode.WARM
     ) {
@@ -51,9 +67,9 @@ class CarpinchoMacrobenchmark {
 
     @Test
     fun homePagerScroll() = benchmarkRule.measureRepeated(
-        packageName = TARGET_PACKAGE,
+        packageName = targetPackage,
         metrics = listOf(FrameTimingMetric()),
-        compilationMode = CompilationMode.Partial(),
+        compilationMode = compilationMode,
         iterations = 5,
         startupMode = StartupMode.WARM,
         setupBlock = {
@@ -77,9 +93,9 @@ class CarpinchoMacrobenchmark {
 
     @Test
     fun homeSearchOverlayOpenAndClose() = benchmarkRule.measureRepeated(
-        packageName = TARGET_PACKAGE,
+        packageName = targetPackage,
         metrics = listOf(FrameTimingMetric()),
-        compilationMode = CompilationMode.Partial(),
+        compilationMode = compilationMode,
         iterations = 5,
         startupMode = StartupMode.WARM,
         setupBlock = {
@@ -103,6 +119,6 @@ class CarpinchoMacrobenchmark {
     }
 
     companion object {
-        private const val TARGET_PACKAGE = "ar.carpincho.launcher"
+        private const val DEFAULT_TARGET_PACKAGE = "ar.carpincho.launcher"
     }
 }
