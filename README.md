@@ -12,13 +12,15 @@ Carpincho Launcher nace para ofrecer una **pantalla de inicio rápida, limpia y 
 
 ## ✨ Qué incluye
 
-- **Pantalla de inicio y dock configurables**: grilla adaptable para teléfonos, tablets y pantalla dividida (incluso al cambiar de orientación o usar fuentes grandes), más dock persistente de hasta 12 accesos o carpetas.
-- **Carpetas y buscador instantáneo**: carpetas translúcidas con ordenamiento manual, alfabético o por uso, y búsqueda rápida de aplicaciones (con apertura directa al escribir desde un teclado físico o con `Ctrl+F`).
+- **Pantalla de inicio y dock configurables**: grilla adaptable para teléfonos, tablets y pantalla dividida (incluso al cambiar de orientación o usar fuentes grandes), más dock persistente de hasta 12 accesos o carpetas (con opción para **ocultarlo** o llenarlo con **sugerencias locales** de apps recientes y más usadas).
+- **Carpetas y buscador instantáneo**: carpetas translúcidas con ordenamiento manual, alfabético o por uso, **modo portada** (elegís una app como ícono: tap abre la carpeta, swipe hacia arriba abre esa app) y búsqueda rápida de aplicaciones (con apertura directa al escribir desde un teclado físico o con `Ctrl+F`).
 - **Estilo Cristal líquido y legibilidad adaptativa**: superficies estándar, esmeriladas o cristal líquido que ajustan automáticamente el contraste según el fondo de pantalla, y reducen efectos cuando activás el ahorro de batería o movimiento reducido.
-- **Íconos adaptativos y monocromáticos**: formas configurables (squircle, círculo, cuadrado redondeado o lágrima) y soporte para íconos temáticos.
-- **Clima y reloj integrado**: widget adaptable en el inicio con vista detallada por hora, precipitaciones, viento, UV y pronóstico extendido (usando `wttr.in`).
+- **Íconos adaptativos, formas y notificaciones**: **25 formas configurables** (paths SVG `100×100`, incluyendo **Carpincho**, gato, hexágono, corazón, trébol, arco y más), **forma propia para carpetas**, soporte para íconos temáticos y **puntos de notificación** en inicio, dock y dentro de carpetas.
+- **Gestos y vibración háptica**: acciones personalizables al deslizar hacia abajo/arriba o con doble toque (panel de notificaciones, **ajustes rápidos**, buscador, rotar fondo, abrir ajustes/fondos o **mostrar/ocultar dock**) y toggle para desactivar la vibración háptica.
+- **Clima y reloj integrado**: widget adaptable en el inicio con vista detallada por hora, precipitaciones, viento, UV y pronóstico extendido (usando `wttr.in`), con formato de fecha adaptado al idioma activo.
 - **Fondos dinámicos**: rotación automática con fondos de **Wallhaven** (filtrables por categoría, resolución y API key opcional), selección desde tu galería o uso del fondo del sistema, con efecto parallax horizontal o por inclinación.
 - **Widgets nativos de Android**: selector agrupado por aplicación, configuración y redimensionamiento por celdas desde el modo edición.
+- **Multi-idioma**: soporte nativo de **Español (Argentina)** e **Inglés** (default), con selector por app en Ajustes (`LocaleManager` de Android 13+).
 - **Privacidad y respaldo**: ocultá aplicaciones protegidas con biometría/PIN del dispositivo y exportá o importá tu diseño completo en JSON (sin incluir claves personales).
 - **Accesibilidad y navegación física**: áreas táctiles amplias, etiquetas para lectores de pantalla y navegación completa con teclado o D-pad.
 
@@ -41,7 +43,8 @@ Carpincho Launcher nace para ofrecer una **pantalla de inicio rápida, limpia y 
 Carpincho Launcher solicita únicamente los permisos necesarios para sus funciones:
 
 - **Internet y estado de red** (`INTERNET`, `ACCESS_NETWORK_STATE`): solo para consultar el clima y descargar fondos de pantalla cuando lo activás.
-- **Desplegar barra de estado** (`EXPAND_STATUS_BAR`): para abrir el panel de notificaciones mediante gestos en la pantalla de inicio.
+- **Desplegar barra de estado** (`EXPAND_STATUS_BAR`): para abrir el panel de notificaciones o ajustes rápidos mediante gestos en la pantalla de inicio.
+- **Acceso a notificaciones** (`BIND_NOTIFICATION_LISTENER_SERVICE`, *opcional*): requerido por Android solo si activás **Puntos de notificación**. No lee ni guarda el contenido de los mensajes: únicamente cuenta cuántas notificaciones activas tiene cada app (ignorando notificaciones continuas y resúmenes de grupo).
 - **Visibilidad de apps y widgets**: para listar tus aplicaciones instaladas y alojar widgets nativos en el escritorio.
 
 ---
@@ -56,7 +59,7 @@ Requiere **JDK 21** y Android SDK configurado (ver [`keystore.properties.example
 # Compilar e instalar debug
 ./gradlew installDebug
 
-# Compilar e instalar release por ADB (USB o TCP)
+# Compilar (solo si hubo cambios) e instalar release por ADB (USB o TCP)
 ./deploy.sh
 ```
 
