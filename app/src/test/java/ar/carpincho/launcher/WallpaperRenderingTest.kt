@@ -4,7 +4,7 @@
  */
 package ar.carpincho.launcher
 
-import ar.carpincho.launcher.ui.home.wallpaperDecodeSize
+import ar.carpincho.launcher.data.wallhaven.wallpaperDecodeSize
 import ar.carpincho.launcher.ui.theme.WallpaperColorExtractor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

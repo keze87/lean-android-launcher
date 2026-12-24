@@ -59,10 +59,13 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import ar.carpincho.launcher.domain.grid.GridEngine
 import ar.carpincho.launcher.data.DeviceProfile
+import ar.carpincho.launcher.data.wallhaven.WallpaperDecodeSize
+import ar.carpincho.launcher.data.wallhaven.buildWallpaperDecodeRequest
+import ar.carpincho.launcher.data.wallhaven.wallpaperDecodeSize
 import ar.carpincho.launcher.ui.theme.CarpinchoBrandPalette
 import ar.carpincho.launcher.ui.components.LocalReducedMotion
 import ar.carpincho.launcher.ui.theme.WallpaperColorExtractor
-import ar.carpincho.launcher.ui.theme.WallpaperPalette
+import ar.carpincho.launcher.state.WallpaperPalette
 import coil3.SingletonImageLoader
 import coil3.asDrawable
 import coil3.compose.AsyncImage
@@ -84,31 +87,6 @@ private const val TILT_SETTLE_DEADZONE = 0.004f
 private const val TILT_SMOOTH_ALPHA = 0.16f
 private const val TILT_OVERSCAN_SCALE = 1.07f
 private const val PALETTE_CACHE_MAX_ENTRIES = 32
-
-data class WallpaperDecodeSize(val width: Int, val height: Int)
-
-/**
- * Calcula el tamaño máximo de decodificación acorde a la pantalla, cantidad de páginas, tilt y modo low-RAM.
- */
-fun wallpaperDecodeSize(
-    screenW: Int,
-    screenH: Int,
-    pageCount: Int,
-    tilt: Boolean,
-    isLowRam: Boolean = false
-): WallpaperDecodeSize {
-    val safeW = screenW.coerceAtLeast(320)
-    val safeH = screenH.coerceAtLeast(480)
-    val pageMargin = ((pageCount - 1).coerceAtLeast(0).coerceAtMost(4)) * 0.15f
-    val tiltMargin = if (tilt) 0.10f else 0f
-    val multiplier = (1f + pageMargin + tiltMargin).coerceIn(1f, 1.8f)
-    val lowRamScale = if (isLowRam) 0.75f else 1f
-    val maxWidthCap = if (isLowRam) 1440 else 2560
-    val maxHeightCap = if (isLowRam) 1920 else 2560
-    val targetW = (safeW * multiplier * lowRamScale).roundToInt().coerceIn(320, maxWidthCap)
-    val targetH = (safeH * lowRamScale).roundToInt().coerceIn(480, maxHeightCap)
-    return WallpaperDecodeSize(width = targetW, height = targetH)
-}
 
 data class WallpaperLayerTransform(
     val scaledWidthPx: Float,
@@ -225,21 +203,6 @@ private data class DisplayedWallpaperState(
     val previousKey: MemoryCache.Key? = null,
     val currentKey: MemoryCache.Key? = null
 )
-
-internal fun buildWallpaperDecodeRequest(
-    context: Context,
-    url: String,
-    decodeSize: WallpaperDecodeSize,
-    placeholderKey: MemoryCache.Key? = null
-): ImageRequest = ImageRequest.Builder(context)
-    .data(url)
-    .size(decodeSize.width, decodeSize.height)
-    .scale(Scale.FILL)
-    .precision(Precision.INEXACT)
-    .allowHardware(true)
-    .apply { if (placeholderKey != null) placeholderMemoryCacheKey(placeholderKey) }
-    .crossfade(false)
-    .build()
 
 /**
  * Filtra micro-oscilaciones del sensor dentro del deadzone y suaviza el desplazamiento real hacia el objetivo.

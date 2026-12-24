@@ -4,7 +4,6 @@
  */
 package ar.carpincho.launcher.domain.model
 
-import android.content.pm.ActivityInfo
 import androidx.compose.runtime.Immutable
 
 enum class ThemeMode(val label: String) {
@@ -38,13 +37,7 @@ enum class SurfaceStyle(val label: String) {
 enum class ScreenOrientationMode(val label: String) {
     SYSTEM("Permitir rotación"),
     PORTRAIT("Forzar vertical"),
-    LANDSCAPE("Forzar horizontal");
-
-    fun toActivityInfoOrientation(): Int = when (this) {
-        SYSTEM -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-        PORTRAIT -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
-        LANDSCAPE -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-    }
+    LANDSCAPE("Forzar horizontal")
 }
 
 @Immutable

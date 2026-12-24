@@ -754,7 +754,7 @@ class GlassAndWeatherUiHelpersTest {
 
     @Test
     fun `WallpaperColorExtractor clasifica grises representativos y fondos calidos frios y saturados con umbrales lineales`() {
-        fun solidPalette(r: Int, g: Int, b: Int): ar.carpincho.launcher.ui.theme.WallpaperPalette {
+        fun solidPalette(r: Int, g: Int, b: Int): ar.carpincho.launcher.state.WallpaperPalette {
             val argb = (0xFF shl 24) or (r shl 16) or (g shl 8) or b
             return ar.carpincho.launcher.ui.theme.WallpaperColorExtractor.extractFromPixels(IntArray(16) { argb }, 4, 4, stride = 1)
         }
@@ -983,7 +983,7 @@ class GlassAndWeatherUiHelpersTest {
 
     @Test
     fun `GlassBackdropZone selecciona luminancia por zona y el fallback conserva la opacidad solicitada`() {
-        val palette = ar.carpincho.launcher.ui.theme.WallpaperPalette(
+        val palette = ar.carpincho.launcher.state.WallpaperPalette(
             accentColor = Color(0xFF8899AA),
             isLightWallpaper = false,
             topLuminance = 0.05f,

@@ -72,7 +72,7 @@ import androidx.compose.ui.unit.dp
 import ar.carpincho.launcher.domain.model.AppearanceConfig
 import ar.carpincho.launcher.domain.model.SurfaceStyle
 import ar.carpincho.launcher.ui.theme.LocalWallpaperPalette
-import ar.carpincho.launcher.ui.theme.WallpaperPalette
+import ar.carpincho.launcher.state.WallpaperPalette
 import kotlin.math.min
 
 /**

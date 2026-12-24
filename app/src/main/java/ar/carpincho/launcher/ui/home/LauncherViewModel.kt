@@ -31,7 +31,8 @@ import ar.carpincho.launcher.domain.model.WallpaperConfig
 import ar.carpincho.launcher.domain.model.WallpaperItem
 import ar.carpincho.launcher.domain.model.WeatherState
 import ar.carpincho.launcher.domain.model.WeatherWidgetConfig
-import ar.carpincho.launcher.ui.theme.WallpaperPalette
+import ar.carpincho.launcher.state.PendingWallpaperSave
+import ar.carpincho.launcher.state.WallpaperPalette
 import ar.carpincho.launcher.widgets.WidgetAppGroup
 import ar.carpincho.launcher.widgets.WidgetHostBridge
 import ar.carpincho.launcher.widgets.WidgetManagerController
@@ -166,11 +167,4 @@ class LauncherViewModel(
         container.flushPendingSave()
         super.onCleared()
     }
-}
-
-sealed interface PendingWallpaperSave {
-    val currentSavedBytes: Long
-
-    data class FromUrl(val url: String, override val currentSavedBytes: Long) : PendingWallpaperSave
-    data class FromLocalUri(val uri: Uri, override val currentSavedBytes: Long) : PendingWallpaperSave
 }

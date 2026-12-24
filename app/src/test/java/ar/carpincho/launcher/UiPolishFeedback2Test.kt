@@ -10,7 +10,7 @@ import ar.carpincho.launcher.domain.model.GridItem
 import ar.carpincho.launcher.domain.model.HomePageModel
 import ar.carpincho.launcher.domain.model.LauncherPersistedState
 import ar.carpincho.launcher.domain.model.LayoutProfile
-import ar.carpincho.launcher.ui.home.LauncherStateManager
+import ar.carpincho.launcher.state.LauncherStateManager
 import ar.carpincho.launcher.ui.home.computeEditModeDockIconScale
 import ar.carpincho.launcher.ui.home.computeEditModeTopBarSpec
 import ar.carpincho.launcher.ui.home.resolvePageIndicatorHeightDp

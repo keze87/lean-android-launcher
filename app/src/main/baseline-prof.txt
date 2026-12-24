@@ -1,7 +1,7 @@
 HSPLar/carpincho/launcher/MainActivity;->onCreate(Landroid/os/Bundle;)V
 HSPLar/carpincho/launcher/MainActivity;->onStart()V
 HSPLar/carpincho/launcher/ui/home/LauncherViewModel;-><init>(Lar/carpincho/launcher/AppContainer;)V
-HSPLar/carpincho/launcher/ui/home/LauncherStateManager;->markLoaded(Lar/carpincho/launcher/domain/model/LauncherPersistedState;)V
+HSPLar/carpincho/launcher/state/LauncherStateManager;->markLoaded(Lar/carpincho/launcher/domain/model/LauncherPersistedState;)V
 HSPLar/carpincho/launcher/data/persistence/LauncherStateStore;->load(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 HSPLar/carpincho/launcher/data/persistence/LauncherStateSerializer;->fromJsonOrNull(Ljava/lang/String;)Lar/carpincho/launcher/domain/model/LauncherPersistedState;
 HSPLar/carpincho/launcher/data/apps/AppRepository;->loadInstalledApps(Landroid/content/Context;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;

@@ -20,9 +20,9 @@ import ar.carpincho.launcher.domain.model.LayoutProfile
 import ar.carpincho.launcher.domain.model.PageDeletionPolicy
 import ar.carpincho.launcher.domain.model.defaultWeatherClockSpanFor
 import ar.carpincho.launcher.domain.model.normalizeHiddenPackages
-import ar.carpincho.launcher.ui.home.AddAppOutcome
-import ar.carpincho.launcher.ui.home.LauncherStateManager
-import ar.carpincho.launcher.ui.home.StateMutation
+import ar.carpincho.launcher.state.AddAppOutcome
+import ar.carpincho.launcher.state.LauncherStateManager
+import ar.carpincho.launcher.state.StateMutation
 import ar.carpincho.launcher.widgets.WidgetManagerController
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.ImmutableMap

@@ -20,11 +20,11 @@ import ar.carpincho.launcher.domain.model.WallpaperConfig
 import ar.carpincho.launcher.domain.model.WallpaperItem
 import ar.carpincho.launcher.domain.model.WallpaperRotationSource
 import ar.carpincho.launcher.domain.model.WallpaperSaveResult
-import ar.carpincho.launcher.ui.home.LauncherStateManager
-import ar.carpincho.launcher.ui.home.PendingWallpaperSave
-import ar.carpincho.launcher.ui.home.StateMutation
-import ar.carpincho.launcher.ui.home.buildWallpaperDecodeRequest
-import ar.carpincho.launcher.ui.home.wallpaperDecodeSize
+import ar.carpincho.launcher.state.LauncherStateManager
+import ar.carpincho.launcher.state.PendingWallpaperSave
+import ar.carpincho.launcher.state.StateMutation
+import ar.carpincho.launcher.data.wallhaven.buildWallpaperDecodeRequest
+import ar.carpincho.launcher.data.wallhaven.wallpaperDecodeSize
 import coil3.SingletonImageLoader
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

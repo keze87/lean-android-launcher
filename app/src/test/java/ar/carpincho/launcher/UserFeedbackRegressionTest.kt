@@ -22,7 +22,8 @@ import ar.carpincho.launcher.domain.model.LayoutProfile
 import ar.carpincho.launcher.domain.model.ScreenOrientationMode
 import ar.carpincho.launcher.ui.components.formatWeatherLastUpdatedLabel
 import ar.carpincho.launcher.ui.components.resolveWidgetDatePattern
-import ar.carpincho.launcher.ui.home.LauncherStateManager
+import ar.carpincho.launcher.state.LauncherStateManager
+import ar.carpincho.launcher.ui.toActivityInfoOrientation
 import ar.carpincho.launcher.ui.home.WidgetResizeEdge
 import ar.carpincho.launcher.ui.home.computeDockLiveShiftSlots
 import ar.carpincho.launcher.ui.home.computeEdgeResizeBounds

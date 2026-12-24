@@ -8,7 +8,7 @@ import ar.carpincho.launcher.data.persistence.StateStore
 import ar.carpincho.launcher.data.persistence.SystemWallpaperBootMirror
 import ar.carpincho.launcher.domain.model.LauncherPersistedState
 import ar.carpincho.launcher.domain.model.WallpaperConfig
-import ar.carpincho.launcher.ui.home.LauncherStateManager
+import ar.carpincho.launcher.state.LauncherStateManager
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch

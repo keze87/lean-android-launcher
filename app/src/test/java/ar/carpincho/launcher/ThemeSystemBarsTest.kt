@@ -6,7 +6,7 @@ package ar.carpincho.launcher
 
 import androidx.compose.ui.graphics.Color
 import ar.carpincho.launcher.domain.model.ThemeMode
-import ar.carpincho.launcher.ui.theme.WallpaperPalette
+import ar.carpincho.launcher.state.WallpaperPalette
 import ar.carpincho.launcher.ui.theme.shouldUseLightSystemBars
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

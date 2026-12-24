@@ -11,36 +11,17 @@ import android.graphics.drawable.Drawable
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
-import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.core.graphics.createBitmap
+import ar.carpincho.launcher.state.WallpaperPalette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
-
-@Immutable
-data class WallpaperPalette(
-    val accentColor: Color,
-    val isLightWallpaper: Boolean,
-    val topLuminance: Float = 0.3f,
-    val centerLuminance: Float = 0.3f,
-    val bottomLuminance: Float = 0.3f
-) {
-    fun luminanceForRow(row: Int, totalRows: Int): Float {
-        if (totalRows <= 1) return centerLuminance
-        val ratio = row.toFloat() / (totalRows - 1).coerceAtLeast(1)
-        return when {
-            ratio < 0.34f -> topLuminance
-            ratio > 0.66f -> bottomLuminance
-            else -> centerLuminance
-        }
-    }
-}
 
 object WallpaperColorExtractor {
 

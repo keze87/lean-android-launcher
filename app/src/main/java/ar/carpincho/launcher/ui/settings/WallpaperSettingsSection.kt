@@ -82,7 +82,7 @@ import ar.carpincho.launcher.domain.model.WallpaperParallaxMode
 import ar.carpincho.launcher.domain.model.WallpaperRotationSource
 import ar.carpincho.launcher.ui.components.CarpinchoEmptyStateCard
 import ar.carpincho.launcher.ui.components.EmptyStateKind
-import ar.carpincho.launcher.ui.home.PendingWallpaperSave
+import ar.carpincho.launcher.state.PendingWallpaperSave
 import ar.carpincho.launcher.ui.theme.carpinchoFilterChipColors
 import coil3.compose.AsyncImage
 import java.util.Locale

@@ -49,12 +49,12 @@ import ar.carpincho.launcher.domain.model.WallpaperItem
 import ar.carpincho.launcher.domain.model.WeatherState
 import ar.carpincho.launcher.domain.model.WeatherWidgetConfig
 import ar.carpincho.launcher.domain.search.AppSearchEngine
-import ar.carpincho.launcher.ui.home.AddAppOutcome
-import ar.carpincho.launcher.ui.home.LauncherStateManager
+import ar.carpincho.launcher.state.AddAppOutcome
+import ar.carpincho.launcher.state.LauncherStateManager
+import ar.carpincho.launcher.state.PendingWallpaperSave
+import ar.carpincho.launcher.state.StateMutation
+import ar.carpincho.launcher.state.WallpaperPalette
 import ar.carpincho.launcher.ui.home.LauncherViewModel
-import ar.carpincho.launcher.ui.home.PendingWallpaperSave
-import ar.carpincho.launcher.ui.home.StateMutation
-import ar.carpincho.launcher.ui.theme.WallpaperPalette
 import ar.carpincho.launcher.widgets.WidgetAppGroup
 import ar.carpincho.launcher.widgets.WidgetHostBridge
 import ar.carpincho.launcher.widgets.WidgetManagerController
@@ -486,11 +486,21 @@ class AppContainer(
         }
     }
 
-    fun close() {
+    fun close(persistScope: CoroutineScope? = null) {
         weatherCoordinator.stop()
         wallpaperController.close()
         networkPolicy.stopObserving()
-        stateManager.flushPendingSaveAsync(CoroutineScope(SupervisorJob() + Dispatchers.IO))
+        if (persistScope != null) {
+            stateManager.flushPendingSaveAsync(persistScope)
+        } else {
+            val shutdownSupervisor = SupervisorJob()
+            val flushJob = stateManager.flushPendingSaveAsync(CoroutineScope(shutdownSupervisor + Dispatchers.IO))
+            if (flushJob == null) {
+                shutdownSupervisor.cancel()
+            } else {
+                flushJob.invokeOnCompletion { shutdownSupervisor.cancel() }
+            }
+        }
         trimMemoryDispatcher.unregister(iconCacheTrimListener)
         trimMemoryDispatcher.unregister(widgetCacheTrimListener)
         iconCache.close()

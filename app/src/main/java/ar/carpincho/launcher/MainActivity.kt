@@ -30,6 +30,7 @@ import ar.carpincho.launcher.data.persistence.SystemWallpaperBootMirror
 import ar.carpincho.launcher.ui.home.LauncherDimens
 import ar.carpincho.launcher.ui.home.LauncherRoot
 import ar.carpincho.launcher.ui.home.LauncherViewModel
+import ar.carpincho.launcher.ui.toActivityInfoOrientation
 import ar.carpincho.launcher.ui.home.computeHomeLayout
 import ar.carpincho.launcher.ui.settings.SettingsActivity
 import ar.carpincho.launcher.ui.settings.SettingsDestination

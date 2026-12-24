@@ -67,6 +67,7 @@ import ar.carpincho.launcher.ui.components.LocalReducedGlassEffects
 import ar.carpincho.launcher.ui.components.LocalReducedMotion
 import ar.carpincho.launcher.ui.components.rememberSystemEffectsState
 import ar.carpincho.launcher.ui.home.LauncherViewModel
+import ar.carpincho.launcher.ui.toActivityInfoOrientation
 import ar.carpincho.launcher.ui.theme.CarpinchoTheme
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableSet

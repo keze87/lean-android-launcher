@@ -2,7 +2,7 @@
  * Qué hace: Coordina el estado persistido con mutaciones puras serializadas, adaptación no destructiva de páginas por perfil y ciclos de foreground (clima/fondos).
  * Cómo se usa: Instanciado por LauncherViewModel con viewModelScope y testeable directamente en JVM con kotlinx-coroutines-test.
  */
-package ar.carpincho.launcher.ui.home
+package ar.carpincho.launcher.state
 
 import ar.carpincho.launcher.data.persistence.StateStore
 import ar.carpincho.launcher.data.wallhaven.MutableNetworkPolicy
@@ -428,7 +428,7 @@ class LauncherStateManager(
     /**
      * Se ejecuta en onCleared() sin bloquear el hilo principal; persiste cambios pendientes en un scope de IO de aplicación.
      */
-    fun flushPendingSaveAsync(persistScope: CoroutineScope) {
+    fun flushPendingSaveAsync(persistScope: CoroutineScope): Job? {
         val pending: Pair<LauncherPersistedState, Long>? = synchronized(stateLock) {
             if (persistedVersion >= stateVersion) {
                 null
@@ -438,9 +438,9 @@ class LauncherStateManager(
                 _state.value to stateVersion
             }
         }
-        if (pending == null) return
+        if (pending == null) return null
         val (snapshot, version) = pending
-        persistScope.launch(Dispatchers.IO) {
+        return persistScope.launch(Dispatchers.IO) {
             val ok = withTimeoutOrNull(FLUSH_ON_CLEAR_TIMEOUT_MS) { store.save(snapshot) } == true
             if (ok) {
                 synchronized(stateLock) {
