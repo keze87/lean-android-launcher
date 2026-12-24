@@ -4,6 +4,11 @@
  */
 package ar.carpincho.launcher.ui.settings
 
+import androidx.compose.runtime.DisposableEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.TextButton
@@ -740,26 +745,43 @@ fun AppearanceSettingsContent(
                 )
                 SettingsInsetDivider()
                 val badgesContext = LocalContext.current
-                val badgeAccessGranted = remember(badgesContext, appearance.showNotificationBadges) {
-                    ar.carpincho.launcher.data.notifications.NotificationBadgeService.isAccessGranted(badgesContext)
+                val badgesLifecycleOwner = LocalLifecycleOwner.current
+                var badgeAccessGranted by remember(badgesContext) {
+                    mutableStateOf(
+                        ar.carpincho.launcher.data.notifications.NotificationBadgeService.isAccessGranted(badgesContext)
+                    )
+                }
+                DisposableEffect(badgesLifecycleOwner, badgesContext) {
+                    val observer = LifecycleEventObserver { _, event ->
+                        if (event == Lifecycle.Event.ON_RESUME) {
+                            badgeAccessGranted =
+                                ar.carpincho.launcher.data.notifications.NotificationBadgeService.isAccessGranted(badgesContext)
+                        }
+                    }
+                    badgesLifecycleOwner.lifecycle.addObserver(observer)
+                    onDispose { badgesLifecycleOwner.lifecycle.removeObserver(observer) }
                 }
                 SettingsSwitchRow(
                     title = stringResource(R.string.settings_notification_badges),
-                    subtitle = stringResource(R.string.settings_notification_badges_sub),
-                    checked = appearance.showNotificationBadges,
-                    onCheckedChange = { onUpdateAppearance(appearance.copy(showNotificationBadges = it)) }
-                )
-                if (appearance.showNotificationBadges && !badgeAccessGranted) {
-                    SettingsInsetDivider()
-                    SettingsActionRow(
-                        icon = Icons.Rounded.Tune,
-                        title = stringResource(R.string.settings_notification_access_title),
-                        subtitle = stringResource(R.string.settings_notification_access_sub),
-                        onClick = {
-                            ar.carpincho.launcher.data.notifications.NotificationBadgeService.openAccessSettings(badgesContext)
+                    subtitle = stringResource(
+                        if (badgeAccessGranted) {
+                            R.string.settings_notification_badges_sub
+                        } else {
+                            R.string.settings_notification_access_sub
                         }
-                    )
-                }
+                    ),
+                    checked = appearance.showNotificationBadges && badgeAccessGranted,
+                    onCheckedChange = { enabled ->
+                        if (enabled) {
+                            onUpdateAppearance(appearance.copy(showNotificationBadges = true))
+                            if (!badgeAccessGranted) {
+                                ar.carpincho.launcher.data.notifications.NotificationBadgeService.openAccessSettings(badgesContext)
+                            }
+                        } else {
+                            onUpdateAppearance(appearance.copy(showNotificationBadges = false))
+                        }
+                    }
+                )
             }
         }
 
