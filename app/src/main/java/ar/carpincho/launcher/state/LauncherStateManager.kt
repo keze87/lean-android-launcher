@@ -74,6 +74,7 @@ class LauncherStateManager(
     // Arranca en false para que MainActivity.onStart() dispare clima y rotación en frío
     private val _isForeground = MutableStateFlow(false)
     val isForeground: StateFlow<Boolean> = _isForeground.asStateFlow()
+    private var foregroundClients = 0
 
     private val _wallpapers = MutableStateFlow<List<WallpaperItem>>(emptyList())
     val wallpapers: StateFlow<List<WallpaperItem>> = _wallpapers.asStateFlow()
@@ -474,8 +475,41 @@ class LauncherStateManager(
         }
     }
 
+    fun acquireForeground() {
+        val (transitioned, loadedNow) = synchronized(stateLock) {
+            foregroundClients++
+            if (!_isForeground.value) {
+                _isForeground.value = true
+                true to _isLoaded.value
+            } else {
+                false to false
+            }
+        }
+        if (transitioned) {
+            applyForegroundTransition(foreground = true, loadedNow = loadedNow)
+        }
+    }
+
+    fun releaseForeground() {
+        val transitioned = synchronized(stateLock) {
+            if (foregroundClients > 0) {
+                foregroundClients--
+            }
+            if (foregroundClients == 0 && _isForeground.value) {
+                _isForeground.value = false
+                true
+            } else {
+                false
+            }
+        }
+        if (transitioned) {
+            applyForegroundTransition(foreground = false, loadedNow = false)
+        }
+    }
+
     fun setForeground(foreground: Boolean) {
         val (changed, loadedNow) = synchronized(stateLock) {
+            foregroundClients = if (foreground) maxOf(foregroundClients, 1) else 0
             if (_isForeground.value == foreground) {
                 false to false
             } else {
@@ -484,7 +518,10 @@ class LauncherStateManager(
             }
         }
         if (!changed) return
+        applyForegroundTransition(foreground = foreground, loadedNow = loadedNow)
+    }
 
+    private fun applyForegroundTransition(foreground: Boolean, loadedNow: Boolean) {
         if (foreground) {
             networkPolicy.startObserving()
             if (loadedNow) {

@@ -265,6 +265,10 @@ class AppContainer(
         }
     }
 
+    fun acquireForeground() = stateManager.acquireForeground()
+
+    fun releaseForeground() = stateManager.releaseForeground()
+
     fun setForeground(foreground: Boolean) = stateManager.setForeground(foreground)
 
     fun flushPendingSave() = stateManager.flushPendingSave()

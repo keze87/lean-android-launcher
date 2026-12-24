@@ -385,23 +385,30 @@ class WidgetManagerController internal constructor(
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ImageBitmap>?): Boolean =
             size > MAX_PREVIEW_CACHE_ENTRIES
     }
-    private var isListening = false
+    private var listenerCount = 0
     val isListeningActive: Boolean
-        get() = isListening
+        @Synchronized get() = listenerCount > 0
 
+    @Synchronized
     fun startListening(): Boolean {
-        if (isListening) return true
+        if (listenerCount > 0) {
+            listenerCount++
+            return true
+        }
         val started = bridge.startListening()
         if (started) {
-            isListening = true
+            listenerCount = 1
         }
         return started
     }
 
+    @Synchronized
     fun stopListening() {
-        if (!isListening) return
-        bridge.stopListening()
-        isListening = false
+        if (listenerCount <= 0) return
+        listenerCount--
+        if (listenerCount == 0) {
+            bridge.stopListening()
+        }
     }
 
     override fun hasProvider(appWidgetId: Int): Boolean = bridge.hasProvider(appWidgetId)

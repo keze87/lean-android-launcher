@@ -948,4 +948,48 @@ class LauncherCoordinatorTest {
         assertEquals(7, restoredLandscape["a2"]?.col)
         assertEquals(3, restoredLandscape["a2"]?.row)
     }
+
+    @Test
+    fun `acquireForeground y releaseForeground usan conteo de referencias para multiples Activities`() = runTest {
+        val store = FakeStateStore(LauncherPersistedState())
+        var weatherStarts = 0
+        var weatherStops = 0
+        val manager = LauncherStateManager(
+            store = store,
+            scope = backgroundScope,
+            onStartWeatherLoop = { weatherStarts++ },
+            onStopWeatherLoop = { weatherStops++ },
+            nowMs = { testScheduler.currentTime }
+        )
+        manager.markLoaded(store.load())
+
+        manager.acquireForeground()
+        assertTrue(manager.isForeground.value)
+        assertEquals(1, weatherStarts)
+        assertEquals(0, weatherStops)
+
+        // Segunda pantalla entra en primer plano: no reinicia el loop
+        manager.acquireForeground()
+        assertTrue(manager.isForeground.value)
+        assertEquals(1, weatherStarts)
+        assertEquals(0, weatherStops)
+
+        // Primera pantalla se detiene: sigue en foreground por la segunda
+        manager.releaseForeground()
+        assertTrue(manager.isForeground.value)
+        assertEquals(0, weatherStops)
+
+        // Segunda pantalla se detiene: ahora sí apaga loops
+        manager.releaseForeground()
+        assertFalse(manager.isForeground.value)
+        assertEquals(1, weatherStops)
+
+        // Release extra no rompe ni baja el conteo por debajo de 0
+        manager.releaseForeground()
+        assertFalse(manager.isForeground.value)
+        assertEquals(1, weatherStops)
+        manager.acquireForeground()
+        assertTrue(manager.isForeground.value)
+        assertEquals(2, weatherStarts)
+    }
 }

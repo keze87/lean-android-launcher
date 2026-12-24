@@ -383,10 +383,21 @@ class WidgetManagerControllerTest {
         assertEquals(2, startCalls)
         assertTrue(controller.isListeningActive)
 
-        // Con escucha activa no vuelve a llamar startListening hasta detener
+        // Con escucha activa incrementa el conteo sin volver a llamar startListening en el bridge
         assertTrue(controller.startListening())
         assertEquals(2, startCalls)
 
+        // El primer stopListening mantiene viva la escucha para la segunda pantalla
+        controller.stopListening()
+        assertEquals(0, stopCalls)
+        assertTrue(controller.isListeningActive)
+
+        // Recién al soltar el último consumidor se detiene el bridge
+        controller.stopListening()
+        assertEquals(1, stopCalls)
+        assertFalse(controller.isListeningActive)
+
+        // Stops extra son inocuos y no dejan el conteo negativo
         controller.stopListening()
         assertEquals(1, stopCalls)
         assertFalse(controller.isListeningActive)
