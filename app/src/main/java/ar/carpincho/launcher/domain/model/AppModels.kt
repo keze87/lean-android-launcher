@@ -26,7 +26,13 @@ enum class IconShape(val label: String) {
     TEARDROP("Gota"),
     HEXAGON("Hexágono"),
     PILL("Cápsula"),
-    COOKIE("Galleta")
+    COOKIE("Galleta"),
+    DIAMOND("Diamante"),
+    PENTAGON("Pentágono"),
+    OCTAGON("Octágono"),
+    HEART("Corazón"),
+    CLOVER("Trébol"),
+    ARCH("Arco")
 }
 
 @Immutable

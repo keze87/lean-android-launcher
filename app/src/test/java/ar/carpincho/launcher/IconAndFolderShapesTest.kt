@@ -16,7 +16,15 @@ class IconAndFolderShapesTest {
     @Test
     fun `IconShape incluye formas curadas HEXAGON, PILL y COOKIE`() {
         val names = IconShape.entries.map { it.name }.toSet()
-        assertTrue(names.containsAll(listOf("CIRCLE", "SQUIRCLE", "ROUNDED_SQUARE", "TEARDROP", "HEXAGON", "PILL", "COOKIE")))
+        assertTrue(
+            names.containsAll(
+                listOf(
+                    "CIRCLE", "SQUIRCLE", "ROUNDED_SQUARE", "TEARDROP",
+                    "HEXAGON", "PILL", "COOKIE",
+                    "DIAMOND", "PENTAGON", "OCTAGON", "HEART", "CLOVER", "ARCH"
+                )
+            )
+        )
     }
 
     @Test

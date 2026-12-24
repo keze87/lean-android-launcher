@@ -23,6 +23,12 @@ fun IconShape.labelRes(): Int = when (this) {
     IconShape.HEXAGON -> R.string.enum_icon_shape_hexagon
     IconShape.PILL -> R.string.enum_icon_shape_pill
     IconShape.COOKIE -> R.string.enum_icon_shape_cookie
+    IconShape.DIAMOND -> R.string.enum_icon_shape_diamond
+    IconShape.PENTAGON -> R.string.enum_icon_shape_pentagon
+    IconShape.OCTAGON -> R.string.enum_icon_shape_octagon
+    IconShape.HEART -> R.string.enum_icon_shape_heart
+    IconShape.CLOVER -> R.string.enum_icon_shape_clover
+    IconShape.ARCH -> R.string.enum_icon_shape_arch
 }
 
 @StringRes

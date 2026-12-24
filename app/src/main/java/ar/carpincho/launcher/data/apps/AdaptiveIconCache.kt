@@ -1341,6 +1341,71 @@ class AdaptiveIconCache(context: Context) : TrimMemoryListener, IconLoader {
                 }
                 path.close()
             }
+
+            IconShape.DIAMOND -> {
+                val half = size / 2f
+                val inset = size * 0.04f
+                path.moveTo(half, inset)
+                path.lineTo(size - inset, half)
+                path.lineTo(half, size - inset)
+                path.lineTo(inset, half)
+                path.close()
+            }
+
+            IconShape.PENTAGON -> {
+                val half = size / 2f
+                val radius = half * 0.96f
+                for (i in 0 until 5) {
+                    val angle = Math.toRadians((72.0 * i) - 90.0)
+                    val x = half + (radius * kotlin.math.cos(angle)).toFloat()
+                    val y = half + (radius * kotlin.math.sin(angle)).toFloat()
+                    if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                }
+                path.close()
+            }
+
+            IconShape.OCTAGON -> {
+                val half = size / 2f
+                val radius = half * 0.96f
+                for (i in 0 until 8) {
+                    val angle = Math.toRadians((45.0 * i) - 22.5)
+                    val x = half + (radius * kotlin.math.cos(angle)).toFloat()
+                    val y = half + (radius * kotlin.math.sin(angle)).toFloat()
+                    if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                }
+                path.close()
+            }
+
+            IconShape.HEART -> {
+                path.moveTo(size * 0.50f, size * 0.90f)
+                path.cubicTo(size * 0.14f, size * 0.66f, size * 0.04f, size * 0.42f, size * 0.12f, size * 0.24f)
+                path.cubicTo(size * 0.20f, size * 0.08f, size * 0.40f, size * 0.08f, size * 0.50f, size * 0.26f)
+                path.cubicTo(size * 0.60f, size * 0.08f, size * 0.80f, size * 0.08f, size * 0.88f, size * 0.24f)
+                path.cubicTo(size * 0.96f, size * 0.42f, size * 0.86f, size * 0.66f, size * 0.50f, size * 0.90f)
+                path.close()
+            }
+
+            IconShape.CLOVER -> {
+                val half = size / 2f
+                val base = half * 0.78f
+                val amp = half * 0.18f
+                val steps = 64
+                for (i in 0 until steps) {
+                    val theta = (2.0 * Math.PI * i) / steps
+                    val radius = base + amp * kotlin.math.cos(4.0 * theta).toFloat()
+                    val x = half + radius * kotlin.math.cos(theta).toFloat()
+                    val y = half + radius * kotlin.math.sin(theta).toFloat()
+                    if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                }
+                path.close()
+            }
+
+            IconShape.ARCH -> {
+                val topR = size * 0.50f
+                val botR = size * 0.14f
+                val radii = floatArrayOf(topR, topR, topR, topR, botR, botR, botR, botR)
+                path.addRoundRect(rect, radii, Path.Direction.CW)
+            }
         }
         return path
     }

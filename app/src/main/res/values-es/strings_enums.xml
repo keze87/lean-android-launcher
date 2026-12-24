@@ -10,6 +10,12 @@
     <string name="enum_icon_shape_hexagon">Hexágono</string>
     <string name="enum_icon_shape_pill">Cápsula</string>
     <string name="enum_icon_shape_cookie">Galleta</string>
+    <string name="enum_icon_shape_diamond">Diamante</string>
+    <string name="enum_icon_shape_pentagon">Pentágono</string>
+    <string name="enum_icon_shape_octagon">Octágono</string>
+    <string name="enum_icon_shape_heart">Corazón</string>
+    <string name="enum_icon_shape_clover">Trébol</string>
+    <string name="enum_icon_shape_arch">Arco</string>
 
     <!-- HomeGestureAction -->
     <string name="enum_gesture_none">Desactivado</string>
