@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Qué hace: Recursos de texto base (inglés) para inicio, dock, carpetas, menú contextual y buscador. -->
+<!-- Cómo se usa: Referenciado desde Compose mediante stringResource(R.string.*). -->
+<resources>
+    <!-- Edit Mode Top Bar -->
+    <string name="edit_mode_title">Edit mode</string>
+    <string name="edit_action_widget">Widget</string>
+    <string name="edit_action_app">App</string>
+    <string name="edit_action_search">Search</string>
+    <string name="edit_action_search_apps">Search apps</string>
+    <string name="edit_action_order">Order</string>
+    <string name="edit_action_wallpapers">Wallpapers</string>
+    <string name="edit_action_settings">Settings</string>
+
+    <!-- Page Indicator & Home Grid -->
+    <string name="page_indicator_desc">Page %1$d of %2$d</string>
+    <string name="page_indicator_go_to">Go to page %1$d</string>
+    <string name="home_new_page_desc">New page</string>
+    <string name="home_new_page_short">New</string>
+    <string name="home_item_options_desc">Options for %1$s</string>
+    <string name="home_folder_options_desc">Options for folder %1$s</string>
+    <string name="home_add_app_to_page">Add app to page %1$d</string>
+    <string name="home_all_organized_title">All organized</string>
+    <string name="home_all_organized_desc">All visible apps are already placed on your pages, folders, or dock.</string>
+
+    <!-- Create Page Dialog -->
+    <string name="dialog_create_page_title">Create new page?</string>
+    <string name="dialog_create_page_body">Page %1$d will be created and this item will be moved there.</string>
+    <string name="dialog_create_page_confirm">Create and move</string>
+
+    <!-- Dock -->
+    <string name="dock_empty_hint">Long-press an app to pin it to the dock</string>
+    <string name="dock_remove">Remove from dock</string>
+    <string name="dock_move_left">Move left</string>
+    <string name="dock_move_right">Move right</string>
+
+    <!-- Folder Overlay & Dialogs -->
+    <string name="folder_empty_hint">Empty folder. Tap + to add apps.</string>
+    <string name="folder_move_back">Move backward</string>
+    <string name="folder_move_forward">Move forward</string>
+    <string name="folder_move_to_page">Move to page</string>
+    <string name="folder_send_to_dock">Send to dock</string>
+    <string name="folder_add_apps_to">Add apps to %1$s</string>
+    <string name="folder_search_app_hint">Search app…</string>
+    <string name="folder_save_name_desc">Save name</string>
+    <string name="folder_rename_desc">Rename folder</string>
+    <string name="folder_add_app_desc">Add app</string>
+    <string name="folder_close_desc">Close folder</string>
+    <string name="folder_rename_title">Rename folder</string>
+    <string name="folder_create_title">Folder name</string>
+    <string name="folder_default_name">Folder</string>
+    <string name="folder_create_confirm">Create</string>
+
+    <!-- Context Menu Sheet -->
+    <string name="context_move_to_page">Move to page</string>
+    <string name="context_page_short">Pg. %1$d</string>
+    <string name="context_new_short">+ New</string>
+    <string name="context_move_to_folder">Move to folder</string>
+    <string name="context_folder_header">Folder • %1$s</string>
+    <string name="context_folder_item_count">%1$s (%2$d)</string>
+
+    <!-- App Search Overlay -->
+    <string name="search_app_placeholder">Search application…</string>
+    <string name="search_clear_desc">Clear</string>
+    <string name="search_close_desc">Close search</string>
+    <string name="search_no_matches_title">No matches</string>
+</resources>

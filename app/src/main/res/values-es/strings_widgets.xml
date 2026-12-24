@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Qué hace: Recursos de texto en español (Argentina) para widgets nativos y selector de widgets. -->
+<!-- Cómo se usa: Android selecciona este archivo cuando el idioma activo es español. -->
+<resources>
+    <string name="widget_picker_title">Agregar widget</string>
+    <string name="widget_picker_close_desc">Cerrar selector de widgets</string>
+    <string name="widget_picker_page_label">Página:</string>
+    <string name="widget_picker_clear_filter_desc">Limpiar filtro</string>
+    <string name="widget_picker_builtin_title">Reloj, Fecha y Clima (wttr.in)</string>
+    <string name="widget_picker_builtin_subtitle">Widget integrado del Carpincho • %1$d×%2$d celdas</string>
+    <string name="widget_picker_empty_title">No encontramos widgets</string>
+    <string name="widget_picker_range_info">%1$s • Rango permitido: %2$d×%3$d a %4$d×%5$d</string>
+    <string name="widget_picker_columns">Columnas: %1$d</string>
+    <string name="widget_picker_rows">Filas: %1$d</string>
+    <string name="widget_picker_config_notice">Este widget abrirá su pantalla de configuración al colocarse.</string>
+    <string name="widget_picker_place">Colocar</string>
+    <string name="widget_picker_suggested_size">Tamaño sugerido: %1$d×%2$d • Mín %3$d×%4$d / Máx %5$d×%6$d</string>
+    <string name="widget_unavailable">Widget no disponible</string>
+    <string name="widget_remove">Quitar</string>
+    <string name="widget_remove_desc">Quitar widget</string>
+    <string name="widget_configure_desc">Configurar widget</string>
+    <string name="widget_decrease_width_desc">Angostar ancho</string>
+    <string name="widget_increase_width_desc">Ensanchar ancho</string>
+    <string name="widget_decrease_height_desc">Achicar alto</string>
+    <string name="widget_increase_height_desc">Aumentar alto</string>
+</resources>

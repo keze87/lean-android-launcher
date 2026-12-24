@@ -4,6 +4,9 @@
  */
 package ar.carpincho.launcher.ui.components
 
+import androidx.compose.ui.res.stringResource
+import ar.carpincho.launcher.R
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -98,7 +101,7 @@ fun NativeWidgetContainer(
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "Widget no disponible",
+                    text = stringResource(R.string.widget_unavailable),
                     style = MaterialTheme.typography.labelLarge,
                     color = fallbackTextColor,
                     textAlign = TextAlign.Center
@@ -110,7 +113,7 @@ fun NativeWidgetContainer(
                     ),
                     modifier = Modifier.padding(top = 6.dp)
                 ) {
-                    Text("Quitar")
+                    Text(stringResource(R.string.widget_remove))
                 }
             }
         }

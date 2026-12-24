@@ -4,6 +4,9 @@
  */
 package ar.carpincho.launcher.ui.components
 
+import androidx.compose.ui.res.stringResource
+import ar.carpincho.launcher.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -187,7 +190,7 @@ fun AppContextMenuSheet(
             if (showPageActions && onMoveToPage != null) {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                     Text(
-                        text = "Mover a página",
+                        text = stringResource(R.string.context_move_to_page),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -203,14 +206,14 @@ fun AppContextMenuSheet(
                                 enabled = idx != currentPageIndex,
                                 onClick = { onMoveToPage(idx) },
                                 colors = chipColors,
-                                label = { Text("Pág. ${idx + 1}") }
+                                label = { Text(stringResource(R.string.context_page_short, idx + 1)) }
                             )
                         }
                         FilterChip(
                             selected = false,
                             onClick = { onMoveToPage(pageCount) },
                             colors = chipColors,
-                            label = { Text("+ Nueva") }
+                            label = { Text(stringResource(R.string.context_new_short)) }
                         )
                     }
                 }
@@ -218,7 +221,7 @@ fun AppContextMenuSheet(
             if (onMoveToFolder != null || onCreateFolder != null) {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                     Text(
-                        text = "Mover a carpeta",
+                        text = stringResource(R.string.context_move_to_folder),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -234,7 +237,7 @@ fun AppContextMenuSheet(
                                 onClick = { onMoveToFolder?.invoke(folder) },
                                 colors = chipColors,
                                 leadingIcon = { Icon(Icons.Rounded.Folder, contentDescription = null) },
-                                label = { Text("${folder.name} (${folder.itemCount})") }
+                                label = { Text(stringResource(R.string.context_folder_item_count, folder.name, folder.itemCount)) }
                             )
                         }
                         if (onCreateFolder != null) {
@@ -243,7 +246,7 @@ fun AppContextMenuSheet(
                                 onClick = onCreateFolder,
                                 colors = chipColors,
                                 leadingIcon = { Icon(Icons.Rounded.CreateNewFolder, contentDescription = null) },
-                                label = { Text("+ Nueva") }
+                                label = { Text(stringResource(R.string.context_new_short)) }
                             )
                         }
                     }
@@ -311,7 +314,7 @@ fun FolderContextMenuSheet(
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        text = "Carpeta • $countLabel",
+                        text = stringResource(R.string.context_folder_header, countLabel),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -323,7 +326,7 @@ fun FolderContextMenuSheet(
             SheetActionRow(Icons.Rounded.Dock, "Fijar en el dock", onPinToDock, isGlass)
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                 Text(
-                    text = "Mover a página",
+                    text = stringResource(R.string.context_move_to_page),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -339,14 +342,14 @@ fun FolderContextMenuSheet(
                             enabled = idx != currentPageIndex,
                             onClick = { onMoveToPage(idx) },
                             colors = chipColors,
-                            label = { Text("Pág. ${idx + 1}") }
+                            label = { Text(stringResource(R.string.context_page_short, idx + 1)) }
                         )
                     }
                     FilterChip(
                         selected = false,
                         onClick = { onMoveToPage(pageCount) },
                         colors = chipColors,
-                        label = { Text("+ Nueva") }
+                        label = { Text(stringResource(R.string.context_new_short)) }
                     )
                 }
             }

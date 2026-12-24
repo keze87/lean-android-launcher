@@ -4,6 +4,9 @@
  */
 package ar.carpincho.launcher.ui.home
 
+import androidx.compose.ui.res.stringResource
+import ar.carpincho.launcher.R
+
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -315,7 +318,7 @@ fun PersistentDock(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Mantené presionada una app para fijarla en el dock",
+                        text = stringResource(R.string.dock_empty_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -718,7 +721,7 @@ fun PersistentDock(
                                     ) {
                                         Icon(
                                             imageVector = Icons.Rounded.DeleteOutline,
-                                            contentDescription = "Quitar del dock",
+                                            contentDescription = stringResource(R.string.dock_remove),
                                             tint = MaterialTheme.colorScheme.onErrorContainer,
                                             modifier = Modifier.size(13.dp)
                                         )
@@ -732,7 +735,7 @@ fun PersistentDock(
                             ) {
                                 if (index > 0) {
                                     DropdownMenuItem(
-                                        text = { Text("Mover a la izquierda") },
+                                        text = { Text(stringResource(R.string.dock_move_left)) },
                                         leadingIcon = { Icon(Icons.AutoMirrored.Rounded.ArrowBack, null) },
                                         onClick = {
                                             menuForDockId = null
@@ -742,7 +745,7 @@ fun PersistentDock(
                                 }
                                 if (index < dockItems.lastIndex) {
                                     DropdownMenuItem(
-                                        text = { Text("Mover a la derecha") },
+                                        text = { Text(stringResource(R.string.dock_move_right)) },
                                         leadingIcon = { Icon(Icons.AutoMirrored.Rounded.ArrowForward, null) },
                                         onClick = {
                                             menuForDockId = null
@@ -751,7 +754,7 @@ fun PersistentDock(
                                     )
                                 }
                                     DropdownMenuItem(
-                                        text = { Text("Quitar del dock") },
+                                        text = { Text(stringResource(R.string.dock_remove)) },
                                         leadingIcon = { Icon(Icons.Rounded.DeleteOutline, null) },
                                         onClick = {
                                             menuForDockId = null

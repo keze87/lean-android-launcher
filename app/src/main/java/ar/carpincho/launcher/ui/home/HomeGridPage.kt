@@ -5,6 +5,9 @@
  */
 package ar.carpincho.launcher.ui.home
 
+import androidx.compose.ui.res.stringResource
+import ar.carpincho.launcher.R
+
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -648,11 +651,11 @@ fun HomeGridPage(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Add,
-                                contentDescription = "Nueva página",
+                                contentDescription = stringResource(R.string.home_new_page_desc),
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
-                                text = "Nueva",
+                                text = stringResource(R.string.home_new_page_short),
                                 style = MaterialTheme.typography.labelMedium
                             )
                         }
@@ -1172,7 +1175,7 @@ fun HomeGridPage(
                                             ) {
                                                 Icon(
                                                     imageVector = Icons.Rounded.MoreHoriz,
-                                                    contentDescription = "Opciones de $displayLabel",
+                                                    contentDescription = stringResource(R.string.home_item_options_desc, displayLabel),
                                                     tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                                     modifier = Modifier.size(14.dp)
                                                 )
@@ -1307,7 +1310,7 @@ fun HomeGridPage(
                                             ) {
                                                 Icon(
                                                     imageVector = Icons.Rounded.MoreHoriz,
-                                                    contentDescription = "Opciones de carpeta ${item.name}",
+                                                    contentDescription = stringResource(R.string.home_folder_options_desc, item.name),
                                                     tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                                     modifier = Modifier.size(14.dp)
                                                 )
@@ -1741,7 +1744,7 @@ private fun WidgetResizeControlsBar(
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.Rounded.DeleteOutline,
-                        contentDescription = "Quitar widget",
+                        contentDescription = stringResource(R.string.widget_remove_desc),
                         tint = MaterialTheme.colorScheme.onErrorContainer,
                         modifier = Modifier.size(18.dp)
                     )
@@ -1759,7 +1762,7 @@ private fun WidgetResizeControlsBar(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Rounded.Tune,
-                            contentDescription = "Configurar widget",
+                            contentDescription = stringResource(R.string.widget_configure_desc),
                             tint = MaterialTheme.colorScheme.onSecondaryContainer,
                             modifier = Modifier.size(18.dp)
                         )
@@ -1781,7 +1784,7 @@ private fun WidgetResizeControlsBar(
                 onClick = { onResize(item.bounds.copy(colSpan = item.colSpan - 1)) },
                 modifier = Modifier.size(34.dp)
             ) {
-                Icon(Icons.Rounded.Remove, contentDescription = "Angostar ancho", modifier = Modifier.size(16.dp))
+                Icon(Icons.Rounded.Remove, contentDescription = stringResource(R.string.widget_decrease_width_desc), modifier = Modifier.size(16.dp))
             }
             Text(
                 text = "↔${item.colSpan}",
@@ -1801,7 +1804,7 @@ private fun WidgetResizeControlsBar(
                 },
                 modifier = Modifier.size(34.dp)
             ) {
-                Icon(Icons.Rounded.Add, contentDescription = "Ensanchar ancho", modifier = Modifier.size(16.dp))
+                Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.widget_increase_width_desc), modifier = Modifier.size(16.dp))
             }
 
             // 4. Alto (- N +)
@@ -1810,7 +1813,7 @@ private fun WidgetResizeControlsBar(
                 onClick = { onResize(item.bounds.copy(rowSpan = item.rowSpan - 1)) },
                 modifier = Modifier.size(34.dp)
             ) {
-                Icon(Icons.Rounded.Remove, contentDescription = "Achicar alto", modifier = Modifier.size(16.dp))
+                Icon(Icons.Rounded.Remove, contentDescription = stringResource(R.string.widget_decrease_height_desc), modifier = Modifier.size(16.dp))
             }
             Text(
                 text = "↕${item.rowSpan}",
@@ -1830,7 +1833,7 @@ private fun WidgetResizeControlsBar(
                 },
                 modifier = Modifier.size(34.dp)
             ) {
-                Icon(Icons.Rounded.Add, contentDescription = "Aumentar alto", modifier = Modifier.size(16.dp))
+                Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.widget_increase_height_desc), modifier = Modifier.size(16.dp))
             }
         }
     }

@@ -4,6 +4,9 @@
  */
 package ar.carpincho.launcher.ui.search
 
+import androidx.compose.ui.res.stringResource
+import ar.carpincho.launcher.R
+
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -366,12 +369,12 @@ fun AppSearchOverlay(
                         OutlinedTextField(
                             value = queryField,
                             onValueChange = { queryField = it },
-                            placeholder = { Text("Buscar aplicación...") },
+                            placeholder = { Text(stringResource(R.string.search_app_placeholder)) },
                             leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                             trailingIcon = {
                                 if (query.isNotEmpty()) {
                                     IconButton(onClick = { queryField = TextFieldValue("") }) {
-                                        Icon(Icons.Rounded.Close, contentDescription = "Limpiar")
+                                        Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.search_clear_desc))
                                     }
                                 }
                             },
@@ -419,7 +422,7 @@ fun AppSearchOverlay(
                                 .focusRequester(focusRequester)
                         )
                         IconButton(onClick = onDismiss) {
-                            Icon(Icons.Rounded.Close, contentDescription = "Cerrar buscador")
+                            Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.search_close_desc))
                         }
                     }
                 }
@@ -458,7 +461,7 @@ fun AppSearchOverlay(
                     ) {
                         CarpinchoEmptyStateCard(
                             kind = EmptyStateKind.NO_SEARCH_RESULTS,
-                            title = "Sin coincidencias",
+                            title = stringResource(R.string.search_no_matches_title),
                             description = if (query.isBlank()) {
                                 "Todavía no hay aplicaciones disponibles para mostrar."
                             } else {

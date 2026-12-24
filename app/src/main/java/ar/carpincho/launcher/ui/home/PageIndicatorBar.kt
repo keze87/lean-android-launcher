@@ -4,6 +4,9 @@
  */
 package ar.carpincho.launcher.ui.home
 
+import androidx.compose.ui.res.stringResource
+import ar.carpincho.launcher.R
+
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
@@ -96,6 +99,8 @@ fun PageIndicatorBar(
                             },
                             label = "dotColor"
                         )
+                        val pageDesc = stringResource(R.string.page_indicator_desc, idx + 1, pageCount)
+                        val goToLabel = stringResource(R.string.page_indicator_go_to, idx + 1)
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
@@ -103,11 +108,11 @@ fun PageIndicatorBar(
                                 .clip(RoundedCornerShape(12.dp))
                                 .clickable(
                                     role = Role.Tab,
-                                    onClickLabel = "Ir a página ${idx + 1}",
+                                    onClickLabel = goToLabel,
                                     onClick = { onSelectPage(idx) }
                                 )
                                 .semantics {
-                                    contentDescription = "Página ${idx + 1} de $pageCount"
+                                    contentDescription = pageDesc
                                     this.selected = selected
                                 }
                                 .padding(horizontal = 4.dp, vertical = if (isEditMode) 4.dp else 10.dp)
@@ -125,13 +130,14 @@ fun PageIndicatorBar(
             }
 
             PageIndicatorStyle.PILL -> {
+                val pillPageDesc = stringResource(R.string.page_indicator_desc, currentPage + 1, pageCount)
                 val pillContent: @Composable () -> Unit = {
                     Text(
                         text = "${currentPage + 1} / $pageCount",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier
-                            .semantics { contentDescription = "Página ${currentPage + 1} de $pageCount" }
+                            .semantics { contentDescription = pillPageDesc }
                             .padding(horizontal = 12.dp, vertical = 4.dp)
                     )
                 }

@@ -4,6 +4,9 @@
  */
 package ar.carpincho.launcher.ui.home
 
+import androidx.compose.ui.res.stringResource
+import ar.carpincho.launcher.R
+
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -122,7 +125,7 @@ fun EditModeTopBar(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Modo edición",
+                        text = stringResource(R.string.edit_mode_title),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface
@@ -134,7 +137,7 @@ fun EditModeTopBar(
                     ) {
                         Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Listo", fontSize = 13.sp, maxLines = 1, softWrap = false)
+                        Text(stringResource(R.string.action_done), fontSize = 13.sp, maxLines = 1, softWrap = false)
                     }
                 }
                 Row(
@@ -144,42 +147,42 @@ fun EditModeTopBar(
                 ) {
                     EditBarCompactTile(
                         icon = Icons.Rounded.Widgets,
-                        label = "Widget",
+                        label = stringResource(R.string.edit_action_widget),
                         highlighted = false,
                         modifier = Modifier.weight(1f),
                         onClick = onAddWidget
                     )
                     EditBarCompactTile(
                         icon = Icons.Rounded.Add,
-                        label = "App",
+                        label = stringResource(R.string.edit_action_app),
                         highlighted = false,
                         modifier = Modifier.weight(1f),
                         onClick = onAddApp
                     )
                     EditBarCompactTile(
                         icon = Icons.Rounded.Search,
-                        label = "Buscar",
+                        label = stringResource(R.string.edit_action_search),
                         highlighted = false,
                         modifier = Modifier.weight(1f),
                         onClick = onSearch
                     )
                     EditBarCompactTile(
                         icon = Icons.Rounded.SortByAlpha,
-                        label = "Orden",
+                        label = stringResource(R.string.edit_action_order),
                         highlighted = isAutoSortActive,
                         modifier = Modifier.weight(1f),
                         onClick = onToggleSort
                     )
                     EditBarCompactTile(
                         icon = Icons.Rounded.Wallpaper,
-                        label = "Fondos",
+                        label = stringResource(R.string.edit_action_wallpapers),
                         highlighted = false,
                         modifier = Modifier.weight(1f),
                         onClick = onWallpapers
                     )
                     EditBarCompactTile(
                         icon = Icons.Rounded.Settings,
-                        label = "Ajustes",
+                        label = stringResource(R.string.edit_action_settings),
                         highlighted = false,
                         modifier = Modifier.weight(1f),
                         onClick = onSettings
@@ -207,7 +210,7 @@ fun EditModeTopBar(
                     ) {
                         Icon(Icons.Rounded.Widgets, contentDescription = null, modifier = Modifier.size(spec.buttonIconSizeDp.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Widget", maxLines = 1, softWrap = false)
+                        Text(stringResource(R.string.edit_action_widget), maxLines = 1, softWrap = false)
                     }
                     FilledTonalButton(
                         onClick = onAddApp,
@@ -215,12 +218,12 @@ fun EditModeTopBar(
                     ) {
                         Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(spec.buttonIconSizeDp.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("App", maxLines = 1, softWrap = false)
+                        Text(stringResource(R.string.edit_action_app), maxLines = 1, softWrap = false)
                     }
                     EditBarActionButton(
                         icon = Icons.Rounded.Search,
-                        label = "Buscar",
-                        contentDescription = "Buscar apps",
+                        label = stringResource(R.string.edit_action_search),
+                        contentDescription = stringResource(R.string.edit_action_search_apps),
                         showLabel = spec.showAllActionLabels,
                         highlighted = false,
                         iconButtonSizeDp = spec.iconButtonSizeDp,
@@ -241,8 +244,8 @@ fun EditModeTopBar(
                     )
                     EditBarActionButton(
                         icon = Icons.Rounded.Wallpaper,
-                        label = "Fondos",
-                        contentDescription = "Fondos",
+                        label = stringResource(R.string.edit_action_wallpapers),
+                        contentDescription = stringResource(R.string.edit_action_wallpapers),
                         showLabel = spec.showAllActionLabels,
                         highlighted = false,
                         iconButtonSizeDp = spec.iconButtonSizeDp,
@@ -252,8 +255,8 @@ fun EditModeTopBar(
                     )
                     EditBarActionButton(
                         icon = Icons.Rounded.Settings,
-                        label = "Ajustes",
-                        contentDescription = "Ajustes",
+                        label = stringResource(R.string.edit_action_settings),
+                        contentDescription = stringResource(R.string.edit_action_settings),
                         showLabel = spec.showAllActionLabels,
                         highlighted = false,
                         iconButtonSizeDp = spec.iconButtonSizeDp,
@@ -268,7 +271,7 @@ fun EditModeTopBar(
                 ) {
                     Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(spec.buttonIconSizeDp.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Listo", maxLines = 1, softWrap = false)
+                    Text(stringResource(R.string.action_done), maxLines = 1, softWrap = false)
                 }
             }
         }

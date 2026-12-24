@@ -4,6 +4,9 @@
  */
 package ar.carpincho.launcher.ui.widgets
 
+import androidx.compose.ui.res.stringResource
+import ar.carpincho.launcher.R
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -175,7 +178,7 @@ fun WidgetPickerSheet(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "Agregar widget",
+                    text = stringResource(R.string.widget_picker_title),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.weight(1f)
@@ -183,7 +186,7 @@ fun WidgetPickerSheet(
                 IconButton(onClick = onDismiss) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
-                        contentDescription = "Cerrar selector de widgets"
+                        contentDescription = stringResource(R.string.widget_picker_close_desc)
                     )
                 }
             }
@@ -197,7 +200,7 @@ fun WidgetPickerSheet(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Página:", style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.widget_picker_page_label), style = MaterialTheme.typography.labelLarge)
                     val chipColors = carpinchoFilterChipColors()
                     repeat(pageCount) { idx ->
                         FilterChip(
@@ -219,7 +222,7 @@ fun WidgetPickerSheet(
                 trailingIcon = {
                     if (filterQuery.isNotEmpty()) {
                         IconButton(onClick = { filterQuery = "" }) {
-                            Icon(Icons.Rounded.Close, contentDescription = "Limpiar filtro")
+                            Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.widget_picker_clear_filter_desc))
                         }
                     }
                 },
@@ -277,14 +280,14 @@ fun WidgetPickerSheet(
                                     Spacer(modifier = Modifier.width(12.dp))
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            text = "Reloj, Fecha y Clima (wttr.in)",
+                                            text = stringResource(R.string.widget_picker_builtin_title),
                                             style = MaterialTheme.typography.titleSmall,
                                             fontWeight = FontWeight.SemiBold,
                                             color = MaterialTheme.colorScheme.onPrimaryContainer
                                         )
                                         val (weatherCols, weatherRows) = defaultWeatherClockSpanFor(gridCols)
                                         Text(
-                                            text = "Widget integrado del Carpincho • ${weatherCols}×${weatherRows} celdas",
+                                            text = stringResource(R.string.widget_picker_builtin_subtitle, weatherCols, weatherRows),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.82f)
                                         )
@@ -298,7 +301,7 @@ fun WidgetPickerSheet(
                         item(key = "empty_widgets", span = { fullSpan }) {
                             CarpinchoEmptyStateCard(
                                 kind = EmptyStateKind.MISSING_WIDGET,
-                                title = "No encontramos widgets",
+                                title = stringResource(R.string.widget_picker_empty_title),
                                 description = if (filterQuery.isBlank()) {
                                     "No hay proveedores de widgets disponibles en este dispositivo."
                                 } else {
@@ -351,7 +354,14 @@ fun WidgetPickerSheet(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "${option.appLabel} • Rango permitido: ${option.minColSpan}×${option.minRowSpan} a ${option.maxColSpan}×${option.maxRowSpan}",
+                        text = stringResource(
+                            R.string.widget_picker_range_info,
+                            option.appLabel,
+                            option.minColSpan,
+                            option.minRowSpan,
+                            option.maxColSpan,
+                            option.maxRowSpan
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -360,7 +370,7 @@ fun WidgetPickerSheet(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Columnas: $chosenCols")
+                        Text(stringResource(R.string.widget_picker_columns, chosenCols))
                         Row {
                             IconButton(
                                 enabled = chosenCols > option.minColSpan,
@@ -377,7 +387,7 @@ fun WidgetPickerSheet(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Filas: $chosenRows")
+                        Text(stringResource(R.string.widget_picker_rows, chosenRows))
                         Row {
                             IconButton(
                                 enabled = chosenRows > option.minRowSpan,
@@ -391,7 +401,7 @@ fun WidgetPickerSheet(
                     }
                     if (option.needsConfiguration) {
                         Text(
-                            text = "Este widget abrirá su pantalla de configuración al colocarse.",
+                            text = stringResource(R.string.widget_picker_config_notice),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -406,11 +416,11 @@ fun WidgetPickerSheet(
                         onDismiss()
                     }
                 ) {
-                    Text("Colocar")
+                    Text(stringResource(R.string.widget_picker_place))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { selectedOption = null }) { Text("Cancelar") }
+                TextButton(onClick = { selectedOption = null }) { Text(stringResource(R.string.action_cancel)) }
             }
         )
     }
@@ -470,7 +480,15 @@ private fun WidgetOptionCard(
                     fontWeight = FontWeight.Medium
                 )
                 Text(
-                    text = "Tamaño sugerido: ${option.defaultColSpan}×${option.defaultRowSpan} • Mín ${option.minColSpan}×${option.minRowSpan} / Máx ${option.maxColSpan}×${option.maxRowSpan}",
+                    text = stringResource(
+                        R.string.widget_picker_suggested_size,
+                        option.defaultColSpan,
+                        option.defaultRowSpan,
+                        option.minColSpan,
+                        option.minRowSpan,
+                        option.maxColSpan,
+                        option.maxRowSpan
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

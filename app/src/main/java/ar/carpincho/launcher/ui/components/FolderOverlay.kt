@@ -4,6 +4,9 @@
  */
 package ar.carpincho.launcher.ui.components
 
+import androidx.compose.ui.res.stringResource
+import ar.carpincho.launcher.R
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -496,7 +499,7 @@ fun FolderOverlay(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = "Carpeta vacía. Tocá + para sumar apps.",
+                                text = stringResource(R.string.folder_empty_hint),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center
@@ -605,7 +608,7 @@ fun FolderOverlay(
                                             ) {
                                                 Icon(
                                                     imageVector = Icons.Rounded.MoreHoriz,
-                                                    contentDescription = "Opciones de ${app?.label ?: key.substringBefore('/')}",
+                                                    contentDescription = stringResource(R.string.home_item_options_desc, app?.label ?: key.substringBefore('/')),
                                                     modifier = Modifier.size(14.dp),
                                                     tint = MaterialTheme.colorScheme.onSurface
                                                 )
@@ -619,7 +622,7 @@ fun FolderOverlay(
                                     ) {
                                         if (sortMode == AppSortMode.MANUAL && index > 0) {
                                             DropdownMenuItem(
-                                                text = { Text("Mover atrás") },
+                                                text = { Text(stringResource(R.string.folder_move_back)) },
                                                 leadingIcon = { Icon(Icons.AutoMirrored.Rounded.ArrowBack, null) },
                                                 onClick = {
                                                     menuForKey = null
@@ -629,7 +632,7 @@ fun FolderOverlay(
                                         }
                                         if (sortMode == AppSortMode.MANUAL && index < sortedKeys.lastIndex) {
                                             DropdownMenuItem(
-                                                text = { Text("Mover adelante") },
+                                                text = { Text(stringResource(R.string.folder_move_forward)) },
                                                 leadingIcon = { Icon(Icons.AutoMirrored.Rounded.ArrowForward, null) },
                                                 onClick = {
                                                     menuForKey = null
@@ -638,7 +641,7 @@ fun FolderOverlay(
                                             )
                                         }
                                         DropdownMenuItem(
-                                            text = { Text("Sacar a la página") },
+                                            text = { Text(stringResource(R.string.folder_move_to_page)) },
                                             leadingIcon = { Icon(Icons.Rounded.Output, null) },
                                             onClick = {
                                                 menuForKey = null
@@ -647,7 +650,7 @@ fun FolderOverlay(
                                         )
                                         if (!isDockFolder) {
                                             DropdownMenuItem(
-                                                text = { Text("Enviar al dock") },
+                                                text = { Text(stringResource(R.string.folder_send_to_dock)) },
                                                 leadingIcon = { Icon(Icons.Rounded.Dock, null) },
                                                 onClick = {
                                                     menuForKey = null
@@ -732,7 +735,7 @@ fun FolderOverlay(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    text = "Agregar apps a ${folder.name}",
+                    text = stringResource(R.string.folder_add_apps_to, folder.name),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -741,7 +744,7 @@ fun FolderOverlay(
                     value = pickerQuery,
                     onValueChange = { pickerQuery = it },
                     singleLine = true,
-                    placeholder = { Text("Buscar app...") },
+                    placeholder = { Text(stringResource(R.string.folder_search_app_hint)) },
                     leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp)
@@ -816,7 +819,7 @@ fun FolderOverlay(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     TextButton(onClick = { showAddAppPicker = false }) {
-                        Text("Cancelar")
+                        Text(stringResource(R.string.action_cancel))
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(
@@ -874,7 +877,7 @@ private fun FolderOverlayHeader(
                 modifier = Modifier.weight(1f)
             )
             HeaderActionPill(surfaceStyle = surfaceStyle, onClick = onSaveName) {
-                Icon(Icons.Rounded.Check, contentDescription = "Guardar nombre", tint = Color.White, modifier = Modifier.size(18.dp))
+                Icon(Icons.Rounded.Check, contentDescription = stringResource(R.string.folder_save_name_desc), tint = Color.White, modifier = Modifier.size(18.dp))
             }
         }
     } else {
@@ -916,7 +919,7 @@ private fun FolderOverlayHeader(
                     Spacer(modifier = Modifier.size(6.dp))
                     Icon(
                         imageVector = Icons.Rounded.Edit,
-                        contentDescription = "Renombrar carpeta",
+                        contentDescription = stringResource(R.string.folder_rename_desc),
                         tint = Color.White.copy(alpha = 0.88f),
                         modifier = Modifier.size(18.dp)
                     )
@@ -928,11 +931,11 @@ private fun FolderOverlayHeader(
             ) {
                 if (isEditMode) {
                     HeaderActionPill(surfaceStyle = surfaceStyle, onClick = onAddAppClick) {
-                        Icon(Icons.Rounded.Add, contentDescription = "Agregar app", tint = Color.White, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.folder_add_app_desc), tint = Color.White, modifier = Modifier.size(18.dp))
                     }
                 }
                 HeaderActionPill(surfaceStyle = surfaceStyle, onClick = onDismiss) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Cerrar carpeta", tint = Color.White, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.folder_close_desc), tint = Color.White, modifier = Modifier.size(18.dp))
                 }
             }
         }

@@ -991,7 +991,7 @@ fun LauncherRoot(
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Rounded.Add,
-                                                contentDescription = "Agregar página",
+                                                contentDescription = stringResource(R.string.add_page_label),
                                                 tint = Color.White,
                                                 modifier = Modifier.size(36.dp)
                                             )
@@ -1173,7 +1173,7 @@ fun LauncherRoot(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Search,
-                                contentDescription = "Buscar apps",
+                                contentDescription = stringResource(R.string.edit_action_search_apps),
                                 tint = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.size(18.dp)
                             )
@@ -1628,9 +1628,9 @@ fun LauncherRoot(
         pendingNewPageMove?.let { req ->
             AlertDialog(
                 onDismissRequest = { pendingNewPageMove = null },
-                title = { Text("¿Crear nueva página?") },
+                title = { Text(stringResource(R.string.dialog_create_page_title)) },
                 text = {
-                    Text("Se va a crear la página ${pageCount + 1} y se moverá este ítem ahí.")
+                    Text(stringResource(R.string.dialog_create_page_body, pageCount + 1))
                 },
                 confirmButton = {
                     Button(
@@ -1642,12 +1642,12 @@ fun LauncherRoot(
                             pendingNewPageMove = null
                         }
                     ) {
-                        Text("Crear y mover")
+                        Text(stringResource(R.string.dialog_create_page_confirm))
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { pendingNewPageMove = null }) {
-                        Text("Cancelar")
+                        Text(stringResource(R.string.action_cancel))
                     }
                 }
             )
@@ -1711,14 +1711,14 @@ private fun AddAppPickerDialog(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                text = "Agregar app a página $pageNumber",
+                text = stringResource(R.string.home_add_app_to_page, pageNumber),
                 style = MaterialTheme.typography.titleMedium
             )
             if (addableApps.isEmpty()) {
                 CarpinchoEmptyStateCard(
                     kind = EmptyStateKind.EMPTY_COLLECTION,
-                    title = "Todo organizado",
-                    description = "Todas las apps visibles ya están ubicadas en tus páginas, carpetas o dock."
+                    title = stringResource(R.string.home_all_organized_title),
+                    description = stringResource(R.string.home_all_organized_desc)
                 )
             } else {
                 LazyVerticalGrid(
@@ -1790,24 +1790,24 @@ private fun RenameFolderDialog(
     var folderName by remember(initialName) { mutableStateOf(initialName) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Renombrar carpeta") },
+        title = { Text(stringResource(R.string.folder_rename_title)) },
         text = {
             OutlinedTextField(
                 value = folderName,
                 onValueChange = { folderName = it },
-                placeholder = { Text("Carpeta") },
+                placeholder = { Text(stringResource(R.string.folder_default_name)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
         },
         confirmButton = {
             Button(onClick = { onRename(folderName.trim().ifEmpty { "Carpeta" }) }) {
-                Text("Guardar")
+                Text(stringResource(R.string.action_save))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancelar")
+                Text(stringResource(R.string.action_cancel))
             }
         }
     )
@@ -1822,24 +1822,24 @@ private fun CreateFolderDialog(
     var folderName by remember(request) { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Nombre de la carpeta") },
+        title = { Text(stringResource(R.string.folder_create_title)) },
         text = {
             OutlinedTextField(
                 value = folderName,
                 onValueChange = { folderName = it },
-                placeholder = { Text("Carpeta") },
+                placeholder = { Text(stringResource(R.string.folder_default_name)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
         },
         confirmButton = {
             Button(onClick = { onCreate(folderName.trim().ifEmpty { "Carpeta" }) }) {
-                Text("Crear")
+                Text(stringResource(R.string.folder_create_confirm))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancelar")
+                Text(stringResource(R.string.action_cancel))
             }
         }
     )

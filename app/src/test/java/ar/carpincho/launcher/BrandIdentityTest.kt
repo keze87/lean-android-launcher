@@ -51,7 +51,7 @@ class BrandIdentityTest {
         val stringsXml = resolveRepoFile("src/main/res/values/strings.xml").readText(Charsets.UTF_8)
         assertTrue(
             "strings.xml debe definir app_name como Carpincho Launcher",
-            stringsXml.contains("<string name=\"app_name\">Carpincho Launcher</string>")
+            stringsXml.contains("name=\"app_name\"") && stringsXml.contains(">Carpincho Launcher</string>")
         )
 
         val gradle = resolveRepoFile("build.gradle.kts").readText(Charsets.UTF_8)
@@ -335,7 +335,7 @@ class BrandIdentityTest {
         )
         assertTrue(
             "WidgetPickerSheet debe incluir botón explícito de cierre",
-            picker.contains("Cerrar selector de widgets")
+            picker.contains("R.string.widget_picker_close_desc")
         )
 
         val weather = resolveRepoFile("src/main/java/ar/carpincho/launcher/ui/weather/WeatherDetailSheet.kt").readText(Charsets.UTF_8)

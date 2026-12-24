@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Qué hace: Recursos de texto en español (Argentina) para inicio, dock, carpetas, menú contextual y buscador. -->
+<!-- Cómo se usa: Android selecciona este archivo cuando el idioma activo es español. -->
+<resources>
+    <!-- Edit Mode Top Bar -->
+    <string name="edit_mode_title">Modo edición</string>
+    <string name="edit_action_widget">Widget</string>
+    <string name="edit_action_app">App</string>
+    <string name="edit_action_search">Buscar</string>
+    <string name="edit_action_search_apps">Buscar apps</string>
+    <string name="edit_action_order">Orden</string>
+    <string name="edit_action_wallpapers">Fondos</string>
+    <string name="edit_action_settings">Ajustes</string>
+
+    <!-- Page Indicator & Home Grid -->
+    <string name="page_indicator_desc">Página %1$d de %2$d</string>
+    <string name="page_indicator_go_to">Ir a página %1$d</string>
+    <string name="home_new_page_desc">Nueva página</string>
+    <string name="home_new_page_short">Nueva</string>
+    <string name="home_item_options_desc">Opciones de %1$s</string>
+    <string name="home_folder_options_desc">Opciones de carpeta %1$s</string>
+    <string name="home_add_app_to_page">Agregar app a página %1$d</string>
+    <string name="home_all_organized_title">Todo organizado</string>
+    <string name="home_all_organized_desc">Todas las apps visibles ya están ubicadas en tus páginas, carpetas o dock.</string>
+
+    <!-- Create Page Dialog -->
+    <string name="dialog_create_page_title">¿Crear nueva página?</string>
+    <string name="dialog_create_page_body">Se va a crear la página %1$d y se moverá este ítem ahí.</string>
+    <string name="dialog_create_page_confirm">Crear y mover</string>
+
+    <!-- Dock -->
+    <string name="dock_empty_hint">Mantené presionada una app para fijarla en el dock</string>
+    <string name="dock_remove">Quitar del dock</string>
+    <string name="dock_move_left">Mover a la izquierda</string>
+    <string name="dock_move_right">Mover a la derecha</string>
+
+    <!-- Folder Overlay & Dialogs -->
+    <string name="folder_empty_hint">Carpeta vacía. Tocá + para sumar apps.</string>
+    <string name="folder_move_back">Mover atrás</string>
+    <string name="folder_move_forward">Mover adelante</string>
+    <string name="folder_move_to_page">Sacar a la página</string>
+    <string name="folder_send_to_dock">Enviar al dock</string>
+    <string name="folder_add_apps_to">Agregar apps a %1$s</string>
+    <string name="folder_search_app_hint">Buscar app…</string>
+    <string name="folder_save_name_desc">Guardar nombre</string>
+    <string name="folder_rename_desc">Renombrar carpeta</string>
+    <string name="folder_add_app_desc">Agregar app</string>
+    <string name="folder_close_desc">Cerrar carpeta</string>
+    <string name="folder_rename_title">Renombrar carpeta</string>
+    <string name="folder_create_title">Nombre de la carpeta</string>
+    <string name="folder_default_name">Carpeta</string>
+    <string name="folder_create_confirm">Crear</string>
+
+    <!-- Context Menu Sheet -->
+    <string name="context_move_to_page">Mover a página</string>
+    <string name="context_page_short">Pág. %1$d</string>
+    <string name="context_new_short">+ Nueva</string>
+    <string name="context_move_to_folder">Mover a carpeta</string>
+    <string name="context_folder_header">Carpeta • %1$s</string>
+    <string name="context_folder_item_count">%1$s (%2$d)</string>
+
+    <!-- App Search Overlay -->
+    <string name="search_app_placeholder">Buscar aplicación…</string>
+    <string name="search_clear_desc">Limpiar</string>
+    <string name="search_close_desc">Cerrar buscador</string>
+    <string name="search_no_matches_title">Sin coincidencias</string>
+</resources>
