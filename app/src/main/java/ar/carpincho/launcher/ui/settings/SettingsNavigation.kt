@@ -109,6 +109,33 @@ data class SettingsBackStack(
 }
 
 /**
+ * Estado inmutable de navegación y resaltado temporal al abrir un resultado del buscador de Ajustes.
+ */
+data class SettingsNavigationState(
+    val backStack: SettingsBackStack = SettingsBackStack.initial(SettingsDestination.HOME),
+    val wallpaperTab: WallpaperHubTab = WallpaperHubTab.EXPLORE,
+    val highlightTargetId: String? = null
+) {
+    fun navigateTo(
+        destination: SettingsDestination,
+        twoPane: Boolean,
+        wallpaperTab: WallpaperHubTab? = null,
+        targetId: String? = null
+    ): SettingsNavigationState = copy(
+        backStack = if (twoPane) {
+            SettingsBackStack.forTwoPaneSelection(destination)
+        } else {
+            backStack.push(destination)
+        },
+        wallpaperTab = wallpaperTab ?: this.wallpaperTab,
+        highlightTargetId = targetId
+    )
+
+    fun consumeHighlight(targetId: String): SettingsNavigationState =
+        if (highlightTargetId == targetId) copy(highlightTargetId = null) else this
+}
+
+/**
  * Resume en texto claro qué fondo se está mostrando actualmente en el launcher.
  */
 fun describeActiveWallpaper(config: WallpaperConfig): String {

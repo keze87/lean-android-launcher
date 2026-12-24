@@ -82,6 +82,7 @@ class SettingsActivity : ComponentActivity() {
 
     private val backStackState = mutableStateOf(SettingsBackStack.initial(SettingsDestination.HOME))
     private val wallpaperTabState = mutableStateOf(WallpaperHubTab.EXPLORE)
+    private val highlightTargetState = mutableStateOf<String?>(null)
     private val lockEnabledState = mutableStateOf(false)
     private val hiddenAppsUnlockedState = mutableStateOf(false)
 
@@ -138,6 +139,7 @@ class SettingsActivity : ComponentActivity() {
 
             val backStack by backStackState
             val activeWallpaperTab by wallpaperTabState
+            val highlightTargetId by highlightTargetState
             val lockEnabled by lockEnabledState
             val hiddenAppsUnlocked by hiddenAppsUnlockedState
             val deviceSecurityAvailable = remember(backStack.current) {
@@ -222,6 +224,37 @@ class SettingsActivity : ComponentActivity() {
                 )
             }
 
+            val highlightState = remember(highlightTargetId) {
+                SettingsHighlightState(
+                    targetId = highlightTargetId,
+                    onConsumed = { consumedId ->
+                        if (highlightTargetState.value == consumedId) {
+                            highlightTargetState.value = null
+                        }
+                    }
+                )
+            }
+
+            fun navigateFromSearch(
+                nextDestination: SettingsDestination,
+                wallpaperTab: WallpaperHubTab?,
+                targetId: String?
+            ) {
+                val updated = SettingsNavigationState(
+                    backStack = backStackState.value,
+                    wallpaperTab = wallpaperTabState.value,
+                    highlightTargetId = highlightTargetState.value
+                ).navigateTo(
+                    destination = nextDestination,
+                    twoPane = isTwoPaneTablet,
+                    wallpaperTab = wallpaperTab,
+                    targetId = targetId
+                )
+                backStackState.value = updated.backStack
+                wallpaperTabState.value = updated.wallpaperTab
+                highlightTargetState.value = updated.highlightTargetId
+            }
+
             CarpinchoTheme(
                 appearance = state.appearance,
                 wallpaperPalette = wallpaperPalette,
@@ -230,7 +263,8 @@ class SettingsActivity : ComponentActivity() {
                 CompositionLocalProvider(
                     LocalReducedGlassEffects provides isReducedGlass,
                     LocalReducedMotion provides systemEffects.reducedMotion,
-                    LocalHighContrastText provides systemEffects.isHighContrastTextEnabled
+                    LocalHighContrastText provides systemEffects.isHighContrastTextEnabled,
+                    LocalSettingsHighlight provides highlightState
                 ) {
                 val subtitle = resolveSettingsDestinationSubtitle(
                     destination = detailDestination,
@@ -246,8 +280,10 @@ class SettingsActivity : ComponentActivity() {
                                 hiddenAppsProtected = lockEnabled,
                                 modifier = contentModifier,
                                 onNavigate = { next ->
+                                    highlightTargetState.value = null
                                     backStackState.value = backStackState.value.push(next)
                                 },
+                                onNavigateToTarget = ::navigateFromSearch,
                                 onOpenDefaultLauncherSettings = {
                                     AppRepository.openDefaultLauncherSettings(this@SettingsActivity)
                                 }
@@ -311,7 +347,10 @@ class SettingsActivity : ComponentActivity() {
                                     activeTab = activeWallpaperTab,
                                     pendingWallpaperSaveWarning = pendingWallpaperSaveWarning,
                                     modifier = contentModifier,
-                                    onSelectTab = { wallpaperTabState.value = it },
+                                    onSelectTab = { tab ->
+                                        highlightTargetState.value = null
+                                        wallpaperTabState.value = tab
+                                    },
                                     onApplyFilter = viewModel.wallpaper::applyWallhavenFilter,
                                     onApplyWallpaperUrl = viewModel.wallpaper::applyWallpaperUrl,
                                     onSaveAndSetDefault = viewModel.wallpaper::saveAndSetDefaultWallpaper,
@@ -470,8 +509,10 @@ class SettingsActivity : ComponentActivity() {
                                     showTrailingChevrons = false,
                                     modifier = Modifier.weight(1f),
                                     onNavigate = { next ->
+                                        highlightTargetState.value = null
                                         backStackState.value = SettingsBackStack.forTwoPaneSelection(next)
                                     },
+                                    onNavigateToTarget = ::navigateFromSearch,
                                     onOpenDefaultLauncherSettings = {
                                         AppRepository.openDefaultLauncherSettings(this@SettingsActivity)
                                     }

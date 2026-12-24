@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -133,6 +134,7 @@ fun SettingsHomeContent(
     showTrailingChevrons: Boolean = true,
     modifier: Modifier = Modifier,
     onNavigate: (SettingsDestination) -> Unit,
+    onNavigateToTarget: (SettingsDestination, WallpaperHubTab?, String?) -> Unit = { dest, _, _ -> onNavigate(dest) },
     onOpenDefaultLauncherSettings: () -> Unit
 ) {
     val gridCfg = state.gridConfigFor(activeProfile)
@@ -249,10 +251,14 @@ fun SettingsHomeContent(
                                 selected = false,
                                 showTrailingChevron = showTrailingChevrons,
                                 onClick = {
-                                    if (entry.opensLanguageDialog) {
-                                        showLanguageDialog = true
-                                    } else {
-                                        onNavigate(entry.destination)
+                                    when {
+                                        entry.opensLanguageDialog -> showLanguageDialog = true
+                                        entry.opensDefaultLauncher -> onOpenDefaultLauncherSettings()
+                                        else -> onNavigateToTarget(
+                                            entry.destination,
+                                            entry.wallpaperTab,
+                                            entry.targetId
+                                        )
                                     }
                                 }
                             )
@@ -411,115 +417,158 @@ fun GridSettingsContent(
     modifier: Modifier = Modifier,
     onUpdateGrid: (GridConfig) -> Unit
 ) {
+    val listState = rememberLazyListState()
+    ScrollToSettingsTargetEffect(listState) { targetId ->
+        when (targetId) {
+            SettingsTargetIds.GRID_COLUMNS,
+            SettingsTargetIds.GRID_ROWS -> 1
+            SettingsTargetIds.FOLDER_COLUMNS,
+            SettingsTargetIds.FOLDER_ROWS,
+            SettingsTargetIds.FOLDER_AUTO_DELETE -> 3
+            SettingsTargetIds.ICON_SIZE,
+            SettingsTargetIds.SPACING_HORIZONTAL,
+            SettingsTargetIds.SPACING_VERTICAL,
+            SettingsTargetIds.ICON_LABEL_GAP,
+            SettingsTargetIds.MARGIN_HORIZONTAL,
+            SettingsTargetIds.MARGIN_VERTICAL -> 5
+            SettingsTargetIds.SHOW_LABELS -> 7
+            else -> null
+        }
+    }
     LazyColumn(
+        state = listState,
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 28.dp)
     ) {
         item { SettingsSectionHeader(resolveGridSectionTitle()) }
         item {
             SettingsCard {
-                SettingsSliderRow(
-                    label = stringResource(R.string.settings_grid_columns),
-                    value = gridConfig.columns,
-                    range = 3..10,
-                    onValueChangeFinished = { onUpdateGrid(gridConfig.copy(columns = it)) }
-                )
+                SettingsTargetAnchor(SettingsTargetIds.GRID_COLUMNS) {
+                    SettingsSliderRow(
+                        label = stringResource(R.string.settings_grid_columns),
+                        value = gridConfig.columns,
+                        range = 3..10,
+                        onValueChangeFinished = { onUpdateGrid(gridConfig.copy(columns = it)) }
+                    )
+                }
                 SettingsInsetDivider()
-                SettingsSliderRow(
-                    label = stringResource(R.string.settings_grid_rows),
-                    value = gridConfig.rows,
-                    range = 3..10,
-                    onValueChangeFinished = { onUpdateGrid(gridConfig.copy(rows = it)) }
-                )
+                SettingsTargetAnchor(SettingsTargetIds.GRID_ROWS) {
+                    SettingsSliderRow(
+                        label = stringResource(R.string.settings_grid_rows),
+                        value = gridConfig.rows,
+                        range = 3..10,
+                        onValueChangeFinished = { onUpdateGrid(gridConfig.copy(rows = it)) }
+                    )
+                }
             }
         }
 
         item { SettingsSectionHeader(stringResource(R.string.settings_folders_section)) }
         item {
             SettingsCard {
-                SettingsSliderRow(
-                    label = stringResource(R.string.settings_folders_columns),
-                    value = gridConfig.folderColumns,
-                    range = 2..6,
-                    onValueChange = { onUpdateGrid(gridConfig.copy(folderColumns = it)) }
-                )
+                SettingsTargetAnchor(SettingsTargetIds.FOLDER_COLUMNS) {
+                    SettingsSliderRow(
+                        label = stringResource(R.string.settings_folders_columns),
+                        value = gridConfig.folderColumns,
+                        range = 2..6,
+                        onValueChange = { onUpdateGrid(gridConfig.copy(folderColumns = it)) }
+                    )
+                }
                 SettingsInsetDivider()
-                SettingsSliderRow(
-                    label = stringResource(R.string.settings_folders_rows),
-                    value = gridConfig.folderRows,
-                    range = 2..6,
-                    onValueChange = { onUpdateGrid(gridConfig.copy(folderRows = it)) }
-                )
+                SettingsTargetAnchor(SettingsTargetIds.FOLDER_ROWS) {
+                    SettingsSliderRow(
+                        label = stringResource(R.string.settings_folders_rows),
+                        value = gridConfig.folderRows,
+                        range = 2..6,
+                        onValueChange = { onUpdateGrid(gridConfig.copy(folderRows = it)) }
+                    )
+                }
                 SettingsInsetDivider()
-                SettingsSwitchRow(
-                    title = stringResource(R.string.settings_folders_auto_delete),
-                    checked = gridConfig.autoDeleteEmptyFolders,
-                    onCheckedChange = { onUpdateGrid(gridConfig.copy(autoDeleteEmptyFolders = it)) }
-                )
+                SettingsTargetAnchor(SettingsTargetIds.FOLDER_AUTO_DELETE) {
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.settings_folders_auto_delete),
+                        checked = gridConfig.autoDeleteEmptyFolders,
+                        onCheckedChange = { onUpdateGrid(gridConfig.copy(autoDeleteEmptyFolders = it)) }
+                    )
+                }
             }
         }
 
         item { SettingsSectionHeader(stringResource(R.string.settings_icons_spacing_section)) }
         item {
             SettingsCard {
-                SettingsSliderRow(
-                    label = stringResource(R.string.settings_icon_size),
-                    value = gridConfig.iconSizeDp,
-                    range = 36..120,
-                    unitSuffix = "dp",
-                    onValueChange = { onUpdateGrid(gridConfig.copy(iconSizeDp = it)) }
-                )
+                SettingsTargetAnchor(SettingsTargetIds.ICON_SIZE) {
+                    SettingsSliderRow(
+                        label = stringResource(R.string.settings_icon_size),
+                        value = gridConfig.iconSizeDp,
+                        range = 36..120,
+                        unitSuffix = "dp",
+                        onValueChange = { onUpdateGrid(gridConfig.copy(iconSizeDp = it)) }
+                    )
+                }
                 SettingsInsetDivider()
-                SettingsSliderRow(
-                    label = stringResource(R.string.settings_spacing_horizontal),
-                    value = gridConfig.horizontalSpacingDp,
-                    range = 2..32,
-                    unitSuffix = "dp",
-                    onValueChange = { onUpdateGrid(gridConfig.copy(horizontalSpacingDp = it)) }
-                )
+                SettingsTargetAnchor(SettingsTargetIds.SPACING_HORIZONTAL) {
+                    SettingsSliderRow(
+                        label = stringResource(R.string.settings_spacing_horizontal),
+                        value = gridConfig.horizontalSpacingDp,
+                        range = 2..32,
+                        unitSuffix = "dp",
+                        onValueChange = { onUpdateGrid(gridConfig.copy(horizontalSpacingDp = it)) }
+                    )
+                }
                 SettingsInsetDivider()
-                SettingsSliderRow(
-                    label = stringResource(R.string.settings_spacing_vertical),
-                    value = gridConfig.verticalSpacingDp,
-                    range = 2..32,
-                    unitSuffix = "dp",
-                    onValueChange = { onUpdateGrid(gridConfig.copy(verticalSpacingDp = it)) }
-                )
+                SettingsTargetAnchor(SettingsTargetIds.SPACING_VERTICAL) {
+                    SettingsSliderRow(
+                        label = stringResource(R.string.settings_spacing_vertical),
+                        value = gridConfig.verticalSpacingDp,
+                        range = 2..32,
+                        unitSuffix = "dp",
+                        onValueChange = { onUpdateGrid(gridConfig.copy(verticalSpacingDp = it)) }
+                    )
+                }
                 SettingsInsetDivider()
-                SettingsSliderRow(
-                    label = stringResource(R.string.settings_icon_label_gap),
-                    value = gridConfig.iconLabelGapDp,
-                    range = 0..16,
-                    unitSuffix = "dp",
-                    onValueChange = { onUpdateGrid(gridConfig.copy(iconLabelGapDp = it)) }
-                )
+                SettingsTargetAnchor(SettingsTargetIds.ICON_LABEL_GAP) {
+                    SettingsSliderRow(
+                        label = stringResource(R.string.settings_icon_label_gap),
+                        value = gridConfig.iconLabelGapDp,
+                        range = 0..16,
+                        unitSuffix = "dp",
+                        onValueChange = { onUpdateGrid(gridConfig.copy(iconLabelGapDp = it)) }
+                    )
+                }
                 SettingsInsetDivider()
-                SettingsSliderRow(
-                    label = stringResource(R.string.settings_margin_horizontal),
-                    value = gridConfig.marginHorizontalDp,
-                    range = 4..48,
-                    unitSuffix = "dp",
-                    onValueChange = { onUpdateGrid(gridConfig.copy(marginHorizontalDp = it)) }
-                )
+                SettingsTargetAnchor(SettingsTargetIds.MARGIN_HORIZONTAL) {
+                    SettingsSliderRow(
+                        label = stringResource(R.string.settings_margin_horizontal),
+                        value = gridConfig.marginHorizontalDp,
+                        range = 4..48,
+                        unitSuffix = "dp",
+                        onValueChange = { onUpdateGrid(gridConfig.copy(marginHorizontalDp = it)) }
+                    )
+                }
                 SettingsInsetDivider()
-                SettingsSliderRow(
-                    label = stringResource(R.string.settings_margin_vertical),
-                    value = gridConfig.marginVerticalDp,
-                    range = 4..48,
-                    unitSuffix = "dp",
-                    onValueChange = { onUpdateGrid(gridConfig.copy(marginVerticalDp = it)) }
-                )
+                SettingsTargetAnchor(SettingsTargetIds.MARGIN_VERTICAL) {
+                    SettingsSliderRow(
+                        label = stringResource(R.string.settings_margin_vertical),
+                        value = gridConfig.marginVerticalDp,
+                        range = 4..48,
+                        unitSuffix = "dp",
+                        onValueChange = { onUpdateGrid(gridConfig.copy(marginVerticalDp = it)) }
+                    )
+                }
             }
         }
 
         item { SettingsSectionHeader(stringResource(R.string.settings_labels_section)) }
         item {
             SettingsCard {
-                SettingsSwitchRow(
-                    title = stringResource(R.string.settings_labels_show),
-                    checked = gridConfig.showLabels,
-                    onCheckedChange = { onUpdateGrid(gridConfig.copy(showLabels = it)) }
-                )
+                SettingsTargetAnchor(SettingsTargetIds.SHOW_LABELS) {
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.settings_labels_show),
+                        checked = gridConfig.showLabels,
+                        onCheckedChange = { onUpdateGrid(gridConfig.copy(showLabels = it)) }
+                    )
+                }
             }
         }
     }
@@ -540,22 +589,45 @@ fun PagesAndDockSettingsContent(
     onUpdatePageIndicatorStyle: (PageIndicatorStyle) -> Unit = {}
 ) {
     var deletionPolicy by remember { mutableStateOf(PageDeletionPolicy.MOVE_TO_ADJACENT) }
+    val listState = rememberLazyListState()
+    ScrollToSettingsTargetEffect(listState) { targetId ->
+        when (targetId) {
+            SettingsTargetIds.SORT_MODE -> 1
+            SettingsTargetIds.DOCK_ENABLED,
+            SettingsTargetIds.DOCK_COUNT,
+            SettingsTargetIds.DOCK_ICON_SIZE,
+            SettingsTargetIds.DOCK_PADDING_TOP,
+            SettingsTargetIds.DOCK_PADDING_BOTTOM,
+            SettingsTargetIds.DOCK_SHOW_LABELS,
+            SettingsTargetIds.DOCK_POSITION,
+            SettingsTargetIds.DOCK_SEARCH_PILL,
+            SettingsTargetIds.DOCK_SUGGESTED_APPS -> 3
+            SettingsTargetIds.PAGES_MANAGE,
+            SettingsTargetIds.PAGES_INFINITE,
+            SettingsTargetIds.PAGES_INDICATOR,
+            SettingsTargetIds.PAGES_ON_DELETE -> 5
+            else -> null
+        }
+    }
 
     LazyColumn(
+        state = listState,
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 28.dp)
     ) {
         item { SettingsSectionHeader(stringResource(R.string.settings_auto_sort_section)) }
         item {
             SettingsCard {
-                SettingsPickerRow(
-                    title = stringResource(R.string.settings_auto_sort_criteria),
-                    selectedLabel = stringResource(state.sortMode.labelRes()),
-                    options = AppSortMode.entries,
-                    selectedOption = state.sortMode,
-                    optionLabel = { stringResource(it.labelRes()) },
-                    onSelect = onSelectSortMode
-                )
+                SettingsTargetAnchor(SettingsTargetIds.SORT_MODE) {
+                    SettingsPickerRow(
+                        title = stringResource(R.string.settings_auto_sort_criteria),
+                        selectedLabel = stringResource(state.sortMode.labelRes()),
+                        options = AppSortMode.entries,
+                        selectedOption = state.sortMode,
+                        optionLabel = { stringResource(it.labelRes()) },
+                        onSelect = onSelectSortMode
+                    )
+                }
             }
         }
 
@@ -563,129 +635,155 @@ fun PagesAndDockSettingsContent(
         item {
             val activeDock = state.dockConfigFor(activeProfile)
             SettingsCard {
-                SettingsSwitchRow(
-                    title = stringResource(R.string.settings_dock_enabled),
-                    subtitle = stringResource(R.string.settings_dock_enabled_sub),
-                    checked = activeDock.enabled,
-                    onCheckedChange = { onUpdateDock(activeDock.copy(enabled = it)) }
-                )
+                SettingsTargetAnchor(SettingsTargetIds.DOCK_ENABLED) {
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.settings_dock_enabled),
+                        subtitle = stringResource(R.string.settings_dock_enabled_sub),
+                        checked = activeDock.enabled,
+                        onCheckedChange = { onUpdateDock(activeDock.copy(enabled = it)) }
+                    )
+                }
                 SettingsInsetDivider()
-                SettingsSliderRow(
-                    label = stringResource(R.string.settings_dock_count),
-                    value = activeDock.maxSlots,
-                    range = 1..12,
-                    onValueChangeFinished = { onUpdateDock(activeDock.copy(maxSlots = it)) }
-                )
+                SettingsTargetAnchor(SettingsTargetIds.DOCK_COUNT) {
+                    SettingsSliderRow(
+                        label = stringResource(R.string.settings_dock_count),
+                        value = activeDock.maxSlots,
+                        range = 1..12,
+                        onValueChangeFinished = { onUpdateDock(activeDock.copy(maxSlots = it)) }
+                    )
+                }
                 SettingsInsetDivider()
-                SettingsSliderRow(
-                    label = stringResource(R.string.settings_dock_icon_size),
-                    value = activeDock.iconSizeDp,
-                    range = 32..120,
-                    unitSuffix = "dp",
-                    onValueChange = { onUpdateDock(activeDock.copy(iconSizeDp = it)) }
-                )
+                SettingsTargetAnchor(SettingsTargetIds.DOCK_ICON_SIZE) {
+                    SettingsSliderRow(
+                        label = stringResource(R.string.settings_dock_icon_size),
+                        value = activeDock.iconSizeDp,
+                        range = 32..120,
+                        unitSuffix = "dp",
+                        onValueChange = { onUpdateDock(activeDock.copy(iconSizeDp = it)) }
+                    )
+                }
                 SettingsInsetDivider()
-                SettingsSliderRow(
-                    label = stringResource(R.string.settings_dock_padding_top),
-                    value = activeDock.paddingTopDp,
-                    range = 0..48,
-                    unitSuffix = "dp",
-                    onValueChange = { onUpdateDock(activeDock.copy(paddingTopDp = it)) }
-                )
+                SettingsTargetAnchor(SettingsTargetIds.DOCK_PADDING_TOP) {
+                    SettingsSliderRow(
+                        label = stringResource(R.string.settings_dock_padding_top),
+                        value = activeDock.paddingTopDp,
+                        range = 0..48,
+                        unitSuffix = "dp",
+                        onValueChange = { onUpdateDock(activeDock.copy(paddingTopDp = it)) }
+                    )
+                }
                 SettingsInsetDivider()
-                SettingsSliderRow(
-                    label = stringResource(R.string.settings_dock_padding_bottom),
-                    value = activeDock.paddingBottomDp,
-                    range = 0..48,
-                    unitSuffix = "dp",
-                    onValueChange = { onUpdateDock(activeDock.copy(paddingBottomDp = it)) }
-                )
+                SettingsTargetAnchor(SettingsTargetIds.DOCK_PADDING_BOTTOM) {
+                    SettingsSliderRow(
+                        label = stringResource(R.string.settings_dock_padding_bottom),
+                        value = activeDock.paddingBottomDp,
+                        range = 0..48,
+                        unitSuffix = "dp",
+                        onValueChange = { onUpdateDock(activeDock.copy(paddingBottomDp = it)) }
+                    )
+                }
                 SettingsInsetDivider()
-                SettingsSwitchRow(
-                    title = stringResource(R.string.settings_dock_show_labels),
-                    checked = activeDock.showLabels,
-                    onCheckedChange = { onUpdateDock(activeDock.copy(showLabels = it)) }
-                )
+                SettingsTargetAnchor(SettingsTargetIds.DOCK_SHOW_LABELS) {
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.settings_dock_show_labels),
+                        checked = activeDock.showLabels,
+                        onCheckedChange = { onUpdateDock(activeDock.copy(showLabels = it)) }
+                    )
+                }
                 SettingsInsetDivider()
-                SettingsPickerRow(
-                    title = stringResource(R.string.settings_dock_position),
-                    subtitle = stringResource(R.string.settings_dock_position_hint),
-                    selectedLabel = stringResource(activeDock.position.labelRes()),
-                    options = ar.carpincho.launcher.domain.model.DockPosition.entries,
-                    selectedOption = activeDock.position,
-                    optionLabel = { stringResource(it.labelRes()) },
-                    onSelect = { onUpdateDock(activeDock.copy(position = it)) }
-                )
+                SettingsTargetAnchor(SettingsTargetIds.DOCK_POSITION) {
+                    SettingsPickerRow(
+                        title = stringResource(R.string.settings_dock_position),
+                        subtitle = stringResource(R.string.settings_dock_position_hint),
+                        selectedLabel = stringResource(activeDock.position.labelRes()),
+                        options = ar.carpincho.launcher.domain.model.DockPosition.entries,
+                        selectedOption = activeDock.position,
+                        optionLabel = { stringResource(it.labelRes()) },
+                        onSelect = { onUpdateDock(activeDock.copy(position = it)) }
+                    )
+                }
                 SettingsInsetDivider()
-                SettingsSwitchRow(
-                    title = stringResource(R.string.settings_dock_search_pill),
-                    subtitle = stringResource(R.string.settings_dock_search_pill_sub),
-                    checked = activeDock.showSearchPill,
-                    onCheckedChange = { onUpdateDock(activeDock.copy(showSearchPill = it)) }
-                )
+                SettingsTargetAnchor(SettingsTargetIds.DOCK_SEARCH_PILL) {
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.settings_dock_search_pill),
+                        subtitle = stringResource(R.string.settings_dock_search_pill_sub),
+                        checked = activeDock.showSearchPill,
+                        onCheckedChange = { onUpdateDock(activeDock.copy(showSearchPill = it)) }
+                    )
+                }
                 SettingsInsetDivider()
-                SettingsSwitchRow(
-                    title = stringResource(R.string.settings_dock_suggested_apps),
-                    subtitle = stringResource(R.string.settings_dock_suggested_apps_sub),
-                    checked = activeDock.useSuggestedApps,
-                    onCheckedChange = { onUpdateDock(activeDock.copy(useSuggestedApps = it)) }
-                )
+                SettingsTargetAnchor(SettingsTargetIds.DOCK_SUGGESTED_APPS) {
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.settings_dock_suggested_apps),
+                        subtitle = stringResource(R.string.settings_dock_suggested_apps_sub),
+                        checked = activeDock.useSuggestedApps,
+                        onCheckedChange = { onUpdateDock(activeDock.copy(useSuggestedApps = it)) }
+                    )
+                }
             }
         }
 
         item { SettingsSectionHeader(stringResource(R.string.settings_pages_section, state.pages.size)) }
         item {
             SettingsCard {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.settings_pages_manage),
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.Medium
-                        )
-                        Text(
-                            text = stringResource(R.string.settings_pages_count_desc, state.pages.size),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Button(onClick = onAddPage) {
-                        Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(stringResource(R.string.settings_pages_new))
+                SettingsTargetAnchor(SettingsTargetIds.PAGES_MANAGE) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.settings_pages_manage),
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                text = stringResource(R.string.settings_pages_count_desc, state.pages.size),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Button(onClick = onAddPage) {
+                            Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(stringResource(R.string.settings_pages_new))
+                        }
                     }
                 }
                 SettingsInsetDivider()
-                SettingsSwitchRow(
-                    title = stringResource(R.string.settings_pages_infinite),
-                    checked = state.cyclicPages,
-                    onCheckedChange = onUpdateCyclicPages
-                )
+                SettingsTargetAnchor(SettingsTargetIds.PAGES_INFINITE) {
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.settings_pages_infinite),
+                        checked = state.cyclicPages,
+                        onCheckedChange = onUpdateCyclicPages
+                    )
+                }
                 SettingsInsetDivider()
                 val activeGrid = state.gridConfigFor(activeProfile)
-                SettingsPickerRow(
-                    title = stringResource(R.string.settings_pages_indicator),
-                    selectedLabel = stringResource(activeGrid.pageIndicatorStyle.labelRes()),
-                    options = PageIndicatorStyle.entries,
-                    selectedOption = activeGrid.pageIndicatorStyle,
-                    optionLabel = { stringResource(it.labelRes()) },
-                    onSelect = onUpdatePageIndicatorStyle
-                )
+                SettingsTargetAnchor(SettingsTargetIds.PAGES_INDICATOR) {
+                    SettingsPickerRow(
+                        title = stringResource(R.string.settings_pages_indicator),
+                        selectedLabel = stringResource(activeGrid.pageIndicatorStyle.labelRes()),
+                        options = PageIndicatorStyle.entries,
+                        selectedOption = activeGrid.pageIndicatorStyle,
+                        optionLabel = { stringResource(it.labelRes()) },
+                        onSelect = onUpdatePageIndicatorStyle
+                    )
+                }
                 SettingsInsetDivider()
-                SettingsPickerRow(
-                    title = stringResource(R.string.settings_pages_on_delete),
-                    selectedLabel = stringResource(deletionPolicy.labelRes()),
-                    options = PageDeletionPolicy.entries,
-                    selectedOption = deletionPolicy,
-                    optionLabel = { stringResource(it.labelRes()) },
-                    onSelect = { deletionPolicy = it }
-                )
+                SettingsTargetAnchor(SettingsTargetIds.PAGES_ON_DELETE) {
+                    SettingsPickerRow(
+                        title = stringResource(R.string.settings_pages_on_delete),
+                        selectedLabel = stringResource(deletionPolicy.labelRes()),
+                        options = PageDeletionPolicy.entries,
+                        selectedOption = deletionPolicy,
+                        optionLabel = { stringResource(it.labelRes()) },
+                        onSelect = { deletionPolicy = it }
+                    )
+                }
                 state.pages.forEachIndexed { idx, page ->
                     SettingsInsetDivider()
                     Row(
@@ -727,101 +825,134 @@ fun AppearanceSettingsContent(
     modifier: Modifier = Modifier,
     onUpdateAppearance: (AppearanceConfig) -> Unit
 ) {
+    val listState = rememberLazyListState()
+    ScrollToSettingsTargetEffect(listState) { targetId ->
+        when (targetId) {
+            SettingsTargetIds.THEME_MODE,
+            SettingsTargetIds.ACCENT_PALETTE,
+            SettingsTargetIds.ORIENTATION_MODE -> 1
+            SettingsTargetIds.ICON_SHAPE,
+            SettingsTargetIds.FOLDER_SHAPE,
+            SettingsTargetIds.THEMED_ICONS,
+            SettingsTargetIds.NOTIFICATION_BADGES -> 3
+            SettingsTargetIds.SURFACE_STYLE,
+            SettingsTargetIds.OPACITY_DOCK,
+            SettingsTargetIds.OPACITY_FOLDERS,
+            SettingsTargetIds.OPACITY_WIDGETS,
+            SettingsTargetIds.GLASS_BLUR,
+            SettingsTargetIds.REDUCE_GLASS,
+            SettingsTargetIds.HAPTICS -> 5
+            else -> null
+        }
+    }
     LazyColumn(
+        state = listState,
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 28.dp)
     ) {
         item { SettingsSectionHeader(stringResource(R.string.settings_colors_theme_section)) }
         item {
             SettingsCard {
-                SettingsPickerRow(
-                    title = stringResource(R.string.settings_theme),
-                    selectedLabel = stringResource(appearance.themeMode.labelRes()),
-                    options = ThemeMode.entries,
-                    selectedOption = appearance.themeMode,
-                    optionLabel = { stringResource(it.labelRes()) },
-                    onSelect = { onUpdateAppearance(appearance.copy(themeMode = it)) }
-                )
+                SettingsTargetAnchor(SettingsTargetIds.THEME_MODE) {
+                    SettingsPickerRow(
+                        title = stringResource(R.string.settings_theme),
+                        selectedLabel = stringResource(appearance.themeMode.labelRes()),
+                        options = ThemeMode.entries,
+                        selectedOption = appearance.themeMode,
+                        optionLabel = { stringResource(it.labelRes()) },
+                        onSelect = { onUpdateAppearance(appearance.copy(themeMode = it)) }
+                    )
+                }
                 SettingsInsetDivider()
-                SettingsPickerRow(
-                    title = stringResource(R.string.settings_color_palette),
-                    selectedLabel = appearance.accentPalette.label,
-                    options = AccentPalette.entries,
-                    selectedOption = appearance.accentPalette,
-                    optionLabel = { it.label },
-                    onSelect = { onUpdateAppearance(appearance.copy(accentPalette = it)) }
-                )
+                SettingsTargetAnchor(SettingsTargetIds.ACCENT_PALETTE) {
+                    SettingsPickerRow(
+                        title = stringResource(R.string.settings_color_palette),
+                        selectedLabel = appearance.accentPalette.label,
+                        options = AccentPalette.entries,
+                        selectedOption = appearance.accentPalette,
+                        optionLabel = { it.label },
+                        onSelect = { onUpdateAppearance(appearance.copy(accentPalette = it)) }
+                    )
+                }
                 SettingsInsetDivider()
-                SettingsPickerRow(
-                    title = stringResource(R.string.settings_orientation_title),
-                    subtitle = stringResource(R.string.settings_orientation_sub),
-                    selectedLabel = stringResource(appearance.orientationMode.labelRes()),
-                    options = ar.carpincho.launcher.domain.model.ScreenOrientationMode.entries,
-                    selectedOption = appearance.orientationMode,
-                    optionLabel = { stringResource(it.labelRes()) },
-                    onSelect = { onUpdateAppearance(appearance.copy(orientationMode = it)) }
-                )
+                SettingsTargetAnchor(SettingsTargetIds.ORIENTATION_MODE) {
+                    SettingsPickerRow(
+                        title = stringResource(R.string.settings_orientation_title),
+                        subtitle = stringResource(R.string.settings_orientation_sub),
+                        selectedLabel = stringResource(appearance.orientationMode.labelRes()),
+                        options = ar.carpincho.launcher.domain.model.ScreenOrientationMode.entries,
+                        selectedOption = appearance.orientationMode,
+                        optionLabel = { stringResource(it.labelRes()) },
+                        onSelect = { onUpdateAppearance(appearance.copy(orientationMode = it)) }
+                    )
+                }
             }
         }
 
         item { SettingsSectionHeader(stringResource(R.string.settings_icons_section)) }
         item {
             SettingsCard {
-                SettingsPickerRow(
-                    title = stringResource(R.string.settings_icon_shape),
-                    selectedLabel = stringResource(appearance.iconShape.labelRes()),
-                    options = IconShape.entries,
-                    selectedOption = appearance.iconShape,
-                    optionLabel = { stringResource(it.labelRes()) },
-                    optionLeading = { shape ->
-                        val previewShape = ar.carpincho.launcher.ui.components.iconShapeToComposeShape(shape)
-                        Box(
-                            modifier = Modifier
-                                .size(24.dp)
-                                .clip(previewShape)
-                                .background(
-                                    if (appearance.iconShape == shape) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.24f)
-                                )
-                        )
-                    },
-                    onSelect = { onUpdateAppearance(appearance.copy(iconShape = it)) }
-                )
+                SettingsTargetAnchor(SettingsTargetIds.ICON_SHAPE) {
+                    SettingsPickerRow(
+                        title = stringResource(R.string.settings_icon_shape),
+                        selectedLabel = stringResource(appearance.iconShape.labelRes()),
+                        options = IconShape.entries,
+                        selectedOption = appearance.iconShape,
+                        optionLabel = { stringResource(it.labelRes()) },
+                        optionLeading = { shape ->
+                            val previewShape = ar.carpincho.launcher.ui.components.iconShapeToComposeShape(shape)
+                            Box(
+                                modifier = Modifier
+                                    .size(24.dp)
+                                    .clip(previewShape)
+                                    .background(
+                                        if (appearance.iconShape == shape) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.24f)
+                                    )
+                            )
+                        },
+                        onSelect = { onUpdateAppearance(appearance.copy(iconShape = it)) }
+                    )
+                }
                 SettingsInsetDivider()
                 val folderShapeOptions = listOf<IconShape?>(null) + IconShape.entries
-                SettingsPickerRow(
-                    title = stringResource(R.string.settings_folder_shape),
-                    selectedLabel = appearance.folderIconShape?.let { stringResource(it.labelRes()) }
-                        ?: stringResource(R.string.settings_folder_shape_same),
-                    options = folderShapeOptions,
-                    selectedOption = appearance.folderIconShape,
-                    optionLabel = { shape ->
-                        shape?.let { stringResource(it.labelRes()) }
-                            ?: stringResource(R.string.settings_folder_shape_same)
-                    },
-                    optionLeading = { shape ->
-                        val previewShape = ar.carpincho.launcher.ui.components.iconShapeToComposeShape(
-                            shape ?: appearance.iconShape
-                        )
-                        Box(
-                            modifier = Modifier
-                                .size(24.dp)
-                                .clip(previewShape)
-                                .background(
-                                    if (appearance.folderIconShape == shape) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.24f)
-                                )
-                        )
-                    },
-                    onSelect = { onUpdateAppearance(appearance.copy(folderIconShape = it)) }
-                )
+                SettingsTargetAnchor(SettingsTargetIds.FOLDER_SHAPE) {
+                    SettingsPickerRow(
+                        title = stringResource(R.string.settings_folder_shape),
+                        selectedLabel = appearance.folderIconShape?.let { stringResource(it.labelRes()) }
+                            ?: stringResource(R.string.settings_folder_shape_same),
+                        options = folderShapeOptions,
+                        selectedOption = appearance.folderIconShape,
+                        optionLabel = { shape ->
+                            shape?.let { stringResource(it.labelRes()) }
+                                ?: stringResource(R.string.settings_folder_shape_same)
+                        },
+                        optionLeading = { shape ->
+                            val previewShape = ar.carpincho.launcher.ui.components.iconShapeToComposeShape(
+                                shape ?: appearance.iconShape
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(24.dp)
+                                    .clip(previewShape)
+                                    .background(
+                                        if (appearance.folderIconShape == shape) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.24f)
+                                    )
+                            )
+                        },
+                        onSelect = { onUpdateAppearance(appearance.copy(folderIconShape = it)) }
+                    )
+                }
                 SettingsInsetDivider()
-                SettingsSwitchRow(
-                    title = stringResource(R.string.settings_themed_icons),
-                    subtitle = stringResource(R.string.settings_themed_icons_sub),
-                    checked = appearance.useThemedIcons,
-                    onCheckedChange = { onUpdateAppearance(appearance.copy(useThemedIcons = it)) }
-                )
+                SettingsTargetAnchor(SettingsTargetIds.THEMED_ICONS) {
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.settings_themed_icons),
+                        subtitle = stringResource(R.string.settings_themed_icons_sub),
+                        checked = appearance.useThemedIcons,
+                        onCheckedChange = { onUpdateAppearance(appearance.copy(useThemedIcons = it)) }
+                    )
+                }
                 SettingsInsetDivider()
                 val badgesContext = LocalContext.current
                 val badgesLifecycleOwner = LocalLifecycleOwner.current
@@ -840,27 +971,29 @@ fun AppearanceSettingsContent(
                     badgesLifecycleOwner.lifecycle.addObserver(observer)
                     onDispose { badgesLifecycleOwner.lifecycle.removeObserver(observer) }
                 }
-                SettingsSwitchRow(
-                    title = stringResource(R.string.settings_notification_badges),
-                    subtitle = stringResource(
-                        if (badgeAccessGranted) {
-                            R.string.settings_notification_badges_sub
-                        } else {
-                            R.string.settings_notification_access_sub
-                        }
-                    ),
-                    checked = appearance.showNotificationBadges && badgeAccessGranted,
-                    onCheckedChange = { enabled ->
-                        if (enabled) {
-                            onUpdateAppearance(appearance.copy(showNotificationBadges = true))
-                            if (!badgeAccessGranted) {
-                                ar.carpincho.launcher.data.notifications.NotificationBadgeService.openAccessSettings(badgesContext)
+                SettingsTargetAnchor(SettingsTargetIds.NOTIFICATION_BADGES) {
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.settings_notification_badges),
+                        subtitle = stringResource(
+                            if (badgeAccessGranted) {
+                                R.string.settings_notification_badges_sub
+                            } else {
+                                R.string.settings_notification_access_sub
                             }
-                        } else {
-                            onUpdateAppearance(appearance.copy(showNotificationBadges = false))
+                        ),
+                        checked = appearance.showNotificationBadges && badgeAccessGranted,
+                        onCheckedChange = { enabled ->
+                            if (enabled) {
+                                onUpdateAppearance(appearance.copy(showNotificationBadges = true))
+                                if (!badgeAccessGranted) {
+                                    ar.carpincho.launcher.data.notifications.NotificationBadgeService.openAccessSettings(badgesContext)
+                                }
+                            } else {
+                                onUpdateAppearance(appearance.copy(showNotificationBadges = false))
+                            }
                         }
-                    }
-                )
+                    )
+                }
             }
         }
 
@@ -869,77 +1002,91 @@ fun AppearanceSettingsContent(
             SettingsCard {
                 GlassSurfacePreviewCard(appearance = appearance)
                 SettingsInsetDivider()
-                SettingsPickerRow(
-                    title = stringResource(R.string.settings_surface_style),
-                    subtitle = stringResource(R.string.settings_surface_style_sub),
-                    selectedLabel = stringResource(appearance.surfaceStyle.labelRes()),
-                    options = SurfaceStyle.entries,
-                    selectedOption = appearance.surfaceStyle,
-                    optionLabel = { stringResource(it.labelRes()) },
-                    onSelect = { style ->
-                        val suggestedDockOpacity = if (
-                            style != SurfaceStyle.STANDARD && appearance.dockOpacityPercent == 0
-                        ) {
-                            38
-                        } else {
-                            appearance.dockOpacityPercent
-                        }
-                        onUpdateAppearance(
-                            appearance.copy(
-                                surfaceStyle = style,
-                                dockOpacityPercent = suggestedDockOpacity
+                SettingsTargetAnchor(SettingsTargetIds.SURFACE_STYLE) {
+                    SettingsPickerRow(
+                        title = stringResource(R.string.settings_surface_style),
+                        subtitle = stringResource(R.string.settings_surface_style_sub),
+                        selectedLabel = stringResource(appearance.surfaceStyle.labelRes()),
+                        options = SurfaceStyle.entries,
+                        selectedOption = appearance.surfaceStyle,
+                        optionLabel = { stringResource(it.labelRes()) },
+                        onSelect = { style ->
+                            val suggestedDockOpacity = if (
+                                style != SurfaceStyle.STANDARD && appearance.dockOpacityPercent == 0
+                            ) {
+                                38
+                            } else {
+                                appearance.dockOpacityPercent
+                            }
+                            onUpdateAppearance(
+                                appearance.copy(
+                                    surfaceStyle = style,
+                                    dockOpacityPercent = suggestedDockOpacity
+                                )
                             )
-                        )
-                    }
-                )
-                SettingsInsetDivider()
-                SettingsSliderRow(
-                    label = stringResource(R.string.settings_opacity_dock),
-                    value = appearance.dockOpacityPercent,
-                    range = 0..100,
-                    unitSuffix = "%",
-                    onValueChange = { onUpdateAppearance(appearance.copy(dockOpacityPercent = it)) }
-                )
-                SettingsInsetDivider()
-                SettingsSliderRow(
-                    label = stringResource(R.string.settings_opacity_folders),
-                    value = appearance.folderOpacityPercent,
-                    range = 20..100,
-                    unitSuffix = "%",
-                    onValueChange = { onUpdateAppearance(appearance.copy(folderOpacityPercent = it)) }
-                )
-                SettingsInsetDivider()
-                SettingsSliderRow(
-                    label = stringResource(R.string.settings_opacity_widgets),
-                    value = appearance.widgetOpacityPercent,
-                    range = 20..100,
-                    unitSuffix = "%",
-                    onValueChange = { onUpdateAppearance(appearance.copy(widgetOpacityPercent = it)) }
-                )
-                if (appearance.surfaceStyle != SurfaceStyle.STANDARD) {
-                    SettingsInsetDivider()
-                    SettingsSliderRow(
-                        label = stringResource(R.string.settings_glass_blur),
-                        value = appearance.glassBlurDp,
-                        range = 0..32,
-                        unitSuffix = "dp",
-                        onValueChange = { onUpdateAppearance(appearance.copy(glassBlurDp = it)) }
-                    )
-                    SettingsInsetDivider()
-                    SettingsSwitchRow(
-                        title = stringResource(R.string.settings_reduce_glass),
-                        subtitle = stringResource(R.string.settings_reduce_glass_sub),
-                        checked = appearance.reduceGlassEffects,
-                        onCheckedChange = { onUpdateAppearance(appearance.copy(reduceGlassEffects = it)) }
+                        }
                     )
                 }
                 SettingsInsetDivider()
-                SettingsSwitchRow(
-                    title = stringResource(R.string.settings_haptics_title),
-                    subtitle = stringResource(R.string.settings_haptics_sub),
-                    checked = appearance.hapticsEnabled,
-                    onCheckedChange = { onUpdateAppearance(appearance.copy(hapticsEnabled = it)) }
-                )
+                SettingsTargetAnchor(SettingsTargetIds.OPACITY_DOCK) {
+                    SettingsSliderRow(
+                        label = stringResource(R.string.settings_opacity_dock),
+                        value = appearance.dockOpacityPercent,
+                        range = 0..100,
+                        unitSuffix = "%",
+                        onValueChange = { onUpdateAppearance(appearance.copy(dockOpacityPercent = it)) }
+                    )
+                }
+                SettingsInsetDivider()
+                SettingsTargetAnchor(SettingsTargetIds.OPACITY_FOLDERS) {
+                    SettingsSliderRow(
+                        label = stringResource(R.string.settings_opacity_folders),
+                        value = appearance.folderOpacityPercent,
+                        range = 20..100,
+                        unitSuffix = "%",
+                        onValueChange = { onUpdateAppearance(appearance.copy(folderOpacityPercent = it)) }
+                    )
+                }
+                SettingsInsetDivider()
+                SettingsTargetAnchor(SettingsTargetIds.OPACITY_WIDGETS) {
+                    SettingsSliderRow(
+                        label = stringResource(R.string.settings_opacity_widgets),
+                        value = appearance.widgetOpacityPercent,
+                        range = 20..100,
+                        unitSuffix = "%",
+                        onValueChange = { onUpdateAppearance(appearance.copy(widgetOpacityPercent = it)) }
+                    )
+                }
+                if (appearance.surfaceStyle != SurfaceStyle.STANDARD) {
+                    SettingsInsetDivider()
+                    SettingsTargetAnchor(SettingsTargetIds.GLASS_BLUR) {
+                        SettingsSliderRow(
+                            label = stringResource(R.string.settings_glass_blur),
+                            value = appearance.glassBlurDp,
+                            range = 0..32,
+                            unitSuffix = "dp",
+                            onValueChange = { onUpdateAppearance(appearance.copy(glassBlurDp = it)) }
+                        )
+                    }
+                    SettingsInsetDivider()
+                    SettingsTargetAnchor(SettingsTargetIds.REDUCE_GLASS) {
+                        SettingsSwitchRow(
+                            title = stringResource(R.string.settings_reduce_glass),
+                            subtitle = stringResource(R.string.settings_reduce_glass_sub),
+                            checked = appearance.reduceGlassEffects,
+                            onCheckedChange = { onUpdateAppearance(appearance.copy(reduceGlassEffects = it)) }
+                        )
+                    }
+                }
+                SettingsInsetDivider()
+                SettingsTargetAnchor(SettingsTargetIds.HAPTICS) {
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.settings_haptics_title),
+                        subtitle = stringResource(R.string.settings_haptics_sub),
+                        checked = appearance.hapticsEnabled,
+                        onCheckedChange = { onUpdateAppearance(appearance.copy(hapticsEnabled = it)) }
+                    )
+                }
             }
         }
     }
@@ -1134,38 +1281,54 @@ fun WeatherSettingsContent(
         }
     }
 
+    val listState = rememberLazyListState()
+    ScrollToSettingsTargetEffect(listState) { targetId ->
+        when (targetId) {
+            SettingsTargetIds.WEATHER_DEVICE_LOCATION,
+            SettingsTargetIds.WEATHER_CITY,
+            SettingsTargetIds.WEATHER_DATE_FORMAT -> 1
+            SettingsTargetIds.WEATHER_FAHRENHEIT,
+            SettingsTargetIds.WEATHER_24H,
+            SettingsTargetIds.WEATHER_FORECAST -> 3
+            else -> null
+        }
+    }
+
     LazyColumn(
+        state = listState,
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 28.dp)
     ) {
         item { SettingsSectionHeader(stringResource(R.string.settings_weather_location_date)) }
         item {
             SettingsCard {
-                SettingsSwitchRow(
-                    title = stringResource(R.string.settings_weather_use_device_location),
-                    subtitle = stringResource(
-                        if (locationDeniedHint) {
-                            R.string.settings_weather_location_denied
-                        } else {
-                            R.string.settings_weather_use_device_location_sub
-                        }
-                    ),
-                    checked = weatherConfig.useDeviceLocation &&
-                        DeviceLocationProvider.hasCoarseLocationPermission(context),
-                    onCheckedChange = { enable ->
-                        if (enable) {
-                            if (DeviceLocationProvider.hasCoarseLocationPermission(context)) {
-                                locationDeniedHint = false
-                                latestOnUpdateWeather(latestConfig.copy(useDeviceLocation = true))
+                SettingsTargetAnchor(SettingsTargetIds.WEATHER_DEVICE_LOCATION) {
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.settings_weather_use_device_location),
+                        subtitle = stringResource(
+                            if (locationDeniedHint) {
+                                R.string.settings_weather_location_denied
                             } else {
-                                locationPermissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+                                R.string.settings_weather_use_device_location_sub
                             }
-                        } else {
-                            locationDeniedHint = false
-                            latestOnUpdateWeather(latestConfig.copy(useDeviceLocation = false))
+                        ),
+                        checked = weatherConfig.useDeviceLocation &&
+                            DeviceLocationProvider.hasCoarseLocationPermission(context),
+                        onCheckedChange = { enable ->
+                            if (enable) {
+                                if (DeviceLocationProvider.hasCoarseLocationPermission(context)) {
+                                    locationDeniedHint = false
+                                    latestOnUpdateWeather(latestConfig.copy(useDeviceLocation = true))
+                                } else {
+                                    locationPermissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+                                }
+                            } else {
+                                locationDeniedHint = false
+                                latestOnUpdateWeather(latestConfig.copy(useDeviceLocation = false))
+                            }
                         }
-                    }
-                )
+                    )
+                }
                 SettingsInsetDivider()
                 Column(
                     modifier = Modifier
@@ -1173,49 +1336,51 @@ fun WeatherSettingsContent(
                         .padding(horizontal = 20.dp, vertical = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    OutlinedTextField(
-                        value = cityDraft,
-                        onValueChange = { cityDraft = it },
-                        enabled = !weatherConfig.useDeviceLocation,
-                        label = {
-                            Text(
-                                stringResource(
-                                    if (weatherConfig.useDeviceLocation) {
-                                        R.string.settings_weather_location_active_city_hint
-                                    } else {
-                                        R.string.settings_weather_city_label
-                                    }
-                                )
-                            )
-                        },
-                        trailingIcon = if (cityDraft.isNotEmpty()) {
-                            {
-                                IconButton(
-                                    onClick = {
-                                        cityDraft = ""
-                                        if (latestConfig.city.isNotEmpty()) {
-                                            latestOnUpdateWeather(latestConfig.copy(city = ""))
+                    SettingsTargetAnchor(SettingsTargetIds.WEATHER_CITY) {
+                        OutlinedTextField(
+                            value = cityDraft,
+                            onValueChange = { cityDraft = it },
+                            enabled = !weatherConfig.useDeviceLocation,
+                            label = {
+                                Text(
+                                    stringResource(
+                                        if (weatherConfig.useDeviceLocation) {
+                                            R.string.settings_weather_location_active_city_hint
+                                        } else {
+                                            R.string.settings_weather_city_label
                                         }
+                                    )
+                                )
+                            },
+                            trailingIcon = if (cityDraft.isNotEmpty()) {
+                                {
+                                    IconButton(
+                                        onClick = {
+                                            cityDraft = ""
+                                            if (latestConfig.city.isNotEmpty()) {
+                                                latestOnUpdateWeather(latestConfig.copy(city = ""))
+                                            }
+                                        }
+                                    ) {
+                                        Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.settings_weather_auto_location_desc))
                                     }
-                                ) {
-                                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.settings_weather_auto_location_desc))
                                 }
-                            }
-                        } else null,
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                        keyboardActions = KeyboardActions(
-                            onDone = { commitDraftsIfNeeded(allowEmptyDateFallback = true) }
-                        ),
-                        singleLine = true,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .onFocusChanged { focus ->
-                                cityFocused = focus.isFocused
-                                if (!focus.isFocused) {
-                                    commitDraftsIfNeeded(allowEmptyDateFallback = false)
+                            } else null,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(
+                                onDone = { commitDraftsIfNeeded(allowEmptyDateFallback = true) }
+                            ),
+                            singleLine = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .onFocusChanged { focus ->
+                                    cityFocused = focus.isFocused
+                                    if (!focus.isFocused) {
+                                        commitDraftsIfNeeded(allowEmptyDateFallback = false)
+                                    }
                                 }
-                            }
-                    )
+                        )
+                    }
 
                     Surface(
                         shape = RoundedCornerShape(14.dp),
@@ -1269,41 +1434,43 @@ fun WeatherSettingsContent(
                         }
                     }
 
-                    OutlinedTextField(
-                        value = dateDraft,
-                        onValueChange = { dateDraft = it },
-                        label = { Text(stringResource(R.string.settings_weather_date_format_label)) },
-                        isError = !datePatternValid,
-                        supportingText = {
-                            if (!datePatternValid) {
-                                Text(stringResource(R.string.settings_weather_date_format_invalid))
-                            } else {
-                                val effectivePreview = datePreview ?: formatDatePatternPreview("EEE d MMM").orEmpty()
-                                Text(stringResource(R.string.settings_weather_date_format_preview, effectivePreview))
-                            }
-                        },
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                        keyboardActions = KeyboardActions(
-                            onDone = {
-                                commitDraftsIfNeeded(allowEmptyDateFallback = true)
-                                if (dateDraft.trim().isEmpty()) {
-                                    dateDraft = resolveCommittedDatePattern(dateDraft)
+                    SettingsTargetAnchor(SettingsTargetIds.WEATHER_DATE_FORMAT) {
+                        OutlinedTextField(
+                            value = dateDraft,
+                            onValueChange = { dateDraft = it },
+                            label = { Text(stringResource(R.string.settings_weather_date_format_label)) },
+                            isError = !datePatternValid,
+                            supportingText = {
+                                if (!datePatternValid) {
+                                    Text(stringResource(R.string.settings_weather_date_format_invalid))
+                                } else {
+                                    val effectivePreview = datePreview ?: formatDatePatternPreview("EEE d MMM").orEmpty()
+                                    Text(stringResource(R.string.settings_weather_date_format_preview, effectivePreview))
                                 }
-                            }
-                        ),
-                        singleLine = true,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .onFocusChanged { focus ->
-                                dateFocused = focus.isFocused
-                                if (!focus.isFocused) {
+                            },
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(
+                                onDone = {
                                     commitDraftsIfNeeded(allowEmptyDateFallback = true)
                                     if (dateDraft.trim().isEmpty()) {
                                         dateDraft = resolveCommittedDatePattern(dateDraft)
                                     }
                                 }
-                            }
-                    )
+                            ),
+                            singleLine = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .onFocusChanged { focus ->
+                                    dateFocused = focus.isFocused
+                                    if (!focus.isFocused) {
+                                        commitDraftsIfNeeded(allowEmptyDateFallback = true)
+                                        if (dateDraft.trim().isEmpty()) {
+                                            dateDraft = resolveCommittedDatePattern(dateDraft)
+                                        }
+                                    }
+                                }
+                        )
+                    }
                 }
             }
         }
@@ -1311,23 +1478,29 @@ fun WeatherSettingsContent(
         item { SettingsSectionHeader(stringResource(R.string.settings_weather_units_section)) }
         item {
             SettingsCard {
-                SettingsSwitchRow(
-                    title = stringResource(R.string.settings_weather_use_fahrenheit),
-                    checked = weatherConfig.useFahrenheit,
-                    onCheckedChange = { onUpdateWeather(weatherConfig.copy(useFahrenheit = it)) }
-                )
+                SettingsTargetAnchor(SettingsTargetIds.WEATHER_FAHRENHEIT) {
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.settings_weather_use_fahrenheit),
+                        checked = weatherConfig.useFahrenheit,
+                        onCheckedChange = { onUpdateWeather(weatherConfig.copy(useFahrenheit = it)) }
+                    )
+                }
                 SettingsInsetDivider()
-                SettingsSwitchRow(
-                    title = stringResource(R.string.settings_weather_24h),
-                    checked = weatherConfig.use24HourFormat,
-                    onCheckedChange = { onUpdateWeather(weatherConfig.copy(use24HourFormat = it)) }
-                )
+                SettingsTargetAnchor(SettingsTargetIds.WEATHER_24H) {
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.settings_weather_24h),
+                        checked = weatherConfig.use24HourFormat,
+                        onCheckedChange = { onUpdateWeather(weatherConfig.copy(use24HourFormat = it)) }
+                    )
+                }
                 SettingsInsetDivider()
-                SettingsSwitchRow(
-                    title = stringResource(R.string.settings_weather_show_minmax),
-                    checked = weatherConfig.showForecast,
-                    onCheckedChange = { onUpdateWeather(weatherConfig.copy(showForecast = it)) }
-                )
+                SettingsTargetAnchor(SettingsTargetIds.WEATHER_FORECAST) {
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.settings_weather_show_minmax),
+                        checked = weatherConfig.showForecast,
+                        onCheckedChange = { onUpdateWeather(weatherConfig.copy(showForecast = it)) }
+                    )
+                }
             }
         }
     }
@@ -1400,35 +1573,49 @@ fun HiddenAppsSettingsContent(
     }
     val sortedPackages = remember(hiddenPackages) { hiddenPackages.sorted() }
 
+    val listState = rememberLazyListState()
+    ScrollToSettingsTargetEffect(listState) { targetId ->
+        when (targetId) {
+            SettingsTargetIds.HIDDEN_APPS_LOCK -> 1
+            SettingsTargetIds.HIDDEN_APPS_LIST -> if (sortedPackages.isEmpty()) 2 else 3
+            else -> null
+        }
+    }
+
     LazyColumn(
+        state = listState,
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 28.dp)
     ) {
         item { SettingsSectionHeader(stringResource(R.string.settings_device_security_section)) }
         item {
             SettingsCard {
-                SettingsSwitchRow(
-                    title = stringResource(R.string.settings_protect_with_device_lock),
-                    subtitle = if (deviceSecurityAvailable) {
-                        "Usa huella, rostro, PIN o patrón configurado en Android"
-                    } else {
-                        "Configurá un bloqueo de pantalla en Ajustes de Android para activar esta opción"
-                    },
-                    checked = lockEnabled,
-                    enabled = deviceSecurityAvailable || lockEnabled,
-                    onCheckedChange = onToggleLock
-                )
+                SettingsTargetAnchor(SettingsTargetIds.HIDDEN_APPS_LOCK) {
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.settings_protect_with_device_lock),
+                        subtitle = if (deviceSecurityAvailable) {
+                            "Usa huella, rostro, PIN o patrón configurado en Android"
+                        } else {
+                            "Configurá un bloqueo de pantalla en Ajustes de Android para activar esta opción"
+                        },
+                        checked = lockEnabled,
+                        enabled = deviceSecurityAvailable || lockEnabled,
+                        onCheckedChange = onToggleLock
+                    )
+                }
             }
         }
 
         if (sortedPackages.isEmpty()) {
             item {
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                    CarpinchoEmptyStateCard(
-                        kind = EmptyStateKind.EMPTY_COLLECTION,
-                        title = stringResource(R.string.settings_hidden_empty),
-                        description = "Mantené presionada cualquier app en tu pantalla o buscador para ocultarla de la vista."
-                    )
+                SettingsTargetAnchor(SettingsTargetIds.HIDDEN_APPS_LIST) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                        CarpinchoEmptyStateCard(
+                            kind = EmptyStateKind.EMPTY_COLLECTION,
+                            title = stringResource(R.string.settings_hidden_empty),
+                            description = "Mantené presionada cualquier app en tu pantalla o buscador para ocultarla de la vista."
+                        )
+                    }
                 }
             }
             return@LazyColumn
@@ -1436,7 +1623,8 @@ fun HiddenAppsSettingsContent(
 
         item { SettingsSectionHeader(stringResource(R.string.settings_hidden_list_section)) }
         item {
-            SettingsCard {
+            SettingsTargetAnchor(SettingsTargetIds.HIDDEN_APPS_LIST) {
+                SettingsCard {
                 sortedPackages.forEachIndexed { idx, pkg ->
                     if (idx > 0) SettingsInsetDivider()
                     val app = appByPkg[pkg]
@@ -1492,6 +1680,7 @@ fun HiddenAppsSettingsContent(
                     }
                 }
             }
+            }
         }
     }
 }
@@ -1510,42 +1699,58 @@ fun GesturesSettingsContent(
         if (notificationsSupported) HomeGestureAction.entries
         else HomeGestureAction.entries.filter { it != HomeGestureAction.NOTIFICATIONS }
     }
+    val listState = rememberLazyListState()
+    ScrollToSettingsTargetEffect(listState) { targetId ->
+        when (targetId) {
+            SettingsTargetIds.GESTURE_SWIPE_DOWN,
+            SettingsTargetIds.GESTURE_SWIPE_UP,
+            SettingsTargetIds.GESTURE_DOUBLE_TAP -> 1
+            else -> null
+        }
+    }
     LazyColumn(
+        state = listState,
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 28.dp)
     ) {
         item { SettingsSectionHeader(stringResource(R.string.settings_gestures_section)) }
         item {
             SettingsCard {
-                SettingsPickerRow(
-                    title = stringResource(R.string.settings_gesture_swipe_down),
-                    subtitle = stringResource(R.string.settings_gesture_swipe_down_sub),
-                    selectedLabel = stringResource(gestures.swipeDown.labelRes()),
-                    options = availableActions,
-                    selectedOption = gestures.swipeDown,
-                    optionLabel = { stringResource(it.labelRes()) },
-                    onSelect = { onUpdateGestures(gestures.copy(swipeDown = it)) }
-                )
+                SettingsTargetAnchor(SettingsTargetIds.GESTURE_SWIPE_DOWN) {
+                    SettingsPickerRow(
+                        title = stringResource(R.string.settings_gesture_swipe_down),
+                        subtitle = stringResource(R.string.settings_gesture_swipe_down_sub),
+                        selectedLabel = stringResource(gestures.swipeDown.labelRes()),
+                        options = availableActions,
+                        selectedOption = gestures.swipeDown,
+                        optionLabel = { stringResource(it.labelRes()) },
+                        onSelect = { onUpdateGestures(gestures.copy(swipeDown = it)) }
+                    )
+                }
                 SettingsInsetDivider()
-                SettingsPickerRow(
-                    title = stringResource(R.string.settings_gesture_swipe_up),
-                    subtitle = stringResource(R.string.settings_gesture_swipe_up_sub),
-                    selectedLabel = stringResource(gestures.swipeUp.labelRes()),
-                    options = availableActions,
-                    selectedOption = gestures.swipeUp,
-                    optionLabel = { stringResource(it.labelRes()) },
-                    onSelect = { onUpdateGestures(gestures.copy(swipeUp = it)) }
-                )
+                SettingsTargetAnchor(SettingsTargetIds.GESTURE_SWIPE_UP) {
+                    SettingsPickerRow(
+                        title = stringResource(R.string.settings_gesture_swipe_up),
+                        subtitle = stringResource(R.string.settings_gesture_swipe_up_sub),
+                        selectedLabel = stringResource(gestures.swipeUp.labelRes()),
+                        options = availableActions,
+                        selectedOption = gestures.swipeUp,
+                        optionLabel = { stringResource(it.labelRes()) },
+                        onSelect = { onUpdateGestures(gestures.copy(swipeUp = it)) }
+                    )
+                }
                 SettingsInsetDivider()
-                SettingsPickerRow(
-                    title = stringResource(R.string.settings_gesture_double_tap),
-                    subtitle = stringResource(R.string.settings_gesture_double_tap_sub),
-                    selectedLabel = stringResource(gestures.doubleTap.labelRes()),
-                    options = availableActions,
-                    selectedOption = gestures.doubleTap,
-                    optionLabel = { stringResource(it.labelRes()) },
-                    onSelect = { onUpdateGestures(gestures.copy(doubleTap = it)) }
-                )
+                SettingsTargetAnchor(SettingsTargetIds.GESTURE_DOUBLE_TAP) {
+                    SettingsPickerRow(
+                        title = stringResource(R.string.settings_gesture_double_tap),
+                        subtitle = stringResource(R.string.settings_gesture_double_tap_sub),
+                        selectedLabel = stringResource(gestures.doubleTap.labelRes()),
+                        options = availableActions,
+                        selectedOption = gestures.doubleTap,
+                        optionLabel = { stringResource(it.labelRes()) },
+                        onSelect = { onUpdateGestures(gestures.copy(doubleTap = it)) }
+                    )
+                }
             }
         }
     }
@@ -1560,48 +1765,61 @@ fun PrivacySettingsContent(
     onToggleTracking: (Boolean) -> Unit,
     onClearHistoryAndStats: () -> Unit
 ) {
+    val listState = rememberLazyListState()
+    ScrollToSettingsTargetEffect(listState) { targetId ->
+        when (targetId) {
+            SettingsTargetIds.PRIVACY_TRACKING -> 1
+            SettingsTargetIds.PRIVACY_CLEAR_HISTORY -> 3
+            else -> null
+        }
+    }
     LazyColumn(
+        state = listState,
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 28.dp)
     ) {
         item { SettingsSectionHeader(stringResource(R.string.settings_privacy_tracking_section)) }
         item {
             SettingsCard {
-                SettingsSwitchRow(
-                    title = stringResource(R.string.settings_privacy_tracking_title),
-                    subtitle = stringResource(R.string.settings_privacy_tracking_sub),
-                    checked = trackAppUsageStats,
-                    onCheckedChange = onToggleTracking
-                )
+                SettingsTargetAnchor(SettingsTargetIds.PRIVACY_TRACKING) {
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.settings_privacy_tracking_title),
+                        subtitle = stringResource(R.string.settings_privacy_tracking_sub),
+                        checked = trackAppUsageStats,
+                        onCheckedChange = onToggleTracking
+                    )
+                }
             }
         }
 
         item { SettingsSectionHeader(stringResource(R.string.settings_privacy_local_section)) }
         item {
             SettingsCard {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.settings_privacy_stats_summary, recentCount, launchCountEntries),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Medium
-                    )
-                    Text(
-                        text = stringResource(R.string.settings_privacy_local_note),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    OutlinedButton(
-                        enabled = recentCount > 0 || launchCountEntries > 0,
-                        onClick = onClearHistoryAndStats
+                SettingsTargetAnchor(SettingsTargetIds.PRIVACY_CLEAR_HISTORY) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Icon(Icons.Rounded.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(stringResource(R.string.settings_privacy_clear))
+                        Text(
+                            text = stringResource(R.string.settings_privacy_stats_summary, recentCount, launchCountEntries),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Text(
+                            text = stringResource(R.string.settings_privacy_local_note),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        OutlinedButton(
+                            enabled = recentCount > 0 || launchCountEntries > 0,
+                            onClick = onClearHistoryAndStats
+                        ) {
+                            Icon(Icons.Rounded.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(stringResource(R.string.settings_privacy_clear))
+                        }
                     }
                 }
             }
@@ -1615,26 +1833,39 @@ fun BackupSettingsContent(
     onExportLayout: () -> Unit,
     onImportLayout: () -> Unit
 ) {
+    val listState = rememberLazyListState()
+    ScrollToSettingsTargetEffect(listState) { targetId ->
+        when (targetId) {
+            SettingsTargetIds.BACKUP_EXPORT,
+            SettingsTargetIds.BACKUP_IMPORT -> 1
+            else -> null
+        }
+    }
     LazyColumn(
+        state = listState,
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 28.dp)
     ) {
         item { SettingsSectionHeader(stringResource(R.string.settings_backup_actions_section)) }
         item {
             SettingsCard {
-                SettingsActionRow(
-                    icon = Icons.Rounded.Upload,
-                    title = stringResource(R.string.settings_backup_export),
-                    subtitle = stringResource(R.string.settings_backup_export_sub),
-                    onClick = onExportLayout
-                )
+                SettingsTargetAnchor(SettingsTargetIds.BACKUP_EXPORT) {
+                    SettingsActionRow(
+                        icon = Icons.Rounded.Upload,
+                        title = stringResource(R.string.settings_backup_export),
+                        subtitle = stringResource(R.string.settings_backup_export_sub),
+                        onClick = onExportLayout
+                    )
+                }
                 SettingsInsetDivider(startIndent = 72.dp)
-                SettingsActionRow(
-                    icon = Icons.Rounded.Download,
-                    title = stringResource(R.string.settings_backup_import),
-                    subtitle = stringResource(R.string.settings_backup_import_sub),
-                    onClick = onImportLayout
-                )
+                SettingsTargetAnchor(SettingsTargetIds.BACKUP_IMPORT) {
+                    SettingsActionRow(
+                        icon = Icons.Rounded.Download,
+                        title = stringResource(R.string.settings_backup_import),
+                        subtitle = stringResource(R.string.settings_backup_import_sub),
+                        onClick = onImportLayout
+                    )
+                }
             }
         }
 
@@ -1669,8 +1900,18 @@ fun AboutSettingsContent(
     modifier: Modifier = Modifier
 ) {
     var showLicenseDialog by remember { mutableStateOf(false) }
+    val listState = rememberLazyListState()
+    ScrollToSettingsTargetEffect(listState) { targetId ->
+        when (targetId) {
+            SettingsTargetIds.ABOUT_VERSION,
+            SettingsTargetIds.ABOUT_LICENSE -> 2
+            SettingsTargetIds.ABOUT_ATTRIBUTIONS -> 4
+            else -> null
+        }
+    }
 
     LazyColumn(
+        state = listState,
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 28.dp)
     ) {
@@ -1748,46 +1989,50 @@ fun AboutSettingsContent(
         item {
             SettingsCard {
                 if (versionName.isNotBlank()) {
-                    AboutInfoRow(
-                        label = stringResource(R.string.settings_about_version),
-                        value = versionName
-                    )
-                    SettingsInsetDivider()
-                }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = SettingsTokens.MinTouchTarget)
-                        .clickable(
-                            role = Role.Button,
-                            onClickLabel = "Leer licencia MIT",
-                            onClick = { showLicenseDialog = true }
-                        )
-                        .padding(horizontal = 20.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.settings_about_license),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            text = stringResource(R.string.settings_about_mit_license),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurface
+                    SettingsTargetAnchor(SettingsTargetIds.ABOUT_VERSION) {
+                        AboutInfoRow(
+                            label = stringResource(R.string.settings_about_version),
+                            value = versionName
                         )
                     }
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    SettingsInsetDivider()
+                }
+                SettingsTargetAnchor(SettingsTargetIds.ABOUT_LICENSE) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = SettingsTokens.MinTouchTarget)
+                            .clickable(
+                                role = Role.Button,
+                                onClickLabel = "Leer licencia MIT",
+                                onClick = { showLicenseDialog = true }
+                            )
+                            .padding(horizontal = 20.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.settings_about_license),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = stringResource(R.string.settings_about_mit_license),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
                 SettingsInsetDivider()
                 AboutInfoRow(
@@ -1799,13 +2044,15 @@ fun AboutSettingsContent(
 
         item { SettingsSectionHeader(stringResource(R.string.settings_about_attributions)) }
         item {
-            SettingsCard {
-                ABOUT_ATTRIBUTIONS.forEachIndexed { idx, entry ->
-                    if (idx > 0) SettingsInsetDivider()
-                    AboutInfoRow(
-                        label = entry.name,
-                        value = entry.detail
-                    )
+            SettingsTargetAnchor(SettingsTargetIds.ABOUT_ATTRIBUTIONS) {
+                SettingsCard {
+                    ABOUT_ATTRIBUTIONS.forEachIndexed { idx, entry ->
+                        if (idx > 0) SettingsInsetDivider()
+                        AboutInfoRow(
+                            label = entry.name,
+                            value = entry.detail
+                        )
+                    }
                 }
             }
         }

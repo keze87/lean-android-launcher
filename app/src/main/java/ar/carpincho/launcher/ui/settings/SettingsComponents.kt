@@ -7,6 +7,9 @@ package ar.carpincho.launcher.ui.settings
 import androidx.compose.ui.res.stringResource
 import ar.carpincho.launcher.R
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -28,6 +31,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
@@ -36,6 +42,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.shape.RoundedCornerShape
 import ar.carpincho.launcher.ui.components.Icons
+import ar.carpincho.launcher.ui.components.LocalReducedMotion
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -45,7 +52,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.rememberSliderState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -62,6 +71,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -779,5 +789,90 @@ fun <T> SettingsPickerRow(
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant
         )
+    }
+}
+
+/**
+ * Estado local de resaltado temporal al saltar desde el buscador de Ajustes a un control específico.
+ */
+data class SettingsHighlightState(
+    val targetId: String? = null,
+    val onConsumed: (String) -> Unit = {}
+)
+
+val LocalSettingsHighlight = compositionLocalOf { SettingsHighlightState() }
+
+/**
+ * Desplaza una LazyColumn hasta la tarjeta que contiene el control buscado antes de pedir bringIntoView.
+ */
+@Composable
+fun ScrollToSettingsTargetEffect(
+    listState: LazyListState,
+    cardIndexForTarget: (String) -> Int?
+) {
+    val targetId = LocalSettingsHighlight.current.targetId ?: return
+    LaunchedEffect(targetId) {
+        val index = cardIndexForTarget(targetId) ?: return@LaunchedEffect
+        listState.animateScrollToItem(index)
+    }
+}
+
+/**
+ * Ancla un control individual de Ajustes para traerlo a pantalla y resaltarlo brevemente cuando coincide con targetId.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun SettingsTargetAnchor(
+    targetId: String,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    val highlight = LocalSettingsHighlight.current
+    val isActive = highlight.targetId == targetId
+    val bringIntoViewRequester = remember { BringIntoViewRequester() }
+    val pulseAlpha = remember { Animatable(0f) }
+    val reducedMotion = LocalReducedMotion.current
+    val highlightColor = MaterialTheme.colorScheme.primary
+
+    LaunchedEffect(isActive, targetId, reducedMotion) {
+        if (!isActive) {
+            pulseAlpha.snapTo(0f)
+            return@LaunchedEffect
+        }
+        bringIntoViewRequester.bringIntoView()
+        if (reducedMotion) {
+            pulseAlpha.snapTo(0.18f)
+            kotlinx.coroutines.delay(1200L)
+            pulseAlpha.snapTo(0f)
+        } else {
+            pulseAlpha.snapTo(0.24f)
+            pulseAlpha.animateTo(
+                targetValue = 0.08f,
+                animationSpec = tween(durationMillis = 450)
+            )
+            pulseAlpha.animateTo(
+                targetValue = 0.22f,
+                animationSpec = tween(durationMillis = 400)
+            )
+            pulseAlpha.animateTo(
+                targetValue = 0f,
+                animationSpec = tween(durationMillis = 650)
+            )
+        }
+        highlight.onConsumed(targetId)
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .bringIntoViewRequester(bringIntoViewRequester)
+            .drawBehind {
+                val alpha = pulseAlpha.value
+                if (alpha > 0f) {
+                    drawRect(color = highlightColor.copy(alpha = alpha))
+                }
+            }
+    ) {
+        content()
     }
 }

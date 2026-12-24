@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -836,8 +837,24 @@ private fun WallpaperPreferencesColumn(
         }
     }
     var showApiKey by remember { mutableStateOf(false) }
+    val listState = rememberLazyListState()
+    ScrollToSettingsTargetEffect(listState) { targetId ->
+        when (targetId) {
+            SettingsTargetIds.WALLPAPER_ROTATION_SOURCE,
+            SettingsTargetIds.WALLPAPER_ROTATION_FREQUENCY,
+            SettingsTargetIds.WALLPAPER_ROTATION_UNMETERED -> 1
+            SettingsTargetIds.WALLPAPER_PARALLAX_ENABLED,
+            SettingsTargetIds.WALLPAPER_PARALLAX_MODE,
+            SettingsTargetIds.WALLPAPER_PARALLAX_SINGLE_PAGE,
+            SettingsTargetIds.WALLPAPER_USE_SYSTEM -> 3
+            SettingsTargetIds.WALLPAPER_API_KEY -> 5
+            SettingsTargetIds.WALLPAPER_STORAGE -> 7
+            else -> null
+        }
+    }
 
     LazyColumn(
+        state = listState,
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 28.dp)
     ) {
@@ -845,123 +862,139 @@ private fun WallpaperPreferencesColumn(
         item { SettingsSectionHeader(stringResource(R.string.wallpaper_rotation_section)) }
         item {
             SettingsCard {
-                SettingsChipGroupRow(title = stringResource(R.string.wallpaper_rotation_source)) {
-                    val chipColors = carpinchoFilterChipColors()
-                    WallpaperRotationSource.entries.forEach { source ->
-                        FilterChip(
-                            selected = wallpaperConfig.rotationSource == source,
-                            onClick = { onUpdateWallpaper(wallpaperConfig.copy(rotationSource = source)) },
-                            colors = chipColors,
-                            label = { Text(source.label) }
-                        )
+                SettingsTargetAnchor(SettingsTargetIds.WALLPAPER_ROTATION_SOURCE) {
+                    SettingsChipGroupRow(title = stringResource(R.string.wallpaper_rotation_source)) {
+                        val chipColors = carpinchoFilterChipColors()
+                        WallpaperRotationSource.entries.forEach { source ->
+                            FilterChip(
+                                selected = wallpaperConfig.rotationSource == source,
+                                onClick = { onUpdateWallpaper(wallpaperConfig.copy(rotationSource = source)) },
+                                colors = chipColors,
+                                label = { Text(source.label) }
+                            )
+                        }
                     }
                 }
                 SettingsInsetDivider()
-                SettingsChipGroupRow(title = stringResource(R.string.wallpaper_rotation_frequency)) {
-                    val chipColors = carpinchoFilterChipColors()
-                    VALID_ROTATE_INTERVALS.forEach { (minutes, label) ->
-                        FilterChip(
-                            selected = wallpaperConfig.autoRotateMinutes == minutes,
-                            onClick = { onUpdateWallpaper(wallpaperConfig.copy(autoRotateMinutes = minutes)) },
-                            colors = chipColors,
-                            label = { Text(label) }
-                        )
+                SettingsTargetAnchor(SettingsTargetIds.WALLPAPER_ROTATION_FREQUENCY) {
+                    SettingsChipGroupRow(title = stringResource(R.string.wallpaper_rotation_frequency)) {
+                        val chipColors = carpinchoFilterChipColors()
+                        VALID_ROTATE_INTERVALS.forEach { (minutes, label) ->
+                            FilterChip(
+                                selected = wallpaperConfig.autoRotateMinutes == minutes,
+                                onClick = { onUpdateWallpaper(wallpaperConfig.copy(autoRotateMinutes = minutes)) },
+                                colors = chipColors,
+                                label = { Text(label) }
+                            )
+                        }
                     }
                 }
                 SettingsInsetDivider()
-                SettingsSwitchRow(
-                    title = stringResource(R.string.wallpaper_rotation_unmetered_only),
-                    subtitle = stringResource(R.string.wallpaper_rotation_unmetered_sub),
-                    checked = wallpaperConfig.autoRotateUnmeteredOnly,
-                    onCheckedChange = { onUpdateWallpaper(wallpaperConfig.copy(autoRotateUnmeteredOnly = it)) }
-                )
+                SettingsTargetAnchor(SettingsTargetIds.WALLPAPER_ROTATION_UNMETERED) {
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.wallpaper_rotation_unmetered_only),
+                        subtitle = stringResource(R.string.wallpaper_rotation_unmetered_sub),
+                        checked = wallpaperConfig.autoRotateUnmeteredOnly,
+                        onCheckedChange = { onUpdateWallpaper(wallpaperConfig.copy(autoRotateUnmeteredOnly = it)) }
+                    )
+                }
             }
         }
 
         item { SettingsSectionHeader(stringResource(R.string.wallpaper_parallax_section)) }
         item {
             SettingsCard {
-                SettingsSwitchRow(
-                    title = stringResource(R.string.wallpaper_parallax_enabled),
-                    checked = wallpaperConfig.enableParallax,
-                    onCheckedChange = { onUpdateWallpaper(wallpaperConfig.copy(enableParallax = it)) }
-                )
+                SettingsTargetAnchor(SettingsTargetIds.WALLPAPER_PARALLAX_ENABLED) {
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.wallpaper_parallax_enabled),
+                        checked = wallpaperConfig.enableParallax,
+                        onCheckedChange = { onUpdateWallpaper(wallpaperConfig.copy(enableParallax = it)) }
+                    )
+                }
                 SettingsInsetDivider()
-                SettingsChipGroupRow(
-                    title = stringResource(R.string.wallpaper_parallax_mode)
-                ) {
-                    val chipColors = carpinchoFilterChipColors()
-                    WallpaperParallaxMode.entries.forEach { mode ->
-                        val chipEnabled = wallpaperConfig.enableParallax &&
-                            (mode == WallpaperParallaxMode.SWIPE || !wallpaperConfig.useSystemWallpaper)
-                        FilterChip(
-                            selected = wallpaperConfig.parallaxMode == mode,
-                            enabled = chipEnabled,
-                            onClick = { onUpdateWallpaper(wallpaperConfig.withParallaxMode(mode)) },
-                            colors = chipColors,
-                            label = { Text(mode.label) }
-                        )
+                SettingsTargetAnchor(SettingsTargetIds.WALLPAPER_PARALLAX_MODE) {
+                    SettingsChipGroupRow(
+                        title = stringResource(R.string.wallpaper_parallax_mode)
+                    ) {
+                        val chipColors = carpinchoFilterChipColors()
+                        WallpaperParallaxMode.entries.forEach { mode ->
+                            val chipEnabled = wallpaperConfig.enableParallax &&
+                                (mode == WallpaperParallaxMode.SWIPE || !wallpaperConfig.useSystemWallpaper)
+                            FilterChip(
+                                selected = wallpaperConfig.parallaxMode == mode,
+                                enabled = chipEnabled,
+                                onClick = { onUpdateWallpaper(wallpaperConfig.withParallaxMode(mode)) },
+                                colors = chipColors,
+                                label = { Text(mode.label) }
+                            )
+                        }
                     }
                 }
                 SettingsInsetDivider()
-                SettingsSwitchRow(
-                    title = stringResource(R.string.wallpaper_parallax_single_page),
-                    subtitle = stringResource(R.string.wallpaper_parallax_single_page_sub),
-                    checked = wallpaperConfig.enableSinglePageScrollParallax,
-                    enabled = wallpaperConfig.enableParallax && !wallpaperConfig.enableTiltParallax,
-                    onCheckedChange = {
-                        onUpdateWallpaper(wallpaperConfig.copy(enableSinglePageScrollParallax = it))
-                    }
-                )
+                SettingsTargetAnchor(SettingsTargetIds.WALLPAPER_PARALLAX_SINGLE_PAGE) {
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.wallpaper_parallax_single_page),
+                        subtitle = stringResource(R.string.wallpaper_parallax_single_page_sub),
+                        checked = wallpaperConfig.enableSinglePageScrollParallax,
+                        enabled = wallpaperConfig.enableParallax && !wallpaperConfig.enableTiltParallax,
+                        onCheckedChange = {
+                            onUpdateWallpaper(wallpaperConfig.copy(enableSinglePageScrollParallax = it))
+                        }
+                    )
+                }
                 SettingsInsetDivider()
-                SettingsSwitchRow(
-                    title = stringResource(R.string.wallpaper_use_system),
-                    subtitle = stringResource(R.string.wallpaper_use_system_sub),
-                    checked = wallpaperConfig.useSystemWallpaper,
-                    onCheckedChange = { onUpdateWallpaper(wallpaperConfig.copy(useSystemWallpaper = it)) }
-                )
+                SettingsTargetAnchor(SettingsTargetIds.WALLPAPER_USE_SYSTEM) {
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.wallpaper_use_system),
+                        subtitle = stringResource(R.string.wallpaper_use_system_sub),
+                        checked = wallpaperConfig.useSystemWallpaper,
+                        onCheckedChange = { onUpdateWallpaper(wallpaperConfig.copy(useSystemWallpaper = it)) }
+                    )
+                }
             }
         }
 
         item { SettingsSectionHeader(stringResource(R.string.wallpaper_api_section)) }
         item {
             SettingsCard {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    OutlinedSecureTextField(
-                        state = apiKeyState,
-                        label = { Text(stringResource(R.string.wallpaper_api_key_label)) },
-                        textObfuscationMode = if (showApiKey) {
-                            TextObfuscationMode.Visible
-                        } else {
-                            TextObfuscationMode.RevealLastTyped
-                        },
-                        trailingIcon = {
-                            IconButton(onClick = { showApiKey = !showApiKey }) {
-                                Icon(
-                                    imageVector = if (showApiKey) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                                    contentDescription = stringResource(
-                                        if (showApiKey) R.string.wallpaper_api_key_hide else R.string.wallpaper_api_key_show
+                SettingsTargetAnchor(SettingsTargetIds.WALLPAPER_API_KEY) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        OutlinedSecureTextField(
+                            state = apiKeyState,
+                            label = { Text(stringResource(R.string.wallpaper_api_key_label)) },
+                            textObfuscationMode = if (showApiKey) {
+                                TextObfuscationMode.Visible
+                            } else {
+                                TextObfuscationMode.RevealLastTyped
+                            },
+                            trailingIcon = {
+                                IconButton(onClick = { showApiKey = !showApiKey }) {
+                                    Icon(
+                                        imageVector = if (showApiKey) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                                        contentDescription = stringResource(
+                                            if (showApiKey) R.string.wallpaper_api_key_hide else R.string.wallpaper_api_key_show
+                                        )
+                                    )
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        FilledTonalButton(
+                            onClick = {
+                                onUpdateWallpaper(
+                                    wallpaperConfig.copy(
+                                        filter = wallpaperConfig.filter.copy(apiKey = apiKeyState.text.toString().trim())
                                     )
                                 )
                             }
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    FilledTonalButton(
-                        onClick = {
-                            onUpdateWallpaper(
-                                wallpaperConfig.copy(
-                                    filter = wallpaperConfig.filter.copy(apiKey = apiKeyState.text.toString().trim())
-                                )
-                            )
+                        ) {
+                            Text(stringResource(R.string.wallpaper_api_key_save))
                         }
-                    ) {
-                        Text(stringResource(R.string.wallpaper_api_key_save))
                     }
                 }
             }
@@ -970,28 +1003,30 @@ private fun WallpaperPreferencesColumn(
         item { SettingsSectionHeader(stringResource(R.string.wallpaper_storage_section)) }
         item {
             SettingsCard {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    val savedMb = String.format(Locale.US, "%.1f MB", storageStats.savedBytes / (1024f * 1024f))
-                    val cacheMb = String.format(Locale.US, "%.1f MB", storageStats.cacheBytes / (1024f * 1024f))
-                    Text(
-                        text = stringResource(R.string.wallpaper_storage_saved, savedMb, storageStats.savedCount),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Medium
-                    )
-                    Text(
-                        text = stringResource(R.string.wallpaper_storage_cache, cacheMb),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    OutlinedButton(onClick = onClearWallpaperCache) {
-                        Icon(Icons.Rounded.DeleteOutline, null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(stringResource(R.string.wallpaper_storage_clear_cache))
+                SettingsTargetAnchor(SettingsTargetIds.WALLPAPER_STORAGE) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        val savedMb = String.format(Locale.US, "%.1f MB", storageStats.savedBytes / (1024f * 1024f))
+                        val cacheMb = String.format(Locale.US, "%.1f MB", storageStats.cacheBytes / (1024f * 1024f))
+                        Text(
+                            text = stringResource(R.string.wallpaper_storage_saved, savedMb, storageStats.savedCount),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Text(
+                            text = stringResource(R.string.wallpaper_storage_cache, cacheMb),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        OutlinedButton(onClick = onClearWallpaperCache) {
+                            Icon(Icons.Rounded.DeleteOutline, null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(stringResource(R.string.wallpaper_storage_clear_cache))
+                        }
                     }
                 }
             }
