@@ -11,7 +11,8 @@ import android.util.DisplayMetrics
 import ar.carpincho.launcher.TrimMemoryDispatcher
 import ar.carpincho.launcher.TrimMemoryListener
 import ar.carpincho.launcher.data.apps.AdaptiveIconCache
-import ar.carpincho.launcher.data.apps.BoundedTrimCache
+import ar.carpincho.launcher.data.apps.BoundedKeyedTrimCache
+import ar.carpincho.launcher.data.apps.IconCacheKey
 import ar.carpincho.launcher.data.apps.IconAppearanceProfile
 import ar.carpincho.launcher.data.apps.InFlightKeyedLoader
 import ar.carpincho.launcher.data.apps.calcCacheBudgetKb
@@ -96,11 +97,11 @@ class AdaptiveIconCacheTest {
 
     @Test
     fun `claves de cache distinguen sizePx y matchesPackagePrefix invalida paquete exacto`() {
-        val k128 = AdaptiveIconCache.buildCacheKey("pkg.a/.Main", IconShape.SQUIRCLE, false, 1, 2, 3, sizePx = 110)
-        val k256 = AdaptiveIconCache.buildCacheKey("pkg.a/.Main", IconShape.SQUIRCLE, false, 1, 2, 3, sizePx = 250)
+        val k128 = IconCacheKey.create("pkg.a/.Main", IconShape.SQUIRCLE, false, 1, 2, 3, sizePx = 110, appearanceProfile = IconAppearanceProfile.THEME_INDEPENDENT)
+        val k256 = IconCacheKey.create("pkg.a/.Main", IconShape.SQUIRCLE, false, 1, 2, 3, sizePx = 250, appearanceProfile = IconAppearanceProfile.THEME_INDEPENDENT)
         assertNotEquals(k128, k256)
 
-        assertTrue(AdaptiveIconCache.matchesPackagePrefix(k128, "pkg.a"))
+        assertTrue(AdaptiveIconCache.matchesPackagePrefix(k128.componentKey, "pkg.a"))
         assertTrue(AdaptiveIconCache.matchesPackagePrefix("pkg.a|SQUIRCLE|false|3|128", "pkg.a"))
         assertFalse(AdaptiveIconCache.matchesPackagePrefix("pkg.a.extra/.Main|SQUIRCLE|false|3|128", "pkg.a"))
     }
@@ -122,7 +123,7 @@ class AdaptiveIconCacheTest {
             assertEquals("Nivel $level", expected, resolveTrimAction(level))
         }
 
-        val cache = BoundedTrimCache<String>(maxSizeKb = 400) { _, _ -> 100 }
+        val cache = BoundedKeyedTrimCache<String, String>(maxSizeKb = 400) { _, _ -> 100 }
         cache.put("k1", "v1")
         cache.put("k2", "v2")
         cache.put("k3", "v3")
@@ -172,8 +173,8 @@ class AdaptiveIconCacheTest {
 
     @Test
     fun `bucket lookup reutiliza icono mas grande ya cacheado para previews chicas sin duplicar bitmaps`() {
-        val cache = BoundedTrimCache<String>(maxSizeKb = 1024) { _, _ -> 144 }
-        val key192 = AdaptiveIconCache.buildCacheKey("pkg.a/.Main", IconShape.SQUIRCLE, false, 1, 2, 3, sizePx = 192)
+        val cache = BoundedKeyedTrimCache<IconCacheKey, String>(maxSizeKb = 1024) { _, _ -> 144 }
+        val key192 = IconCacheKey.create("pkg.a/.Main", IconShape.SQUIRCLE, false, 1, 2, 3, sizePx = 192, appearanceProfile = IconAppearanceProfile.THEME_INDEPENDENT)
         cache.put(key192, "bmp-192")
 
         val reused = AdaptiveIconCache.lookupWithLargerBucketFallback(
@@ -232,8 +233,8 @@ class AdaptiveIconCacheTest {
 
     @Test
     fun `MONOCHROME_SUPPORTED sin tema no colisiona con THEME_INDEPENDENT ni se devuelve con useThemedIcons activo`() {
-        val cache = BoundedTrimCache<String>(maxSizeKb = 1024) { _, _ -> 64 }
-        val unthemedMonoKey = AdaptiveIconCache.buildCacheKey(
+        val cache = BoundedKeyedTrimCache<IconCacheKey, String>(maxSizeKb = 1024) { _, _ -> 64 }
+        val unthemedMonoKey = IconCacheKey.create(
             componentKey = "pkg.mono/.Main",
             shape = IconShape.SQUIRCLE,
             useThemedIcons = false,
@@ -243,7 +244,7 @@ class AdaptiveIconCacheTest {
             sizePx = 192,
             appearanceProfile = IconAppearanceProfile.MONOCHROME_SUPPORTED
         )
-        val independentThemedKey = AdaptiveIconCache.buildCacheKey(
+        val independentThemedKey = IconCacheKey.create(
             componentKey = "pkg.mono/.Main",
             shape = IconShape.SQUIRCLE,
             useThemedIcons = true,
@@ -346,8 +347,8 @@ class AdaptiveIconCacheTest {
 
     @Test
     fun `lookupWithLargerBucketFallback con perfil desconocido prioriza THEME_INDEPENDENT y evita legacy cuando legacyBgColor es 0`() {
-        val cache = BoundedTrimCache<String>(maxSizeKb = 1024) { _, _ -> 64 }
-        val legacyZeroKey = AdaptiveIconCache.buildCacheKey(
+        val cache = BoundedKeyedTrimCache<IconCacheKey, String>(maxSizeKb = 1024) { _, _ -> 64 }
+        val legacyZeroKey = IconCacheKey.create(
             componentKey = "pkg.x/.Main",
             shape = IconShape.SQUIRCLE,
             useThemedIcons = false,
@@ -373,7 +374,7 @@ class AdaptiveIconCacheTest {
         )
         org.junit.Assert.assertNull(skippedLegacy)
 
-        val independentKey = AdaptiveIconCache.buildCacheKey(
+        val independentKey = IconCacheKey.create(
             componentKey = "pkg.x/.Main",
             shape = IconShape.SQUIRCLE,
             useThemedIcons = false,

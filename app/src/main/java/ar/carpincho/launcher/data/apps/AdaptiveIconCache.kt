@@ -335,11 +335,6 @@ open class BoundedKeyedTrimCache<K : Any, V>(
     }
 }
 
-class BoundedTrimCache<V>(
-    maxSizeKb: Int,
-    sizeOfEntry: (String, V) -> Int
-) : BoundedKeyedTrimCache<String, V>(maxSizeKb, sizeOfEntry)
-
 /**
  * Caché LRU acotada de metadatos de actividades (LauncherActivityInfo) para evitar llamadas Binder repetidas.
  * Nunca guarda Drawable mutables; sólo metadatos por componentKey.
@@ -636,37 +631,6 @@ class AdaptiveIconCache(context: Context) : TrimMemoryListener, IconLoader {
             else -> if (allowHighResBucket) 384 else 256
         }
 
-        fun buildCacheKey(
-            componentKey: String,
-            shape: IconShape,
-            useThemedIcons: Boolean,
-            themedBgColor: Int,
-            themedFgColor: Int,
-            legacyBgColor: Int,
-            sizePx: Int = 192,
-            appearanceProfile: IconAppearanceProfile = IconAppearanceProfile.THEME_INDEPENDENT,
-            allowHighResBucket: Boolean = true
-        ): String = buildString {
-            val bucket = quantizeSizePx(sizePx, allowHighResBucket)
-            append(componentKey)
-            append('|').append(shape.name)
-            when (appearanceProfile) {
-                IconAppearanceProfile.MONOCHROME_SUPPORTED -> {
-                    if (useThemedIcons) {
-                        append("|themed|").append(themedBgColor).append('|').append(themedFgColor)
-                    } else {
-                        // Diferenciamos monocromo desactivado de THEME_INDEPENDENT para evitar colisión si luego se activa el tema
-                        append("|unthemed")
-                    }
-                }
-                IconAppearanceProfile.LEGACY_USES_BG_FALLBACK -> {
-                    append("|legacy|").append(legacyBgColor)
-                }
-                IconAppearanceProfile.THEME_INDEPENDENT -> Unit
-            }
-            append('|').append(bucket)
-        }
-
         /**
          * Busca en el bucket exacto y, si no existe, reutiliza un bucket más grande ya cacheado
          * considerando únicamente las dimensiones visuales relevantes para el perfil del ícono.
@@ -703,55 +667,6 @@ class AdaptiveIconCache(context: Context) : TrimMemoryListener, IconLoader {
                 if (bucket >= targetBucket) {
                     for (profile in candidateProfiles) {
                         val key = IconCacheKey.create(
-                            componentKey = componentKey,
-                            shape = shape,
-                            useThemedIcons = useThemedIcons,
-                            themedBgColor = themedBgColor,
-                            themedFgColor = themedFgColor,
-                            legacyBgColor = legacyBgColor,
-                            sizePx = bucket,
-                            appearanceProfile = profile,
-                            allowHighResBucket = allowHighResBucket
-                        )
-                        cache.get(key)?.let { return it }
-                    }
-                }
-            }
-            return null
-        }
-
-        fun <V : Any> lookupWithLargerBucketFallback(
-            cache: BoundedTrimCache<V>,
-            componentKey: String,
-            shape: IconShape,
-            useThemedIcons: Boolean,
-            themedBgColor: Int,
-            themedFgColor: Int,
-            legacyBgColor: Int,
-            sizePx: Int = 192,
-            appearanceProfile: IconAppearanceProfile? = null,
-            allowHighResBucket: Boolean = true
-        ): V? {
-            val targetBucket = quantizeSizePx(sizePx, allowHighResBucket)
-            val candidateProfiles = if (appearanceProfile != null) {
-                listOf(appearanceProfile)
-            } else {
-                buildList {
-                    add(IconAppearanceProfile.THEME_INDEPENDENT)
-                    if (!useThemedIcons || themedBgColor != 0 || themedFgColor != 0) {
-                        add(IconAppearanceProfile.MONOCHROME_SUPPORTED)
-                    }
-                    if (legacyBgColor != 0) {
-                        add(IconAppearanceProfile.LEGACY_USES_BG_FALLBACK)
-                    }
-                }
-            }
-
-            for (bucket in SIZE_BUCKETS) {
-                if (!allowHighResBucket && bucket > 256) continue
-                if (bucket >= targetBucket) {
-                    for (profile in candidateProfiles) {
-                        val key = buildCacheKey(
                             componentKey = componentKey,
                             shape = shape,
                             useThemedIcons = useThemedIcons,
