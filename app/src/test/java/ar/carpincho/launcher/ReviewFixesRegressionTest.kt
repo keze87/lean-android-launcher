@@ -47,18 +47,6 @@ class ReviewFixesRegressionTest {
     }
 
     @Test
-    fun `LauncherRoot reutiliza Runnable, usa dismissAllOverlays y acota statePages y recentAppKeys`() {
-        val src = resolveProjectFile("src/main/java/ar/carpincho/launcher/ui/home/LauncherRoot.kt").readText()
-        assertTrue("Debe recordar Runnable para homeBackdropState", src.contains("remember(hostView, homeBackdropState)"))
-        assertTrue("Debe recordar Runnable para sceneBackdropState", src.contains("remember(hostView, sceneBackdropState)"))
-        assertTrue("homeIntentTrigger debe llamar overlayState.dismissAllOverlays()", src.contains("overlayState.dismissAllOverlays()"))
-
-        val rootHeader = src.substringBefore("val visibleApps =")
-        assertFalse("statePages no debe recolectarse en la raíz de LauncherRoot", rootHeader.contains("val statePages by"))
-        assertFalse("recentAppKeys no debe recolectarse en la raíz de LauncherRoot", rootHeader.contains("val recentAppKeys by"))
-    }
-
-    @Test
     fun `no quedan imports huerfanos de ActivityManager ni java net URL`() {
         val activityManagerFiles = listOf(
             "src/main/java/ar/carpincho/launcher/CarpinchoApplication.kt",

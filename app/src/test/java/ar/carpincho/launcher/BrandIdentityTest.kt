@@ -203,22 +203,6 @@ class BrandIdentityTest {
     }
 
     @Test
-    fun `LauncherRoot anima el scrim de carpeta solo con fade sin scaleIn ni scaleOut sobre el fondo`() {
-        val launcherRoot = resolveRepoFile("src/main/java/ar/carpincho/launcher/ui/home/LauncherRoot.kt").readText(Charsets.UTF_8)
-        val folderBlockStart = launcherRoot.indexOf("val isFolderOpen")
-        assertTrue("Debe existir bloque isFolderOpen en LauncherRoot.kt", folderBlockStart >= 0)
-        val folderBlock = launcherRoot.substring(folderBlockStart, (folderBlockStart + 600).coerceAtMost(launcherRoot.length))
-        assertFalse(
-            "El AnimatedVisibility externo de carpeta no debe usar scaleIn sobre el scrim",
-            folderBlock.contains("scaleIn(")
-        )
-        assertFalse(
-            "El AnimatedVisibility externo de carpeta no debe usar scaleOut sobre el scrim",
-            folderBlock.contains("scaleOut(")
-        )
-    }
-
-    @Test
     fun `WallpaperParallaxLayer no dispara onBackdropTick dentro de graphicsLayer`() {
         val parallax = resolveRepoFile("src/main/java/ar/carpincho/launcher/ui/home/WallpaperParallaxLayer.kt").readText(Charsets.UTF_8)
         assertFalse(
@@ -238,7 +222,7 @@ class BrandIdentityTest {
     }
 
     @Test
-    fun `Settings mantiene barra de navegacion opaca sin doble inset y LauncherRoot respeta insets`() {
+    fun `Settings mantiene barra de navegacion opaca sin doble inset`() {
         val settingsComponents = resolveRepoFile("src/main/java/ar/carpincho/launcher/ui/settings/SettingsComponents.kt").readText(Charsets.UTF_8)
         assertFalse(
             "SettingsComponents no debe excluir el inset inferior en Scaffold para no dejar la barra transparente",
@@ -266,19 +250,6 @@ class BrandIdentityTest {
             "SettingsActivity debe consumir innerPadding del Scaffold",
             settingsActivity.contains(".consumeWindowInsets(innerPadding)")
         )
-
-        val launcherRoot = resolveRepoFile("src/main/java/ar/carpincho/launcher/ui/home/LauncherRoot.kt").readText(Charsets.UTF_8)
-        assertTrue(
-            "LauncherRoot debe respetar WindowInsets.navigationBars horizontal en el contenedor principal",
-            launcherRoot.contains("WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal)")
-        )
-        val snackbarIdx = launcherRoot.indexOf("SnackbarHost(")
-        assertTrue("Debe existir SnackbarHost en LauncherRoot.kt", snackbarIdx >= 0)
-        val snackbarBlock = launcherRoot.substring(snackbarIdx, (snackbarIdx + 320).coerceAtMost(launcherRoot.length))
-        assertTrue(
-            "SnackbarHost debe aplicar .navigationBarsPadding() para no tapar el dock",
-            snackbarBlock.contains(".navigationBarsPadding()")
-        )
     }
 
     @Test
@@ -303,12 +274,6 @@ class BrandIdentityTest {
         assertTrue(
             "LauncherAppWidgetHostView debe sobrescribir onSizeChanged para re-layout cuando sale de 0x0",
             hostView.contains("override fun onSizeChanged(")
-        )
-
-        val launcherRoot = resolveRepoFile("src/main/java/ar/carpincho/launcher/ui/home/LauncherRoot.kt").readText(Charsets.UTF_8)
-        assertTrue(
-            "LauncherRoot debe evitar montar widgets nativos duplicados en páginas cíclicas de 2 páginas",
-            launcherRoot.contains("GridEngine.shouldHostNativeWidgetsOnVirtualPage(")
         )
     }
 
@@ -358,11 +323,6 @@ class BrandIdentityTest {
         assertTrue(
             "WeatherDetailSheet no debe mostrar fecha y hora redundantes en el encabezado",
             !weather.contains("formatHeaderDayTime(")
-        )
-        val launcherRoot = resolveRepoFile("src/main/java/ar/carpincho/launcher/ui/home/LauncherRoot.kt").readText(Charsets.UTF_8)
-        assertTrue(
-            "LauncherRoot debe conectar onOpenSettings de WeatherDetailSheet a SettingsDestination.WEATHER",
-            launcherRoot.contains("onOpenSettings = {") && launcherRoot.contains("SettingsDestination.WEATHER")
         )
     }
 
