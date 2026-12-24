@@ -442,21 +442,19 @@ fun HomeGridPage(
     val currentPageItems by rememberUpdatedState(page.items)
     val currentIsEditMode by rememberUpdatedState(isEditMode)
 
-    var draggingItemId by remember(page.id) { mutableStateOf<String?>(null) }
-    var dragDelta by remember(page.id) { mutableStateOf(Offset.Zero) }
-    var edgeAction by remember(page.id) { mutableStateOf(EdgeDragAction.NONE) }
+    val dragState = remember(page.id) { HomeDragState() }
 
     LaunchedEffect(isEditMode) {
         if (!isEditMode) {
-            draggingItemId = null
-            dragDelta = Offset.Zero
-            edgeAction = EdgeDragAction.NONE
+            dragState.draggingItemId = null
+            dragState.dragDelta = Offset.Zero
+            dragState.edgeAction = EdgeDragAction.NONE
             onDraggingChanged(false)
         }
     }
 
-    LaunchedEffect(draggingItemId) {
-        onDraggingChanged(draggingItemId != null)
+    LaunchedEffect(dragState.draggingItemId) {
+        onDraggingChanged(dragState.draggingItemId != null)
     }
 
     DisposableEffect(page.id) {
@@ -464,14 +462,14 @@ fun HomeGridPage(
     }
 
     // Si mantenemos un ítem en el borde durante el drag, lo transferimos a la página vecina u ofrecemos crear una nueva
-    LaunchedEffect(draggingItemId, edgeAction) {
-        val activeId = draggingItemId ?: return@LaunchedEffect
-        val action = edgeAction
+    LaunchedEffect(dragState.draggingItemId, dragState.edgeAction) {
+        val activeId = dragState.draggingItemId ?: return@LaunchedEffect
+        val action = dragState.edgeAction
         if (action == EdgeDragAction.NONE) return@LaunchedEffect
         delay(450L)
-        draggingItemId = null
-        dragDelta = Offset.Zero
-        edgeAction = EdgeDragAction.NONE
+        dragState.draggingItemId = null
+        dragState.dragDelta = Offset.Zero
+        dragState.edgeAction = EdgeDragAction.NONE
         val delta = when (action) {
             EdgeDragAction.MOVE_PREV -> -1
             EdgeDragAction.MOVE_NEXT, EdgeDragAction.CREATE_PAGE_NEXT -> 1
@@ -571,15 +569,15 @@ fun HomeGridPage(
         // Solo recomponemos el recuadro de destino cuando el arrastre cruza a otra celda lógica
         val hoverCellState = remember(page.id, cfg.columns, cfg.rows, cellStepXPx, cellStepYPx) {
             derivedStateOf {
-                val activeId = draggingItemId ?: return@derivedStateOf null
+                val activeId = dragState.draggingItemId ?: return@derivedStateOf null
                 val dragged = currentPageItems.firstOrNull { it.id == activeId } ?: return@derivedStateOf null
                 val baseX = cellStepXPx * dragged.col
                 val baseY = cellStepYPx * dragged.row
                 computeDragTargetCell(
                     baseX = baseX,
                     baseY = baseY,
-                    dragDeltaX = dragDelta.x,
-                    dragDeltaY = dragDelta.y,
+                    dragDeltaX = dragState.dragDelta.x,
+                    dragDeltaY = dragState.dragDelta.y,
                     cellStepXPx = cellStepXPx,
                     cellStepYPx = cellStepYPx,
                     columns = cfg.columns,
@@ -639,8 +637,8 @@ fun HomeGridPage(
                 )
         ) {
             // Indicador de borde al arrastrar hacia otra página o para ofrecer una nueva pantalla
-            if (draggingItemId != null && edgeAction != EdgeDragAction.NONE) {
-                if (edgeAction == EdgeDragAction.CREATE_PAGE_NEXT) {
+            if (dragState.draggingItemId != null && dragState.edgeAction != EdgeDragAction.NONE) {
+                if (dragState.edgeAction == EdgeDragAction.CREATE_PAGE_NEXT) {
                     Surface(
                         shape = RoundedCornerShape(16.dp),
                         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.94f),
@@ -670,7 +668,7 @@ fun HomeGridPage(
                 } else {
                     Box(
                         modifier = Modifier
-                            .align(if (edgeAction == EdgeDragAction.MOVE_PREV) Alignment.CenterStart else Alignment.CenterEnd)
+                            .align(if (dragState.edgeAction == EdgeDragAction.MOVE_PREV) Alignment.CenterStart else Alignment.CenterEnd)
                             .size(width = 8.dp, height = gridMaxHeight * 0.65f)
                             .clip(RoundedCornerShape(8.dp))
                             .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.72f))
@@ -681,7 +679,7 @@ fun HomeGridPage(
             // Indicador visual de celda destino durante drag-and-drop
             hoverCell?.let { (hc, hr) ->
                 val latestItems = currentPageItems
-                val dragged = latestItems.firstOrNull { it.id == draggingItemId }
+                val dragged = latestItems.firstOrNull { it.id == dragState.draggingItemId }
                 val spanC = dragged?.colSpan ?: 1
                 val spanR = dragged?.rowSpan ?: 1
                 val previewW = cellWidth * spanC + hGap * (spanC - 1)
@@ -689,7 +687,7 @@ fun HomeGridPage(
                 val targetState = resolveDragDropState(
                     targetBounds = CellBounds(hc, hr, spanC, spanR),
                     items = latestItems,
-                    draggingId = draggingItemId,
+                    draggingId = dragState.draggingItemId,
                     isDraggingApp = dragged is GridItem.AppItem,
                     cols = cfg.columns,
                     rows = cfg.rows
@@ -713,7 +711,7 @@ fun HomeGridPage(
             // Renderizado de cada elemento en su posición exacta de cuadrícula con key estable
             val zonePalette = LocalWallpaperPalette.current
             val iconPriority = if (isCurrentPage) IconLoadPriority.VISIBLE_HOME else IconLoadPriority.ADJACENT_PAGE
-            val draggedItem = draggingItemId?.let { activeId ->
+            val draggedItem = dragState.draggingItemId?.let { activeId ->
                 currentPageItems.firstOrNull { it.id == activeId }
             }
             for (item in page.items) {
@@ -721,7 +719,7 @@ fun HomeGridPage(
                     DisposableEffect(item.id) {
                         onDispose { itemFocusRequesters.remove(item.id) }
                     }
-                    val isDragging = draggingItemId == item.id
+                    val isDragging = dragState.draggingItemId == item.id
                     val itemWidth = cellWidth * item.colSpan + hGap * (item.colSpan - 1)
                     val itemHeight = cellHeight * item.rowSpan + vGap * (item.rowSpan - 1)
                     val baseX = cellStepXPx * item.col
@@ -749,9 +747,9 @@ fun HomeGridPage(
                         modifier = Modifier
                             .zIndex(if (isDragging || isSelectedWidget) 10f else 1f)
                             .offset {
-                                // Leemos dragDelta en fase de layout para evitar recomponer toda la página al arrastrar
+                                // Leemos dragState.dragDelta en fase de layout para evitar recomponer toda la página al arrastrar
                                 if (isDragging) {
-                                    IntOffset(baseXInt + dragDelta.x.roundToInt(), baseYInt + dragDelta.y.roundToInt())
+                                    IntOffset(baseXInt + dragState.dragDelta.x.roundToInt(), baseYInt + dragState.dragDelta.y.roundToInt())
                                 } else {
                                     IntOffset(baseXInt, baseYInt)
                                 }
@@ -819,21 +817,21 @@ fun HomeGridPage(
                                                 detectDragGestures(
                                                     onDragStart = { startOffset ->
                                                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                        draggingItemId = item.id
-                                                        dragDelta = Offset.Zero
-                                                        edgeAction = EdgeDragAction.NONE
+                                                        dragState.draggingItemId = item.id
+                                                        dragState.dragDelta = Offset.Zero
+                                                        dragState.edgeAction = EdgeDragAction.NONE
                                                         lastDragPointerInRoot = itemOriginInRoot + startOffset
                                                     },
                                                     onDrag = { change, amount ->
-                                                        if (draggingItemId != item.id) return@detectDragGestures
+                                                        if (dragState.draggingItemId != item.id) return@detectDragGestures
                                                         change.consume()
-                                                        dragDelta += amount
+                                                        dragState.dragDelta += amount
                                                         val pointerInRoot = itemOriginInRoot + change.position
                                                         lastDragPointerInRoot = pointerInRoot
                                                         val overDock = isDockEligible && isPointOverDock(pointerInRoot)
                                                         onDockDropHoverChanged(overDock)
-                                                        val globalX = baseX + dragDelta.x + change.position.x
-                                                        edgeAction = if (overDock) {
+                                                        val globalX = baseX + dragState.dragDelta.x + change.position.x
+                                                        dragState.edgeAction = if (overDock) {
                                                             EdgeDragAction.NONE
                                                         } else {
                                                             resolveEdgeDragAction(
@@ -848,41 +846,41 @@ fun HomeGridPage(
                                                     onDragEnd = {
                                                         onDockDropHoverChanged(false)
                                                         val dropPointer = lastDragPointerInRoot
-                                                        if (draggingItemId == item.id &&
+                                                        if (dragState.draggingItemId == item.id &&
                                                             isDockEligible &&
                                                             dropPointer != null &&
                                                             isPointOverDock(dropPointer) &&
                                                             onDropItemToDock?.invoke(item.id) == true
                                                         ) {
                                                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                            draggingItemId = null
-                                                            dragDelta = Offset.Zero
-                                                            edgeAction = EdgeDragAction.NONE
+                                                            dragState.draggingItemId = null
+                                                            dragState.dragDelta = Offset.Zero
+                                                            dragState.edgeAction = EdgeDragAction.NONE
                                                             lastDragPointerInRoot = null
                                                             return@detectDragGestures
                                                         }
-                                                        if (draggingItemId == item.id && edgeAction == EdgeDragAction.CREATE_PAGE_NEXT) {
+                                                        if (dragState.draggingItemId == item.id && dragState.edgeAction == EdgeDragAction.CREATE_PAGE_NEXT) {
                                                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                            draggingItemId = null
-                                                            dragDelta = Offset.Zero
-                                                            edgeAction = EdgeDragAction.NONE
+                                                            dragState.draggingItemId = null
+                                                            dragState.dragDelta = Offset.Zero
+                                                            dragState.edgeAction = EdgeDragAction.NONE
                                                             lastDragPointerInRoot = null
                                                             onMoveItemToPageDelta(item.id, 1)
                                                             return@detectDragGestures
                                                         }
-                                                        if (draggingItemId == item.id) {
+                                                        if (dragState.draggingItemId == item.id) {
                                                             executeGridDrop()
                                                         }
-                                                        draggingItemId = null
-                                                        dragDelta = Offset.Zero
-                                                        edgeAction = EdgeDragAction.NONE
+                                                        dragState.draggingItemId = null
+                                                        dragState.dragDelta = Offset.Zero
+                                                        dragState.edgeAction = EdgeDragAction.NONE
                                                         lastDragPointerInRoot = null
                                                     },
                                                     onDragCancel = {
                                                         onDockDropHoverChanged(false)
-                                                        draggingItemId = null
-                                                        dragDelta = Offset.Zero
-                                                        edgeAction = EdgeDragAction.NONE
+                                                        dragState.draggingItemId = null
+                                                        dragState.dragDelta = Offset.Zero
+                                                        dragState.edgeAction = EdgeDragAction.NONE
                                                         lastDragPointerInRoot = null
                                                     }
                                                 )
@@ -904,26 +902,26 @@ fun HomeGridPage(
                                                 detectDragGesturesAfterLongPress(
                                                     onDragStart = { startOffset ->
                                                         directDragStarted = false
-                                                        dragDelta = Offset.Zero
-                                                        edgeAction = EdgeDragAction.NONE
+                                                        dragState.dragDelta = Offset.Zero
+                                                        dragState.edgeAction = EdgeDragAction.NONE
                                                         lastDragPointerInRoot = itemOriginInRoot + startOffset
                                                     },
                                                     onDrag = { change, amount ->
                                                         change.consume()
-                                                        dragDelta += amount
+                                                        dragState.dragDelta += amount
                                                         val pointerInRoot = itemOriginInRoot + change.position
                                                         lastDragPointerInRoot = pointerInRoot
-                                                        if (!directDragStarted && shouldStartDirectDrag(dragDelta.getDistance(), viewConfiguration.touchSlop)) {
+                                                        if (!directDragStarted && shouldStartDirectDrag(dragState.dragDelta.getDistance(), viewConfiguration.touchSlop)) {
                                                             directDragStarted = true
                                                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                                             onEnterEditMode()
-                                                            draggingItemId = item.id
+                                                            dragState.draggingItemId = item.id
                                                         }
-                                                        if (directDragStarted && draggingItemId == item.id) {
+                                                        if (directDragStarted && dragState.draggingItemId == item.id) {
                                                             val overDock = isPointOverDock(pointerInRoot)
                                                             onDockDropHoverChanged(overDock)
-                                                            val globalX = baseX + dragDelta.x + change.position.x
-                                                            edgeAction = if (overDock) {
+                                                            val globalX = baseX + dragState.dragDelta.x + change.position.x
+                                                            dragState.edgeAction = if (overDock) {
                                                                 EdgeDragAction.NONE
                                                             } else {
                                                                 resolveEdgeDragAction(
@@ -939,24 +937,24 @@ fun HomeGridPage(
                                                     onDragEnd = {
                                                         onDockDropHoverChanged(false)
                                                         val dropPointer = lastDragPointerInRoot
-                                                        if (directDragStarted && draggingItemId == item.id) {
+                                                        if (directDragStarted && dragState.draggingItemId == item.id) {
                                                             if (dropPointer != null &&
                                                                 isPointOverDock(dropPointer) &&
                                                                 onDropItemToDock?.invoke(item.id) == true
                                                             ) {
                                                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                                draggingItemId = null
-                                                                dragDelta = Offset.Zero
-                                                                edgeAction = EdgeDragAction.NONE
+                                                                dragState.draggingItemId = null
+                                                                dragState.dragDelta = Offset.Zero
+                                                                dragState.edgeAction = EdgeDragAction.NONE
                                                                 directDragStarted = false
                                                                 lastDragPointerInRoot = null
                                                                 return@detectDragGesturesAfterLongPress
                                                             }
-                                                            if (edgeAction == EdgeDragAction.CREATE_PAGE_NEXT) {
+                                                            if (dragState.edgeAction == EdgeDragAction.CREATE_PAGE_NEXT) {
                                                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                                draggingItemId = null
-                                                                dragDelta = Offset.Zero
-                                                                edgeAction = EdgeDragAction.NONE
+                                                                dragState.draggingItemId = null
+                                                                dragState.dragDelta = Offset.Zero
+                                                                dragState.edgeAction = EdgeDragAction.NONE
                                                                 directDragStarted = false
                                                                 lastDragPointerInRoot = null
                                                                 onMoveItemToPageDelta(item.id, 1)
@@ -964,17 +962,17 @@ fun HomeGridPage(
                                                             }
                                                             executeGridDrop()
                                                         }
-                                                        draggingItemId = null
-                                                        dragDelta = Offset.Zero
-                                                        edgeAction = EdgeDragAction.NONE
+                                                        dragState.draggingItemId = null
+                                                        dragState.dragDelta = Offset.Zero
+                                                        dragState.edgeAction = EdgeDragAction.NONE
                                                         directDragStarted = false
                                                         lastDragPointerInRoot = null
                                                     },
                                                     onDragCancel = {
                                                         onDockDropHoverChanged(false)
-                                                        draggingItemId = null
-                                                        dragDelta = Offset.Zero
-                                                        edgeAction = EdgeDragAction.NONE
+                                                        dragState.draggingItemId = null
+                                                        dragState.dragDelta = Offset.Zero
+                                                        dragState.edgeAction = EdgeDragAction.NONE
                                                         directDragStarted = false
                                                         lastDragPointerInRoot = null
                                                     }

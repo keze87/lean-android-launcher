@@ -958,38 +958,6 @@ private fun GlassSurfacePreviewCard(appearance: AppearanceConfig) {
 fun resolveCommittedDatePattern(rawPattern: String): String =
     rawPattern.trim().ifEmpty { "EEE d MMM" }
 
-/**
- * Formatea una vista previa de ejemplo para el patrón SimpleDateFormat o null si es inválido.
- */
-fun formatDatePatternPreview(
-    pattern: String,
-    nowMs: Long = System.currentTimeMillis()
-): String? {
-    if (!ar.carpincho.launcher.domain.model.isSupportedDateFormatPattern(pattern)) return null
-    val normalized = ar.carpincho.launcher.domain.model.normalizeDateFormatPattern(pattern)
-    if (normalized.isEmpty()) return null
-    return runCatching {
-        SimpleDateFormat(normalized, Locale.forLanguageTag("es-AR")).format(Date(nowMs))
-    }.getOrNull()
-}
-
-/**
- * Resume el área resuelta por wttr.in o el estado de consulta para mostrarlo en vivo en Ajustes.
- */
-fun formatWttrAreaFeedback(weather: WeatherState): String = when (weather.status) {
-    WeatherStatus.LOADING -> "Consultando ubicación en wttr.in..."
-    WeatherStatus.ERROR -> weather.errorMessage?.takeIf { it.isNotBlank() }
-        ?: "No se pudo consultar wttr.in"
-    WeatherStatus.READY -> {
-        val location = weather.areaLabel.ifBlank { weather.city }.trim().ifBlank { "Ubicación actual" }
-        val summary = listOfNotNull(
-            weather.temp.takeIf { it.isNotBlank() && it != "--°" },
-            weather.description.takeIf { it.isNotBlank() }
-        ).joinToString(", ")
-        if (summary.isNotEmpty()) "$location · $summary" else location
-    }
-}
-
 @Composable
 fun WeatherSettingsContent(
     weatherConfig: WeatherWidgetConfig,

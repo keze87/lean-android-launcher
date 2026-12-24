@@ -12,6 +12,7 @@ import android.annotation.SuppressLint
 import android.app.ActivityManager
 import android.content.Context
 import android.os.PowerManager
+import android.os.SystemClock
 import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -79,6 +80,7 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -113,6 +115,7 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -196,6 +199,7 @@ fun LauncherRoot(
     onOpenWallpapers: () -> Unit
 ) {
     val context = LocalContext.current
+    val hostView = LocalView.current
     val scope = rememberCoroutineScope()
 
     val state by vm.state.collectAsStateWithLifecycle()
@@ -209,35 +213,9 @@ fun LauncherRoot(
 
     val snackbarHostState = remember { SnackbarHostState() }
 
-    var isEditMode by remember { mutableStateOf(false) }
-    var selectedWidgetId by remember { mutableStateOf<String?>(null) }
-    var showSearch by remember { mutableStateOf(false) }
-    var searchInitialQuery by remember { mutableStateOf("") }
-    var showWidgetPicker by remember { mutableStateOf(false) }
-    var showAddAppDialog by remember { mutableStateOf(false) }
-    var showWeatherDetail by remember { mutableStateOf(false) }
-    var openFolderTarget by remember { mutableStateOf<Pair<String, String>?>(null) } // pageId to folderId
-    var openFolderAnchor by remember { mutableStateOf<FolderAnchorBoundsPx?>(null) }
-    var contextMenuTarget by remember { mutableStateOf<AppMenuRequest?>(null) }
-    var folderMenuTarget by remember { mutableStateOf<FolderMenuRequest?>(null) }
-    var pendingFolderRename by remember { mutableStateOf<PendingFolderRename?>(null) }
-    var pendingAppMenuAnchor by remember { mutableStateOf<FolderAnchorBoundsPx?>(null) }
-    var pendingFolderCreation by remember { mutableStateOf<PendingFolderCreation?>(null) }
-    var pendingNewPageMove by remember { mutableStateOf<PendingNewPageMove?>(null) }
+    val overlayState = remember { HomeOverlayState() }
     var pendingScrollToPage by remember { mutableStateOf<Int?>(null) }
-
-    val hasAnyOverlayOpen = isEditMode ||
-        selectedWidgetId != null ||
-        showSearch ||
-        showWidgetPicker ||
-        showAddAppDialog ||
-        showWeatherDetail ||
-        openFolderTarget != null ||
-        contextMenuTarget != null ||
-        folderMenuTarget != null ||
-        pendingFolderRename != null ||
-        pendingFolderCreation != null ||
-        pendingNewPageMove != null
+    val hasAnyOverlayOpen by remember(overlayState) { derivedStateOf { overlayState.hasAnyOverlayOpen } }
 
     LaunchedEffect(hasAnyOverlayOpen) {
         onOverlayVisibilityChanged(hasAnyOverlayOpen)
@@ -246,8 +224,8 @@ fun LauncherRoot(
     LaunchedEffect(physicalKeyboardSearchTrigger) {
         val trigger = physicalKeyboardSearchTrigger ?: return@LaunchedEffect
         if (!hasAnyOverlayOpen && trigger.second.isNotEmpty()) {
-            searchInitialQuery = trigger.second
-            showSearch = true
+            overlayState.searchInitialQuery = trigger.second
+            overlayState.showSearch = true
         }
     }
 
@@ -258,7 +236,7 @@ fun LauncherRoot(
     val dockConfig = state.dockConfigFor(activeProfile)
     val pageCount = displayPages.size.coerceAtLeast(1)
     val isCyclic = state.cyclicPages && pageCount > 1
-    val showAddPageCardInEdit = isEditMode && !isCyclic
+    val showAddPageCardInEdit = overlayState.isEditMode && !isCyclic
     val pagerPageCount = if (isCyclic) GridEngine.CYCLIC_VIRTUAL_COUNT else pageCount + (if (showAddPageCardInEdit) 1 else 0)
     val pagerState = rememberPagerState(initialPage = 0, pageCount = { pagerPageCount })
     val currentRealPage = if (isCyclic) {
@@ -341,17 +319,17 @@ fun LauncherRoot(
     // Volver al inicio ante pulsación del botón HOME del sistema
     LaunchedEffect(homeIntentTrigger) {
         if (homeIntentTrigger == 0) return@LaunchedEffect
-        showSearch = false
-        showWidgetPicker = false
-        showAddAppDialog = false
-        showWeatherDetail = false
-        openFolderTarget = null
-        openFolderAnchor = null
-        contextMenuTarget = null
-        folderMenuTarget = null
-        pendingFolderRename = null
-        isEditMode = false
-        selectedWidgetId = null
+        overlayState.showSearch = false
+        overlayState.showWidgetPicker = false
+        overlayState.showAddAppDialog = false
+        overlayState.showWeatherDetail = false
+        overlayState.openFolderTarget = null
+        overlayState.openFolderAnchor = null
+        overlayState.contextMenuTarget = null
+        overlayState.folderMenuTarget = null
+        overlayState.pendingFolderRename = null
+        overlayState.isEditMode = false
+        overlayState.selectedWidgetId = null
         if (currentRealPage != 0) {
             animateToRealPage(0)
         }
@@ -359,21 +337,21 @@ fun LauncherRoot(
 
     BackHandler(enabled = true) {
         when {
-            pendingNewPageMove != null -> pendingNewPageMove = null
-            pendingFolderRename != null -> pendingFolderRename = null
-            pendingFolderCreation != null -> pendingFolderCreation = null
-            folderMenuTarget != null -> folderMenuTarget = null
-            contextMenuTarget != null -> contextMenuTarget = null
-            openFolderTarget != null -> {
-                openFolderTarget = null
-                openFolderAnchor = null
+            overlayState.pendingNewPageMove != null -> overlayState.pendingNewPageMove = null
+            overlayState.pendingFolderRename != null -> overlayState.pendingFolderRename = null
+            overlayState.pendingFolderCreation != null -> overlayState.pendingFolderCreation = null
+            overlayState.folderMenuTarget != null -> overlayState.folderMenuTarget = null
+            overlayState.contextMenuTarget != null -> overlayState.contextMenuTarget = null
+            overlayState.openFolderTarget != null -> {
+                overlayState.openFolderTarget = null
+                overlayState.openFolderAnchor = null
             }
-            showAddAppDialog -> showAddAppDialog = false
-            showWidgetPicker -> showWidgetPicker = false
-            showWeatherDetail -> showWeatherDetail = false
-            showSearch -> showSearch = false
-            selectedWidgetId != null -> selectedWidgetId = null
-            isEditMode -> isEditMode = false
+            overlayState.showAddAppDialog -> overlayState.showAddAppDialog = false
+            overlayState.showWidgetPicker -> overlayState.showWidgetPicker = false
+            overlayState.showWeatherDetail -> overlayState.showWeatherDetail = false
+            overlayState.showSearch -> overlayState.showSearch = false
+            overlayState.selectedWidgetId != null -> overlayState.selectedWidgetId = null
+            overlayState.isEditMode -> overlayState.isEditMode = false
             currentRealPage != 0 -> scope.launch {
                 animateToRealPage(0)
             }
@@ -402,7 +380,7 @@ fun LauncherRoot(
             gridConfig = gridConfig,
             dockConfig = dockConfig,
             fontScale = density.fontScale,
-            isEditMode = isEditMode
+            isEditMode = overlayState.isEditMode
         )
         val approxCellWidthDp = homeLayout.cellWidthDp
         val approxCellHeightDp = homeLayout.cellHeightDp
@@ -423,8 +401,8 @@ fun LauncherRoot(
                 ).iconSizeDp.dp.roundToPx()
             }.coerceAtMost(256)
         )
-        val openFolderKeys = remember(openFolderTarget, displayPages, state.dockItems) {
-            val (pageId, folderId) = openFolderTarget ?: return@remember emptyList()
+        val openFolderKeys = remember(overlayState.openFolderTarget, displayPages, state.dockItems) {
+            val (pageId, folderId) = overlayState.openFolderTarget ?: return@remember emptyList()
             if (pageId == "dock") {
                 state.dockItems
                     .filterIsInstance<ar.carpincho.launcher.domain.model.DockItem.DockFolder>()
@@ -560,15 +538,17 @@ fun LauncherRoot(
                             drawLayer(wallpaperBackdropLayer)
                         }
                     }
-                    homeBackdropState.bumpVersion()
+                    hostView.post {
+                        homeBackdropState.bumpVersionIfDue(SystemClock.uptimeMillis())
+                    }
                     drawLayer(wallpaperBackdropLayer)
                 }
         } else {
             Modifier.fillMaxSize()
         }
 
-        val resolvedOpenFolder = remember(openFolderTarget, displayPages, state.dockItems) {
-            openFolderTarget?.let { (pageId, folderId) ->
+        val resolvedOpenFolder = remember(overlayState.openFolderTarget, displayPages, state.dockItems) {
+            overlayState.openFolderTarget?.let { (pageId, folderId) ->
                 if (pageId == "dock") {
                     state.dockItems.filterIsInstance<ar.carpincho.launcher.domain.model.DockItem.DockFolder>()
                         .firstOrNull { it.id == folderId }
@@ -589,10 +569,10 @@ fun LauncherRoot(
             }
         }
 
-        LaunchedEffect(openFolderTarget, resolvedOpenFolder) {
-            if (openFolderTarget != null && resolvedOpenFolder == null) {
-                openFolderTarget = null
-                openFolderAnchor = null
+        LaunchedEffect(overlayState.openFolderTarget, resolvedOpenFolder) {
+            if (overlayState.openFolderTarget != null && resolvedOpenFolder == null) {
+                overlayState.openFolderTarget = null
+                overlayState.openFolderAnchor = null
             }
         }
 
@@ -602,21 +582,21 @@ fun LauncherRoot(
         var lastValidFolderAnchor by remember {
             mutableStateOf<FolderAnchorBoundsPx?>(null)
         }
-        val currentOpenTarget = openFolderTarget
+        val currentOpenTarget = overlayState.openFolderTarget
         if (currentOpenTarget != null && resolvedOpenFolder != null) {
             lastValidFolderRender = currentOpenTarget to resolvedOpenFolder
-            lastValidFolderAnchor = openFolderAnchor
+            lastValidFolderAnchor = overlayState.openFolderAnchor
         }
 
-        val isFolderOpen = openFolderTarget != null && resolvedOpenFolder != null
+        val isFolderOpen = overlayState.openFolderTarget != null && resolvedOpenFolder != null
         val recordSceneBackdrop = shouldRecordSceneBackdrop(
             needsGlassBackdrop = needsGlassBackdrop,
             isFolderOpen = isFolderOpen,
-            isSearchOpen = showSearch,
-            isWeatherOpen = showWeatherDetail,
-            isWidgetPickerOpen = showWidgetPicker,
-            isContextMenuOpen = contextMenuTarget != null || folderMenuTarget != null,
-            isAddAppOpen = showAddAppDialog
+            isSearchOpen = overlayState.showSearch,
+            isWeatherOpen = overlayState.showWeatherDetail,
+            isWidgetPickerOpen = overlayState.showWidgetPicker,
+            isContextMenuOpen = overlayState.contextMenuTarget != null || overlayState.folderMenuTarget != null,
+            isAddAppOpen = overlayState.showAddAppDialog
         )
         var sceneFrozenForOverlay by remember { mutableStateOf(false) }
         LaunchedEffect(recordSceneBackdrop) {
@@ -648,7 +628,9 @@ fun LauncherRoot(
                             }
                         }
                         sceneFrozenForOverlay = true
-                        sceneBackdropState.bumpVersion()
+                        hostView.post {
+                            sceneBackdropState.bumpVersionIfDue(SystemClock.uptimeMillis())
+                        }
                         drawLayer(sceneBackdropLayer)
                     } else {
                         drawContent()
@@ -661,8 +643,8 @@ fun LauncherRoot(
         val launchCountsImmutable = remember(state.appLaunchCounts) { state.appLaunchCounts.toImmutableMap() }
         var isTouchingScrollableWidget by remember { mutableStateOf(false) }
 
-        val searchBlurEffect = remember(showSearch, isReducedGlass, density.density) {
-            if (showSearch && !isReducedGlass) {
+        val searchBlurEffect = remember(overlayState.showSearch, isReducedGlass, density.density) {
+            if (overlayState.showSearch && !isReducedGlass) {
                 buildSharedBackdropBlurRenderEffect(
                     blurDp = 22,
                     density = density.density,
@@ -699,7 +681,11 @@ fun LauncherRoot(
                     useSystemWallpaper = effectiveUseSystemWallpaper,
                     onPaletteExtracted = vm::updateWallpaperPalette,
                     onWallpaperLoadFailed = vm.wallpaper::onWallpaperLoadFailed,
-                    onBackdropTransformTick = { homeBackdropState.bumpVersion() },
+                    onBackdropTransformTick = {
+                        hostView.post {
+                            homeBackdropState.bumpVersionIfDue(SystemClock.uptimeMillis())
+                        }
+                    },
                     externalTiltState = tiltOffsetState,
                     pauseTilt = false,
                     isPowerSaveMode = systemEffects.isPowerSaveMode
@@ -718,8 +704,8 @@ fun LauncherRoot(
                     }
                 }
                 HomeGestureAction.SEARCH -> {
-                    searchInitialQuery = ""
-                    showSearch = true
+                    overlayState.searchInitialQuery = ""
+                    overlayState.showSearch = true
                 }
                 HomeGestureAction.ROTATE_WALLPAPER -> vm.wallpaper.rotateWallpaperNow()
                 HomeGestureAction.OPEN_SETTINGS -> onOpenSettings()
@@ -766,18 +752,18 @@ fun LauncherRoot(
                         isSearchShortcut(keyEvent.key, keyEvent.isCtrlPressed) &&
                         !hasAnyOverlayOpen
                     ) {
-                        searchInitialQuery = ""
-                        showSearch = true
+                        overlayState.searchInitialQuery = ""
+                        overlayState.showSearch = true
                         return@onPreviewKeyEvent true
                     }
                     if (keyEvent.type == KeyEventType.KeyDown && keyEvent.key == Key.Escape) {
                         when {
-                            selectedWidgetId != null -> {
-                                selectedWidgetId = null
+                            overlayState.selectedWidgetId != null -> {
+                                overlayState.selectedWidgetId = null
                                 true
                             }
-                            isEditMode -> {
-                                isEditMode = false
+                            overlayState.isEditMode -> {
+                                overlayState.isEditMode = false
                                 true
                             }
                             else -> false
@@ -792,15 +778,15 @@ fun LauncherRoot(
                 .fillMaxSize()
                 .statusBarsPadding()
                 .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))
-                .pointerInput(isEditMode, state.gestures.doubleTap) {
-                    if (!isEditMode && state.gestures.doubleTap != HomeGestureAction.NONE) {
+                .pointerInput(overlayState.isEditMode, state.gestures.doubleTap) {
+                    if (!overlayState.isEditMode && state.gestures.doubleTap != HomeGestureAction.NONE) {
                         detectTapGestures(
                             onDoubleTap = { executeHomeGesture(state.gestures.doubleTap) }
                         )
                     }
                 }
-                .pointerInput(isEditMode, verticalSwipeThresholdPx, state.gestures) {
-                    if (!isEditMode) {
+                .pointerInput(overlayState.isEditMode, verticalSwipeThresholdPx, state.gestures) {
+                    if (!overlayState.isEditMode) {
                         var verticalDragAccumulated = 0f
                         var verticalGestureTriggered = false
                         detectVerticalDragGestures(
@@ -810,7 +796,7 @@ fun LauncherRoot(
                             },
                             onVerticalDrag = { _, dragAmount ->
                                 if (!shouldTriggerHomeVerticalGesture(
-                                        isEditMode = isEditMode,
+                                        isEditMode = overlayState.isEditMode,
                                         isTouchingScrollableWidget = isTouchingScrollableWidget,
                                         alreadyTriggered = verticalGestureTriggered
                                     )
@@ -835,7 +821,7 @@ fun LauncherRoot(
             var lastFocusedGridItemId by remember { mutableStateOf<String?>(null) }
             var restoreFocusTrigger by remember { mutableIntStateOf(0) }
             var hadOverlayOpen by remember { mutableStateOf(false) }
-            val anyOverlayOpen = isFolderOpen || showSearch || showWeatherDetail || showWidgetPicker
+            val anyOverlayOpen = isFolderOpen || overlayState.showSearch || overlayState.showWeatherDetail || overlayState.showWidgetPicker
             LaunchedEffect(anyOverlayOpen) {
                 if (anyOverlayOpen) {
                     hadOverlayOpen = true
@@ -846,8 +832,8 @@ fun LauncherRoot(
                     }
                 }
             }
-            LaunchedEffect(isEditMode) {
-                if (!isEditMode) {
+            LaunchedEffect(overlayState.isEditMode) {
+                if (!overlayState.isEditMode) {
                     isDraggingOnGrid = false
                 }
             }
@@ -855,7 +841,7 @@ fun LauncherRoot(
                 state.wallpaperConfig.enableParallax &&
                 !state.wallpaperConfig.enableTiltParallax &&
                 state.wallpaperConfig.enableSinglePageScrollParallax &&
-                !isEditMode &&
+                !overlayState.isEditMode &&
                 !isDraggingOnGrid
             val isSideDock = dockConfig.enabled && (
                 homeLayout.dockPlacement == ar.carpincho.launcher.domain.model.DockPlacement.START ||
@@ -865,13 +851,13 @@ fun LauncherRoot(
                 state.dockItems,
                 dockConfig.useSuggestedApps,
                 dockConfig.maxSlots,
-                isEditMode,
+                overlayState.isEditMode,
                 visibleApps,
                 state.recentAppKeys,
                 state.appLaunchCounts,
                 state.hiddenPackages
             ) {
-                if (dockConfig.useSuggestedApps && !isEditMode) {
+                if (dockConfig.useSuggestedApps && !overlayState.isEditMode) {
                     ar.carpincho.launcher.domain.search.AppSuggestionsEngine.suggest(
                         visibleApps = visibleApps,
                         recentAppKeys = state.recentAppKeys,
@@ -902,11 +888,11 @@ fun LauncherRoot(
                     iconShape = state.appearance.iconShape,
                     useThemedIcons = state.appearance.useThemedIcons,
                     appearance = state.appearance,
-                    isEditMode = isEditMode,
+                    isEditMode = overlayState.isEditMode,
                     onLaunchApp = vm::launchApp,
                     onOpenDockFolder = { folder, anchor ->
-                        openFolderAnchor = anchor
-                        openFolderTarget = "dock" to folder.id
+                        overlayState.openFolderAnchor = anchor
+                        overlayState.openFolderTarget = "dock" to folder.id
                     },
                     onReorder = vm.workspace::reorderDock,
                     onRemove = vm.workspace::removeFromDock,
@@ -915,11 +901,11 @@ fun LauncherRoot(
                     placement = homeLayout.dockPlacement,
                     dockCornerDp = homeLayout.shapes.dockCornerDp,
                     onAppLongPress = { app, dockApp, anchor ->
-                        contextMenuTarget = AppMenuRequest(
+                        overlayState.contextMenuTarget = AppMenuRequest(
                             app = app,
                             gridItem = null,
                             pageId = "dock",
-                            quickMode = !isEditMode,
+                            quickMode = !overlayState.isEditMode,
                             anchorBounds = anchor,
                             dockItemId = dockApp.id
                         )
@@ -958,7 +944,7 @@ fun LauncherRoot(
                             .weight(1f)
                             .fillMaxWidth()
                             .onGloballyPositioned { coords -> gridBoundsInRoot = coords.boundsInRoot() }
-                            .pointerInput(pageCount, isCyclic, currentRealPage, isEditMode, isDraggingOnGrid) {
+                            .pointerInput(pageCount, isCyclic, currentRealPage, overlayState.isEditMode, isDraggingOnGrid) {
                                 if (pageCount <= 1 || isDraggingOnGrid) return@pointerInput
                                 awaitPointerEventScope {
                                     while (true) {
@@ -1004,7 +990,7 @@ fun LauncherRoot(
                             }
                     ) {
                         val pageEditScale by animateFloatAsState(
-                            targetValue = computeEditModePageScale(isEditMode),
+                            targetValue = computeEditModePageScale(overlayState.isEditMode),
                             animationSpec = if (isReducedMotion) snap() else LauncherMotionTokens.editModeSpring(),
                             label = "editPageScale"
                         )
@@ -1013,8 +999,8 @@ fun LauncherRoot(
                                 state = pagerState,
                                 beyondViewportPageCount = 1,
                                 userScrollEnabled = (pageCount > 1 || showAddPageCardInEdit) && !isDraggingOnGrid,
-                                contentPadding = if (isEditMode) PaddingValues(horizontal = 12.dp) else PaddingValues(0.dp),
-                                pageSpacing = if (isEditMode) 8.dp else 0.dp,
+                                contentPadding = if (overlayState.isEditMode) PaddingValues(horizontal = 12.dp) else PaddingValues(0.dp),
+                                pageSpacing = if (overlayState.isEditMode) 8.dp else 0.dp,
                                 key = { virtualIdx ->
                                     if (showAddPageCardInEdit && virtualIdx == pageCount) {
                                         "edit-add-page-card"
@@ -1076,7 +1062,7 @@ fun LauncherRoot(
                                             scaleY = pageEditScale
                                         }
                                         .then(
-                                            if (isEditMode) {
+                                            if (overlayState.isEditMode) {
                                                 Modifier
                                                     .clip(RoundedCornerShape(24.dp))
                                                     .border(1.5.dp, Color.White.copy(alpha = 0.28f), RoundedCornerShape(24.dp))
@@ -1099,36 +1085,36 @@ fun LauncherRoot(
                                         weatherConfig = state.weatherConfig,
                                         isForegroundFlow = vm.isForeground,
                                         isCurrentPage = pageIdx == currentRealPage,
-                                        isEditMode = isEditMode,
-                                        selectedWidgetId = selectedWidgetId,
+                                        isEditMode = overlayState.isEditMode,
+                                        selectedWidgetId = overlayState.selectedWidgetId,
                                         widgetController = vm.widgetHost,
                                         callbacks = HomeGridCallbacks(
-                                            onEnterEditMode = { isEditMode = true },
+                                            onEnterEditMode = { overlayState.isEditMode = true },
                                             onExitEditMode = {
-                                                selectedWidgetId = null
-                                                isEditMode = false
+                                                overlayState.selectedWidgetId = null
+                                                overlayState.isEditMode = false
                                             },
                                             onLaunchApp = vm::launchApp,
                                             onAppQuickMenu = { app, item ->
-                                                contextMenuTarget = AppMenuRequest(app, item, page.id, quickMode = true, anchorBounds = pendingAppMenuAnchor)
+                                                overlayState.contextMenuTarget = AppMenuRequest(app, item, page.id, quickMode = true, anchorBounds = overlayState.pendingAppMenuAnchor)
                                             },
                                             onAppLongPress = { app, item ->
-                                                contextMenuTarget = AppMenuRequest(app, item, page.id, quickMode = false, anchorBounds = pendingAppMenuAnchor)
+                                                overlayState.contextMenuTarget = AppMenuRequest(app, item, page.id, quickMode = false, anchorBounds = overlayState.pendingAppMenuAnchor)
                                             },
                                             onOpenFolder = { folder, anchor ->
-                                                openFolderAnchor = anchor
-                                                openFolderTarget = page.id to folder.id
+                                                overlayState.openFolderAnchor = anchor
+                                                overlayState.openFolderTarget = page.id to folder.id
                                             },
                                             onFolderEditMenu = { folder, anchor ->
-                                                folderMenuTarget = FolderMenuRequest(
+                                                overlayState.folderMenuTarget = FolderMenuRequest(
                                                     folder = folder,
                                                     pageId = page.id,
                                                     pageIndex = pageIdx,
                                                     anchorBounds = anchor
                                                 )
                                             },
-                                            onOpenWeatherDetail = { showWeatherDetail = true },
-                                            onSelectWidgetForResize = { selectedWidgetId = it },
+                                            onOpenWeatherDetail = { overlayState.showWeatherDetail = true },
+                                            onSelectWidgetForResize = { overlayState.selectedWidgetId = it },
                                             onResizeWidget = { id, bounds -> vm.workspace.resizeWidget(page.id, id, bounds) },
                                             onConfigureWidget = { widget -> onRequestConfigureNativeWidget(widget.appWidgetId) },
                                             onConfigureWeatherWidget = {
@@ -1139,7 +1125,7 @@ fun LauncherRoot(
                                             onMoveItem = { id, col, row -> vm.workspace.moveGridItem(page.id, id, page.id, col, row) },
                                             onMoveItemToPageDelta = { id, delta ->
                                                 if (shouldOfferNewPageOnEdgeMove(isCyclic, pageCount, pageIdx, delta)) {
-                                                    pendingNewPageMove = PendingNewPageMove(pageId = page.id, itemId = id)
+                                                    overlayState.pendingNewPageMove = PendingNewPageMove(pageId = page.id, itemId = id)
                                                 } else {
                                                     val targetIdx = if (isCyclic) {
                                                         GridEngine.cyclicPageIndex(pageIdx + delta, displayPages.size)
@@ -1162,19 +1148,19 @@ fun LauncherRoot(
                                                 }
                                             },
                                             onMergeIntoFolder = { src, dst ->
-                                                pendingFolderCreation = PendingFolderCreation.Merge(page.id, src, dst)
+                                                overlayState.pendingFolderCreation = PendingFolderCreation.Merge(page.id, src, dst)
                                             },
                                             onDropAppIntoFolder = { src, folderId -> vm.workspace.dropAppIntoFolder(page.id, src, folderId) },
                                             onRemoveItem = { id -> vm.workspace.removeGridItem(page.id, id) },
                                             onDraggingChanged = { dragging ->
                                                 isDraggingOnGrid = dragging
                                                 if (dragging) {
-                                                    contextMenuTarget = null
-                                                    folderMenuTarget = null
+                                                    overlayState.contextMenuTarget = null
+                                                    overlayState.folderMenuTarget = null
                                                 }
                                             },
                                             onGridItemFocused = { itemId -> lastFocusedGridItemId = itemId },
-                                            onCaptureAppMenuAnchor = { pendingAppMenuAnchor = it },
+                                            onCaptureAppMenuAnchor = { overlayState.pendingAppMenuAnchor = it },
                                             isPointOverDock = { pointer -> dockBoundsInRoot?.contains(pointer) == true },
                                             onDockDropHoverChanged = { isDraggingOverDock = it },
                                             onDropItemToDock = { itemId -> vm.workspace.moveGridItemToDock(page.id, itemId) }
@@ -1202,13 +1188,13 @@ fun LauncherRoot(
                         },
                         modifier = Modifier.align(Alignment.CenterHorizontally),
                         appearance = state.appearance,
-                        isEditMode = isEditMode
+                        isEditMode = overlayState.isEditMode
                     )
                 }
             }
 
             val searchPillBlock: @Composable () -> Unit = {
-                if (dockConfig.showSearchPill && !isEditMode) {
+                if (dockConfig.showSearchPill && !overlayState.isEditMode) {
                     GlassSurfaceContainer(
                         appearance = state.appearance,
                         opacityPercent = state.appearance.dockOpacityPercent,
@@ -1218,7 +1204,7 @@ fun LauncherRoot(
                         modifier = Modifier
                             .padding(horizontal = 24.dp, vertical = 4.dp)
                             .widthIn(max = if (isSideDock) 112.dp else 320.dp)
-                            .clickable { showSearch = true }
+                            .clickable { overlayState.showSearch = true }
                     ) {
                         Row(
                             modifier = Modifier
@@ -1276,7 +1262,7 @@ fun LauncherRoot(
             }
 
             AnimatedVisibility(
-                visible = isEditMode,
+                visible = overlayState.isEditMode,
                 enter = if (isReducedMotion) fadeIn(snap()) else fadeIn(LauncherMotionTokens.sheetSpring()) + slideInVertically(
                     initialOffsetY = { it / 3 },
                     animationSpec = LauncherMotionTokens.sheetSpring()
@@ -1295,15 +1281,15 @@ fun LauncherRoot(
                     EditModeTopBar(
                         availableWidthDp = wDp.toFloat(),
                         sortMode = state.sortMode,
-                        onAddWidget = { showWidgetPicker = true },
-                        onAddApp = { showAddAppDialog = true },
-                        onSearch = { showSearch = true },
+                        onAddWidget = { overlayState.showWidgetPicker = true },
+                        onAddApp = { overlayState.showAddAppDialog = true },
+                        onSearch = { overlayState.showSearch = true },
                         onToggleSort = vm.workspace::toggleSortMode,
                         onWallpapers = onOpenWallpapers,
                         onSettings = onOpenSettings,
                         onDone = {
-                            selectedWidgetId = null
-                            isEditMode = false
+                            overlayState.selectedWidgetId = null
+                            overlayState.isEditMode = false
                         },
                         appearance = state.appearance
                     )
@@ -1339,7 +1325,7 @@ fun LauncherRoot(
                 lastValidFolderRender
             }
             val activeAnchor = if (currentOpenTarget != null && resolvedOpenFolder != null) {
-                openFolderAnchor
+                overlayState.openFolderAnchor
             } else {
                 lastValidFolderAnchor
             }
@@ -1355,7 +1341,7 @@ fun LauncherRoot(
                     iconShape = state.appearance.iconShape,
                     useThemedIcons = state.appearance.useThemedIcons,
                     appearance = state.appearance,
-                    isEditMode = isEditMode,
+                    isEditMode = overlayState.isEditMode,
                     isDockFolder = pageId == "dock",
                     folderColumns = activeGridConfig.folderColumns,
                     folderRows = activeGridConfig.folderRows,
@@ -1375,7 +1361,7 @@ fun LauncherRoot(
                     ),
                     onLaunchApp = vm::launchApp,
                     onAppLongPress = { app ->
-                        contextMenuTarget = AppMenuRequest(
+                        overlayState.contextMenuTarget = AppMenuRequest(
                             app = app,
                             gridItem = null,
                             pageId = pageId.takeUnless { it == "dock" },
@@ -1389,15 +1375,15 @@ fun LauncherRoot(
                     onReorderApp = { fromIdx, toIdx -> vm.workspace.reorderFolderApps(pageId, folderId, fromIdx, toIdx) },
                     onSetCoverApp = { key -> vm.workspace.setFolderCoverApp(pageId, folderId, key) },
                     onDismiss = {
-                        openFolderTarget = null
-                        openFolderAnchor = null
+                        overlayState.openFolderTarget = null
+                        overlayState.openFolderAnchor = null
                     }
                 )
             }
         }
 
         AnimatedVisibility(
-            visible = showSearch,
+            visible = overlayState.showSearch,
             enter = if (isReducedMotion) fadeIn(snap()) else fadeIn(tween(180)) + scaleIn(
                 initialScale = 0.95f,
                 animationSpec = LauncherMotionTokens.searchSpring()
@@ -1423,20 +1409,20 @@ fun LauncherRoot(
                 appearance = state.appearance,
                 preferredIconSizeDp = gridConfig.iconSizeDp,
                 preferredColumns = gridConfig.columns,
-                initialQuery = searchInitialQuery,
+                initialQuery = overlayState.searchInitialQuery,
                 onLaunchApp = vm::launchApp,
                 onAppLongPress = { app ->
-                    contextMenuTarget = AppMenuRequest(app, gridItem = null, pageId = null, quickMode = false)
+                    overlayState.contextMenuTarget = AppMenuRequest(app, gridItem = null, pageId = null, quickMode = false)
                 },
                 onDismiss = {
-                    showSearch = false
-                    searchInitialQuery = ""
+                    overlayState.showSearch = false
+                    overlayState.searchInitialQuery = ""
                 }
             )
         }
 
         AnimatedVisibility(
-            visible = showWidgetPicker,
+            visible = overlayState.showWidgetPicker,
             enter = if (isReducedMotion) fadeIn(snap()) else fadeIn(tween(180)) + scaleIn(
                 initialScale = 0.95f,
                 animationSpec = LauncherMotionTokens.sheetSpring()
@@ -1463,13 +1449,13 @@ fun LauncherRoot(
                         vm.showToast("No hay espacio libre en esa página")
                     }
                 },
-                onDismiss = { showWidgetPicker = false },
+                onDismiss = { overlayState.showWidgetPicker = false },
                 appearance = state.appearance
             )
         }
 
         AnimatedVisibility(
-            visible = showWeatherDetail,
+            visible = overlayState.showWeatherDetail,
             enter = fadeIn(tween(180)) + scaleIn(
                 initialScale = 0.95f,
                 animationSpec = spring(dampingRatio = 0.88f, stiffness = Spring.StiffnessMediumLow)
@@ -1484,7 +1470,7 @@ fun LauncherRoot(
                 config = state.weatherConfig,
                 onRefresh = vm::requestManualWeatherRefresh,
                 onOpenSettings = {
-                    showWeatherDetail = false
+                    overlayState.showWeatherDetail = false
                     try {
                         context.startActivity(
                             SettingsActivity.createIntent(context, SettingsDestination.WEATHER)
@@ -1493,14 +1479,14 @@ fun LauncherRoot(
                         // Sin Activity de ajustes disponible
                     }
                 },
-                onDismiss = { showWeatherDetail = false },
+                onDismiss = { overlayState.showWeatherDetail = false },
                 appearance = state.appearance
             )
         }
 
         val suggestedDisabledMsg = stringResource(R.string.dock_suggested_disabled_on_pin)
         val dockHiddenMsg = stringResource(R.string.dock_currently_disabled_hint)
-        contextMenuTarget?.let { req ->
+        overlayState.contextMenuTarget?.let { req ->
             val app = req.app
             val gridItem = req.gridItem
             var shortcuts by remember(app.packageName) {
@@ -1539,15 +1525,15 @@ fun LauncherRoot(
                 availableFolders = availableFolders.toImmutableList(),
                 anchorBounds = req.anchorBounds,
                 onLaunchShortcut = { shortcut ->
-                    contextMenuTarget = null
+                    overlayState.contextMenuTarget = null
                     vm.launchAppShortcut(shortcut)
                 },
                 onEnterEditMode = {
-                    contextMenuTarget = null
-                    isEditMode = true
+                    overlayState.contextMenuTarget = null
+                    overlayState.isEditMode = true
                 },
                 onAddToDock = {
-                    contextMenuTarget = null
+                    overlayState.contextMenuTarget = null
                     if (dockConfig.useSuggestedApps) {
                         vm.workspace.updateDockConfig(activeProfile, dockConfig.copy(useSuggestedApps = false))
                         vm.showToast(suggestedDisabledMsg)
@@ -1559,18 +1545,18 @@ fun LauncherRoot(
                 },
                 onRemoveFromDock = req.dockItemId?.let { dockId ->
                     {
-                        contextMenuTarget = null
+                        overlayState.contextMenuTarget = null
                         vm.workspace.removeFromDock(dockId)
                     }
                 },
                 onCreateFolder = gridItem?.let { item ->
                     {
-                        contextMenuTarget = null
-                        pendingFolderCreation = PendingFolderCreation.Wrap(currentPageId, item.id)
+                        overlayState.contextMenuTarget = null
+                        overlayState.pendingFolderCreation = PendingFolderCreation.Wrap(currentPageId, item.id)
                     }
                 },
                 onMoveToFolder = { target ->
-                    contextMenuTarget = null
+                    overlayState.contextMenuTarget = null
                     vm.workspace.moveAppToExistingFolder(
                         sourcePageId = req.pageId,
                         sourceAppId = gridItem?.id,
@@ -1581,7 +1567,7 @@ fun LauncherRoot(
                 },
                 onMoveToPage = gridItem?.let { item ->
                     { targetIdx ->
-                        contextMenuTarget = null
+                        overlayState.contextMenuTarget = null
                         if (vm.workspace.moveItemToPage(currentPageId, item.id, targetIdx)) {
                             scope.launch {
                                 val nextPagesSize = vm.displayPages.value.size
@@ -1592,21 +1578,21 @@ fun LauncherRoot(
                     }
                 },
                 onOpenInfo = {
-                    contextMenuTarget = null
+                    overlayState.contextMenuTarget = null
                     if (!AppRepository.openAppSettings(context, app.packageName)) {
                         vm.showToast("No se pudo abrir la info de ${app.label}")
                     }
                 },
                 onHideApp = {
-                    contextMenuTarget = null
+                    overlayState.contextMenuTarget = null
                     vm.workspace.hidePackage(app.packageName)
                 },
-                onDismiss = { contextMenuTarget = null },
+                onDismiss = { overlayState.contextMenuTarget = null },
                 appearance = state.appearance
             )
         }
 
-        folderMenuTarget?.let { req ->
+        overlayState.folderMenuTarget?.let { req ->
             val folder = req.folder
             FolderContextMenuSheet(
                 folderName = folder.name,
@@ -1615,20 +1601,20 @@ fun LauncherRoot(
                 currentPageIndex = req.pageIndex,
                 anchorBounds = req.anchorBounds,
                 onOpenFolder = {
-                    folderMenuTarget = null
-                    openFolderAnchor = req.anchorBounds
-                    openFolderTarget = req.pageId to folder.id
+                    overlayState.folderMenuTarget = null
+                    overlayState.openFolderAnchor = req.anchorBounds
+                    overlayState.openFolderTarget = req.pageId to folder.id
                 },
                 onRenameFolder = {
-                    folderMenuTarget = null
-                    pendingFolderRename = PendingFolderRename(
+                    overlayState.folderMenuTarget = null
+                    overlayState.pendingFolderRename = PendingFolderRename(
                         pageId = req.pageId,
                         folderId = folder.id,
                         currentName = folder.name
                     )
                 },
                 onPinToDock = {
-                    folderMenuTarget = null
+                    overlayState.folderMenuTarget = null
                     if (dockConfig.useSuggestedApps) {
                         vm.workspace.updateDockConfig(activeProfile, dockConfig.copy(useSuggestedApps = false))
                         vm.showToast(suggestedDisabledMsg)
@@ -1639,7 +1625,7 @@ fun LauncherRoot(
                     }
                 },
                 onMoveToPage = { targetIdx ->
-                    folderMenuTarget = null
+                    overlayState.folderMenuTarget = null
                     if (vm.workspace.moveItemToPage(req.pageId, folder.id, targetIdx)) {
                         scope.launch {
                             val nextPagesSize = vm.displayPages.value.size
@@ -1649,15 +1635,15 @@ fun LauncherRoot(
                     }
                 },
                 onRemoveFolder = {
-                    folderMenuTarget = null
+                    overlayState.folderMenuTarget = null
                     vm.workspace.removeGridItem(req.pageId, folder.id)
                 },
-                onDismiss = { folderMenuTarget = null },
+                onDismiss = { overlayState.folderMenuTarget = null },
                 appearance = state.appearance
             )
         }
 
-        if (showAddAppDialog) {
+        if (overlayState.showAddAppDialog) {
             val addableApps = remember(visibleApps, state.pages, state.dockItems) {
                 GridEngine.filterAddableApps(visibleApps, state.pages, state.dockItems).toImmutableList()
             }
@@ -1670,9 +1656,9 @@ fun LauncherRoot(
                 appearance = state.appearance,
                 onSelectApp = { app ->
                     when (vm.workspace.addAppToPage(app, currentRealPage)) {
-                        AddAppOutcome.ADDED -> showAddAppDialog = false
+                        AddAppOutcome.ADDED -> overlayState.showAddAppDialog = false
                         AddAppOutcome.ALREADY_PLACED -> {
-                            showAddAppDialog = false
+                            overlayState.showAddAppDialog = false
                             vm.showToast("Esa app ya está en tu pantalla o dock")
                         }
                         AddAppOutcome.PAGE_FULL -> {
@@ -1680,7 +1666,7 @@ fun LauncherRoot(
                         }
                     }
                 },
-                onDismiss = { showAddAppDialog = false }
+                onDismiss = { overlayState.showAddAppDialog = false }
             )
         }
         }
@@ -1693,9 +1679,9 @@ fun LauncherRoot(
             }
         }
 
-        pendingNewPageMove?.let { req ->
+        overlayState.pendingNewPageMove?.let { req ->
             AlertDialog(
-                onDismissRequest = { pendingNewPageMove = null },
+                onDismissRequest = { overlayState.pendingNewPageMove = null },
                 title = { Text(stringResource(R.string.dialog_create_page_title)) },
                 text = {
                     Text(stringResource(R.string.dialog_create_page_body, pageCount + 1))
@@ -1707,32 +1693,32 @@ fun LauncherRoot(
                             if (vm.workspace.moveItemToPage(req.pageId, req.itemId, newPageIndex)) {
                                 pendingScrollToPage = newPageIndex
                             }
-                            pendingNewPageMove = null
+                            overlayState.pendingNewPageMove = null
                         }
                     ) {
                         Text(stringResource(R.string.dialog_create_page_confirm))
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = { pendingNewPageMove = null }) {
+                    TextButton(onClick = { overlayState.pendingNewPageMove = null }) {
                         Text(stringResource(R.string.action_cancel))
                     }
                 }
             )
         }
 
-        pendingFolderRename?.let { req ->
+        overlayState.pendingFolderRename?.let { req ->
             RenameFolderDialog(
                 initialName = req.currentName,
                 onRename = { nextName ->
                     vm.workspace.renameFolder(req.pageId, req.folderId, nextName)
-                    pendingFolderRename = null
+                    overlayState.pendingFolderRename = null
                 },
-                onDismiss = { pendingFolderRename = null }
+                onDismiss = { overlayState.pendingFolderRename = null }
             )
         }
 
-        pendingFolderCreation?.let { req ->
+        overlayState.pendingFolderCreation?.let { req ->
             CreateFolderDialog(
                 request = req,
                 onCreate = { chosenName ->
@@ -1742,9 +1728,9 @@ fun LauncherRoot(
                         is PendingFolderCreation.Wrap ->
                             vm.workspace.wrapAppInFolder(req.pageId, req.appId, chosenName)
                     }
-                    pendingFolderCreation = null
+                    overlayState.pendingFolderCreation = null
                 },
-                onDismiss = { pendingFolderCreation = null }
+                onDismiss = { overlayState.pendingFolderCreation = null }
             )
         }
 
@@ -1913,16 +1899,6 @@ private fun CreateFolderDialog(
     )
 }
 
-private sealed interface PendingFolderCreation {
-    data class Merge(val pageId: String, val sourceId: String, val targetId: String) : PendingFolderCreation
-    data class Wrap(val pageId: String, val appId: String) : PendingFolderCreation
-}
-
-private data class PendingNewPageMove(
-    val pageId: String,
-    val itemId: String
-)
-
 /**
  * Indica si arrastrar al borde derecho debe ofrecer crear una nueva pantalla al final.
  */
@@ -1959,25 +1935,3 @@ internal fun shouldTriggerHomeVerticalGesture(
     isTouchingScrollableWidget: Boolean,
     alreadyTriggered: Boolean
 ): Boolean = !isEditMode && !isTouchingScrollableWidget && !alreadyTriggered
-
-private data class AppMenuRequest(
-    val app: InstalledApp,
-    val gridItem: GridItem.AppItem?,
-    val pageId: String?,
-    val quickMode: Boolean,
-    val anchorBounds: FolderAnchorBoundsPx? = null,
-    val dockItemId: String? = null
-)
-
-private data class FolderMenuRequest(
-    val folder: GridItem.FolderItem,
-    val pageId: String,
-    val pageIndex: Int,
-    val anchorBounds: FolderAnchorBoundsPx? = null
-)
-
-private data class PendingFolderRename(
-    val pageId: String,
-    val folderId: String,
-    val currentName: String
-)

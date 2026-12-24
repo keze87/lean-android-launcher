@@ -87,8 +87,22 @@ class GlassBackdropState {
     var downscaleFactor: Float by mutableFloatStateOf(1f)
     var isPreBlurred: Boolean by mutableStateOf(false)
 
+    private var lastVersionBumpMs: Long = Long.MIN_VALUE
+
     fun bumpVersion() {
         version++
+    }
+
+    /**
+     * Incrementa la versión del backdrop solo si ya pasó [minIntervalMs], evitando tormentas de redraw con parallax tilt.
+     */
+    fun bumpVersionIfDue(nowMs: Long, minIntervalMs: Long = 33L): Boolean {
+        if (lastVersionBumpMs != Long.MIN_VALUE && nowMs - lastVersionBumpMs < minIntervalMs) {
+            return false
+        }
+        lastVersionBumpMs = nowMs
+        version++
+        return true
     }
 }
 
