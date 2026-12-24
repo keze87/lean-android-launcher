@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Qué hace: Recursos de texto principales de Carpincho Launcher. -->
+<!-- Cómo se usa: Referenciado por AndroidManifest.xml mediante @string/app_name. -->
+<resources>
+    <string name="app_name">Carpincho Launcher</string>
+    <string name="search_apps_hint">Buscar apps...</string>
+    <string name="add_page_label">Agregar página</string>
+    <string name="action_back">Volver</string>
+</resources>

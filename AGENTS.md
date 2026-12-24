@@ -1,0 +1,46 @@
+# Development Guidelines — El Launcher del Carpincho
+
+## 🎯 Target Platforms & Distribution
+
+- **First-Class Targets**: Android Phones & Tablets (`minSdk = 33`, touch + gesture + keyboard navigation, low-RAM friendly, adaptive window orientation on phones and tablets).
+
+---
+
+## 🧉 Identity & Tone
+
+- User-facing UI copy and scripts embrace an authentic, friendly Argentine tone (_"ojo al piojo"_, _"joyita"_, _"cortala de una"_, _"más manija"_).
+- Internal Kotlin code remains clean, modular, and strongly typed.
+- Every file/script must have a header comment explaining what it does (`Qué hace`) and how to use it (`Cómo se usa`).
+- Comments in Argentine Spanish.
+- Carpincho-inspired warm amber/dark colorscheme + dynamic wallpaper palette.
+- Conventional commits with friendly Argentine tone; never add `Co-Authored-By` or AI attribution.
+- One UI-inspired ergonomic principles (clear hierarchy, generous spacing, reachable primary actions, grouped surfaces) are welcome; never copy proprietary branding, icons, or visual elements from One UI / iOS.
+
+---
+
+## 🏗️ Architecture & Technical Overview
+
+Lightweight, ad-free phone home launcher built with **Kotlin + Jetpack Compose** (iOS-style home layout + Material 3 components).
+
+- **Domain (`app/src/main/java/ar/carpincho/launcher/domain/`)**: Pure Kotlin engines (`GridEngine`, `FolderEngine`, `DockEngine`, `AppSearchEngine`) and immutable state models.
+- **Data (`app/src/main/java/ar/carpincho/launcher/data/`)**: Atomic JSON persistence with `.bak` recovery (`LauncherStateStore`, `LauncherStateSerializer`), app discovery & adaptive icon cache (`AppRepository`, `AdaptiveIconCache`), weather (`WttrApi`, `WeatherCache`), and wallpapers (`WallhavenApi`, `WallhavenCache`, `WallpaperStorage`).
+- **UI (`app/src/main/java/ar/carpincho/launcher/ui/`)**: Compose UI (`LauncherRoot`, `LauncherStateManager`, `LauncherViewModel`, `HomeGridPage`, `PersistentDock`, `WallpaperParallaxLayer`, sheets & overlays).
+- **Widgets (`app/src/main/java/ar/carpincho/launcher/widgets/`)**: `AppWidgetHost` integration (`WidgetManagerController`, `NativeWidgetContainer`).
+- **ADB Utilities**:
+  - `deploy.sh`: builds release APK and installs over ADB (USB/TCP).
+
+---
+
+## ✅ Mandatory Verification & Quality Standards
+
+Whenever changes are made to Kotlin/Android code, **always** execute before finalizing:
+
+1. **Unit Tests**: `./gradlew testDebugUnitTest`
+2. **Build**: `./gradlew assembleDebug` (y `./gradlew assembleRelease` cuando `keystore.properties` esté configurado)
+3. **Lint**: `./gradlew lintDebug`
+4. **Security Hygiene**: Never commit `keystore.properties` or `local.properties`.
+5. **Commit**: Create a commit per phase of changes.
+
+### Force TDD
+
+Whenever changes are about to be made, first create the tests, make sure they fail, and then start implementing the changes.

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Qué hace: Nombre diferenciado para la variante debug instalada junto a release. -->
+<!-- Cómo se usa: AGP lo mezcla automáticamente en buildType debug. -->
+<resources>
+    <string name="app_name">Carpincho Launcher Debug</string>
+</resources>

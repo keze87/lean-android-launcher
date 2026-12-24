@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Qué hace: Define Theme.CarpinchoLauncher con fondo transparente y windowShowWallpaper para evitar parpadeo opaco al abrir. -->
+<!-- Cómo se usa: Referenciado por AndroidManifest.xml mediante android:theme="@style/Theme.CarpinchoLauncher". -->
+<resources>
+    <style name="Theme.CarpinchoLauncher" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowShowWallpaper">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
+        <item name="android:enforceStatusBarContrast">false</item>
+    </style>
+
+    <!-- Tema opaco para la Activity de Ajustes y Fondos -->
+    <style name="Theme.CarpinchoSettings" parent="@android:style/Theme.DeviceDefault.NoActionBar" />
+</resources>

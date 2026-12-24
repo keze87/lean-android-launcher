@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Qué hace: Capa de fondo del ícono adaptativo con tono Deep Espresso y halo cálido sutil. -->
+<!-- Cómo se usa: Referenciado por mipmap-anydpi-v26/ic_launcher.xml e ic_launcher_round.xml. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#30251F"
+        android:pathData="M0,0h108v108h-108z" />
+    <path
+        android:fillColor="#3B2D25"
+        android:pathData="M54,15 A39,39 0 1,0 54,93 A39,39 0 1,0 54,15 Z" />
+</vector>
