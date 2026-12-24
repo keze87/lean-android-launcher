@@ -40,6 +40,8 @@
     <string name="folder_move_forward">Move forward</string>
     <string name="folder_move_to_page">Move to page</string>
     <string name="folder_send_to_dock">Send to dock</string>
+    <string name="folder_use_as_cover">Use as cover</string>
+    <string name="folder_remove_cover">Remove cover</string>
     <string name="folder_add_apps_to">Add apps to %1$s</string>
     <string name="folder_search_app_hint">Search app…</string>
     <string name="folder_save_name_desc">Save name</string>

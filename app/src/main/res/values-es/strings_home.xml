@@ -40,6 +40,8 @@
     <string name="folder_move_forward">Mover adelante</string>
     <string name="folder_move_to_page">Sacar a la página</string>
     <string name="folder_send_to_dock">Enviar al dock</string>
+    <string name="folder_use_as_cover">Usar como portada</string>
+    <string name="folder_remove_cover">Quitar portada</string>
     <string name="folder_add_apps_to">Agregar apps a %1$s</string>
     <string name="folder_search_app_hint">Buscar app…</string>
     <string name="folder_save_name_desc">Guardar nombre</string>

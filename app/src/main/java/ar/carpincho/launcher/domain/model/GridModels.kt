@@ -243,15 +243,17 @@ sealed interface GridItem {
         val name: String,
         val appKeys: ImmutableList<String>,
         override val col: Int,
-        override val row: Int
+        override val row: Int,
+        val coverAppKey: String? = null
     ) : GridItem {
         constructor(
             id: String,
             name: String,
             appKeys: List<String>,
             col: Int,
-            row: Int
-        ) : this(id, name, appKeys.toImmutableList(), col, row)
+            row: Int,
+            coverAppKey: String? = null
+        ) : this(id, name, appKeys.toImmutableList(), col, row, coverAppKey)
 
         override val colSpan: Int = 1
         override val rowSpan: Int = 1
@@ -325,9 +327,13 @@ sealed interface DockItem {
     data class DockFolder(
         override val id: String,
         val name: String,
-        val appKeys: List<String>
+        val appKeys: List<String>,
+        val coverAppKey: String? = null
     ) : DockItem
 }
+
+fun resolveEffectiveCoverAppKey(appKeys: List<String>, coverAppKey: String?): String? =
+    coverAppKey?.takeIf { it.isNotBlank() && it in appKeys }
 
 @Immutable
 enum class DockPosition(val label: String) {

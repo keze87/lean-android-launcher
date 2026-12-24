@@ -618,12 +618,17 @@ fun PersistentDock(
                                     var isFocused by remember(item.id) { mutableStateOf(false) }
                                     val folderHoverSource = remember(item.id) { MutableInteractionSource() }
                                     val isFolderHovered by folderHoverSource.collectIsHoveredAsState()
+                                    val dockCoverApp = remember(item.appKeys, item.coverAppKey, appsByKey) {
+                                        ar.carpincho.launcher.domain.model.resolveEffectiveCoverAppKey(item.appKeys, item.coverAppKey)
+                                            ?.let { appsByKey[it] }
+                                    }
                                     FolderIconTile(
                                         name = item.name,
                                         appKeys = item.appKeys,
                                         appsByKey = appsByKey,
                                         iconCache = iconCache,
                                         iconShape = iconShape,
+                                        coverAppKey = item.coverAppKey,
                                         useThemedIcons = useThemedIcons,
                                         iconSize = metrics.iconSizeDp.dp,
                                         labelGap = 4.dp,
@@ -689,16 +694,21 @@ fun PersistentDock(
                                                 onClickLabel = "Abrir carpeta ${item.name}",
                                                 onLongClickLabel = "Opciones de carpeta ${item.name}",
                                                 onClick = {
-                                                    onOpenDockFolder(
-                                                        GridItem.FolderItem(
-                                                            id = item.id,
-                                                            name = item.name,
-                                                            appKeys = item.appKeys,
-                                                            col = 0,
-                                                            row = 0
-                                                        ),
-                                                        dockFolderAnchorHolder[0]
-                                                    )
+                                                    if (!isEditMode && dockCoverApp != null) {
+                                                        onLaunchApp(dockCoverApp)
+                                                    } else {
+                                                        onOpenDockFolder(
+                                                            GridItem.FolderItem(
+                                                                id = item.id,
+                                                                name = item.name,
+                                                                appKeys = item.appKeys,
+                                                                col = 0,
+                                                                row = 0,
+                                                                coverAppKey = item.coverAppKey
+                                                            ),
+                                                            dockFolderAnchorHolder[0]
+                                                        )
+                                                    }
                                                 },
                                                 onLongClick = { menuForDockId = item.id }
                                             )

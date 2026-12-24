@@ -553,6 +553,7 @@ object LauncherStateSerializer {
                 put("type", "folder")
                 put("name", item.name)
                 put("appKeys", JSONArray(item.appKeys))
+                if (item.coverAppKey != null) put("coverAppKey", item.coverAppKey)
             }
             is GridItem.NativeWidgetItem -> {
                 put("type", "native_widget")
@@ -586,7 +587,8 @@ object LauncherStateSerializer {
             "folder" -> {
                 val name = obj.optString("name", "Carpeta").ifBlank { "Carpeta" }
                 val keys = readStringList(obj.optJSONArray("appKeys"))
-                GridItem.FolderItem(id, name, keys, col, row)
+                val coverKey = obj.optString("coverAppKey", "").trim().ifEmpty { null }
+                GridItem.FolderItem(id, name, keys, col, row, coverAppKey = coverKey)
             }
             "native_widget" -> {
                 val widgetId = obj.optInt("appWidgetId", -1)
@@ -632,6 +634,7 @@ object LauncherStateSerializer {
                 put("type", "folder")
                 put("name", item.name)
                 put("appKeys", JSONArray(item.appKeys))
+                if (item.coverAppKey != null) put("coverAppKey", item.coverAppKey)
             }
         }
     }
@@ -647,7 +650,8 @@ object LauncherStateSerializer {
             "folder" -> DockItem.DockFolder(
                 id = id,
                 name = obj.optString("name", "Carpeta").ifBlank { "Carpeta" },
-                appKeys = readStringList(obj.optJSONArray("appKeys"))
+                appKeys = readStringList(obj.optJSONArray("appKeys")),
+                coverAppKey = obj.optString("coverAppKey", "").trim().ifEmpty { null }
             )
             else -> null
         }

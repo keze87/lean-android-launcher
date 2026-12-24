@@ -307,6 +307,7 @@ fun FolderOverlay(
     onExtractToPage: (String) -> Unit,
     onExtractToDock: (String) -> Unit,
     onReorderApp: (Int, Int) -> Unit = { _, _ -> },
+    onSetCoverApp: ((String?) -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     var isEditingName by remember { mutableStateOf(false) }
@@ -637,6 +638,24 @@ fun FolderOverlay(
                                                 onClick = {
                                                     menuForKey = null
                                                     onReorderApp(index, index + 1)
+                                                }
+                                            )
+                                        }
+                                        if (onSetCoverApp != null) {
+                                            val isCurrentCover = folder.coverAppKey == key
+                                            DropdownMenuItem(
+                                                text = {
+                                                    Text(
+                                                        stringResource(
+                                                            if (isCurrentCover) R.string.folder_remove_cover
+                                                            else R.string.folder_use_as_cover
+                                                        )
+                                                    )
+                                                },
+                                                leadingIcon = { Icon(Icons.Rounded.Folder, null) },
+                                                onClick = {
+                                                    menuForKey = null
+                                                    onSetCoverApp(if (isCurrentCover) null else key)
                                                 }
                                             )
                                         }

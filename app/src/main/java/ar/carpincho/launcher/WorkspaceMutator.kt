@@ -615,7 +615,8 @@ class WorkspaceMutator(
                 is GridItem.FolderItem -> DockItem.DockFolder(
                     id = "dock-folder-${UUID.randomUUID().toString().take(8)}",
                     name = sourceItem.name,
-                    appKeys = sourceItem.appKeys
+                    appKeys = sourceItem.appKeys,
+                    coverAppKey = sourceItem.coverAppKey
                 )
                 else -> return@mutatePagesAtomically StateMutation(current, false)
             }
@@ -644,6 +645,41 @@ class WorkspaceMutator(
             showToast("El dock ya está completo o ese ítem ya está fijado")
         }
         return moved
+    }
+
+    fun setFolderCoverApp(pageId: String, folderId: String, coverAppKey: String?) {
+        if (pageId == "dock") {
+            stateManager.mutateState { current ->
+                StateMutation(
+                    current.copy(
+                        dockItems = current.dockItems.map { item ->
+                            if (item is DockItem.DockFolder && item.id == folderId) {
+                                item.copy(coverAppKey = coverAppKey?.takeIf { it in item.appKeys })
+                            } else {
+                                item
+                            }
+                        }
+                    ),
+                    Unit
+                )
+            }
+            return
+        }
+        stateManager.mutatePagesAtomically(targetDisplayPageId = pageId) { current, resolvedPageId ->
+            val nextPages = current.pages.map { page ->
+                if (page.id != resolvedPageId) page
+                else page.copy(
+                    items = page.items.map { item ->
+                        if (item is GridItem.FolderItem && item.id == folderId) {
+                            item.copy(coverAppKey = coverAppKey?.takeIf { it in item.appKeys })
+                        } else {
+                            item
+                        }
+                    }.toImmutableList()
+                )
+            }
+            StateMutation(current.copy(pages = nextPages), Unit)
+        }
     }
 
     /**
@@ -678,7 +714,8 @@ class WorkspaceMutator(
                     name = dockItem.name,
                     appKeys = dockItem.appKeys,
                     col = safeCol,
-                    row = safeRow
+                    row = safeRow,
+                    coverAppKey = dockItem.coverAppKey
                 )
             }
             val targetPage = current.pages.firstOrNull { it.id == resolvedPageId }

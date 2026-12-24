@@ -573,7 +573,8 @@ fun LauncherRoot(
                                 name = df.name,
                                 appKeys = df.appKeys,
                                 col = 0,
-                                row = 0
+                                row = 0,
+                                coverAppKey = df.coverAppKey
                             )
                         }
                 } else {
@@ -1337,6 +1338,7 @@ fun LauncherRoot(
                     onExtractToPage = { key -> vm.workspace.extractFolderAppToPage(pageId, folderId, key) },
                     onExtractToDock = { key -> vm.workspace.extractFolderAppToDock(pageId, folderId, key) },
                     onReorderApp = { fromIdx, toIdx -> vm.workspace.reorderFolderApps(pageId, folderId, fromIdx, toIdx) },
+                    onSetCoverApp = { key -> vm.workspace.setFolderCoverApp(pageId, folderId, key) },
                     onDismiss = {
                         openFolderTarget = null
                         openFolderAnchor = null

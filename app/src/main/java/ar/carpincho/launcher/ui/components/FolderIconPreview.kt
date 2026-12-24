@@ -209,9 +209,14 @@ fun FolderIconTile(
     sortMode: AppSortMode = AppSortMode.MANUAL,
     appLaunchCounts: ImmutableMap<String, Int> = persistentMapOf(),
     shadowAlpha: Float = 0.75f,
-    priority: IconLoadPriority = IconLoadPriority.VISIBLE_HOME
+    priority: IconLoadPriority = IconLoadPriority.VISIBLE_HOME,
+    coverAppKey: String? = null
 ) {
     val containerShape = iconShapeToComposeShape(iconShape)
+    val effectiveCoverKey = remember(appKeys, coverAppKey, appsByKey) {
+        ar.carpincho.launcher.domain.model.resolveEffectiveCoverAppKey(appKeys, coverAppKey)
+            ?.takeIf { it in appsByKey }
+    }
     val previewKeys = remember(appKeys, appsByKey, sortMode, appLaunchCounts) {
         resolveFolderPreviewKeys(appKeys, appsByKey, sortMode, appLaunchCounts)
     }
@@ -334,6 +339,18 @@ fun FolderIconTile(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
+        if (effectiveCoverKey != null) {
+            AppIconImage(
+                componentKey = effectiveCoverKey,
+                label = appsByKey[effectiveCoverKey]?.label ?: name,
+                iconCache = iconCache,
+                iconShape = iconShape,
+                useThemedIcons = useThemedIcons,
+                size = iconSize,
+                showContentDescription = false,
+                priority = priority
+            )
+        } else {
         Box(
             modifier = Modifier
                 .size(iconSize)
@@ -369,6 +386,7 @@ fun FolderIconTile(
                     }
                 }
             }
+        }
         }
 
         if (showLabel) {

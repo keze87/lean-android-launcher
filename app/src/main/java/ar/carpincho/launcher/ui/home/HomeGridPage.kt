@@ -5,6 +5,7 @@
  */
 package ar.carpincho.launcher.ui.home
 
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.res.stringResource
 import ar.carpincho.launcher.R
@@ -1200,6 +1201,10 @@ fun HomeGridPage(
                                     itemFocusRequesters.getOrPut(item.id) { FocusRequester() }
                                 }
                                 var isFolderFocused by remember(item.id) { mutableStateOf(false) }
+                                val effectiveCoverApp = remember(item.appKeys, item.coverAppKey, appsByKey) {
+                                    ar.carpincho.launcher.domain.model.resolveEffectiveCoverAppKey(item.appKeys, item.coverAppKey)
+                                        ?.let { appsByKey[it] }
+                                }
                                 Box(contentAlignment = Alignment.TopEnd) {
                                     FolderIconTile(
                                         name = item.name,
@@ -1216,6 +1221,7 @@ fun HomeGridPage(
                                         appLaunchCounts = appLaunchCounts,
                                         shadowAlpha = zoneShadowAlpha,
                                         priority = iconPriority,
+                                        coverAppKey = item.coverAppKey,
                                         modifier = Modifier
                                             .focusRequester(folderFocusRequester)
                                             .onFocusChanged {
@@ -1288,9 +1294,35 @@ fun HomeGridPage(
                                                     } else null
                                                 )
                                             }
+                                            .then(
+                                                if (effectiveCoverApp != null && !isEditMode) {
+                                                    Modifier.pointerInput(item.id, effectiveCoverApp.componentKey) {
+                                                        var dragY = 0f
+                                                        var opened = false
+                                                        detectVerticalDragGestures(
+                                                            onDragStart = { dragY = 0f; opened = false },
+                                                            onVerticalDrag = { _, dy ->
+                                                                dragY += dy
+                                                                if (!opened && dragY < -24.dp.toPx()) {
+                                                                    opened = true
+                                                                    onOpenFolder(item, anchorBoundsHolder[0])
+                                                                }
+                                                            }
+                                                        )
+                                                    }
+                                                } else {
+                                                    Modifier
+                                                }
+                                            )
                                             .combinedClickable(
                                                 onClickLabel = "Abrir carpeta ${item.name}",
-                                                onClick = { onOpenFolder(item, anchorBoundsHolder[0]) },
+                                                onClick = {
+                                                    if (!isEditMode && effectiveCoverApp != null) {
+                                                        onLaunchApp(effectiveCoverApp)
+                                                    } else {
+                                                        onOpenFolder(item, anchorBoundsHolder[0])
+                                                    }
+                                                },
                                                 onLongClickLabel = if (isEditMode) null else "Editar pantalla",
                                                 onLongClick = {
                                                     if (resolveFolderLongPressAction(currentIsEditMode)) {
