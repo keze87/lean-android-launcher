@@ -775,6 +775,29 @@ fun HomeGridPage(
                                 val isDockEligible = item is GridItem.AppItem || item is GridItem.FolderItem
                                 var itemOriginInRoot by remember(item.id) { mutableStateOf(Offset.Zero) }
                                 var lastDragPointerInRoot by remember(item.id) { mutableStateOf<Offset?>(null) }
+                                val executeGridDrop: () -> Unit = {
+                                    when (
+                                        val outcome = resolveGridDropOutcome(
+                                            item = item,
+                                            dest = hoverCellState.value,
+                                            pageItems = currentPageItems
+                                        )
+                                    ) {
+                                        is GridDropOutcome.DropIntoFolder -> {
+                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            onDropAppIntoFolder(outcome.sourceAppId, outcome.targetFolderId)
+                                        }
+                                        is GridDropOutcome.MergeIntoFolder -> {
+                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            onMergeIntoFolder(outcome.sourceAppId, outcome.targetAppId)
+                                        }
+                                        is GridDropOutcome.MoveItem -> {
+                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            onMoveItem(outcome.itemId, outcome.targetCol, outcome.targetRow)
+                                        }
+                                        GridDropOutcome.None -> Unit
+                                    }
+                                }
                                 baseMod
                                     .onGloballyPositioned { coords -> itemOriginInRoot = coords.positionInRoot() }
                                     .then(
@@ -847,37 +870,8 @@ fun HomeGridPage(
                                                             onMoveItemToPageDelta(item.id, 1)
                                                             return@detectDragGestures
                                                         }
-                                                        val dest = hoverCellState.value
-                                                        val latestItems = currentPageItems
-                                                        if (draggingItemId == item.id && dest != null && (dest.first != item.col || dest.second != item.row)) {
-                                                            val targetFolder = latestItems.firstOrNull {
-                                                                it is GridItem.FolderItem &&
-                                                                        it.id != item.id &&
-                                                                        it.col == dest.first &&
-                                                                        it.row == dest.second
-                                                            }
-                                                            val targetApp = latestItems.firstOrNull {
-                                                                it is GridItem.AppItem &&
-                                                                        it.id != item.id &&
-                                                                        it.col == dest.first &&
-                                                                        it.row == dest.second
-                                                            }
-                                                            when {
-                                                                item is GridItem.AppItem && targetFolder != null -> {
-                                                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                                    onDropAppIntoFolder(item.id, targetFolder.id)
-                                                                }
-
-                                                                item is GridItem.AppItem && targetApp != null -> {
-                                                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                                    onMergeIntoFolder(item.id, targetApp.id)
-                                                                }
-
-                                                                else -> {
-                                                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                                    onMoveItem(item.id, dest.first, dest.second)
-                                                                }
-                                                            }
+                                                        if (draggingItemId == item.id) {
+                                                            executeGridDrop()
                                                         }
                                                         draggingItemId = null
                                                         dragDelta = Offset.Zero
@@ -968,30 +962,7 @@ fun HomeGridPage(
                                                                 onMoveItemToPageDelta(item.id, 1)
                                                                 return@detectDragGesturesAfterLongPress
                                                             }
-                                                            val dest = hoverCellState.value
-                                                            val latestItems = currentPageItems
-                                                            if (dest != null && (dest.first != item.col || dest.second != item.row)) {
-                                                                val targetFolder = latestItems.firstOrNull {
-                                                                    it is GridItem.FolderItem && it.id != item.id && it.col == dest.first && it.row == dest.second
-                                                                }
-                                                                val targetApp = latestItems.firstOrNull {
-                                                                    it is GridItem.AppItem && it.id != item.id && it.col == dest.first && it.row == dest.second
-                                                                }
-                                                                when {
-                                                                    item is GridItem.AppItem && targetFolder != null -> {
-                                                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                                        onDropAppIntoFolder(item.id, targetFolder.id)
-                                                                    }
-                                                                    item is GridItem.AppItem && targetApp != null -> {
-                                                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                                        onMergeIntoFolder(item.id, targetApp.id)
-                                                                    }
-                                                                    else -> {
-                                                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                                        onMoveItem(item.id, dest.first, dest.second)
-                                                                    }
-                                                                }
-                                                            }
+                                                            executeGridDrop()
                                                         }
                                                         draggingItemId = null
                                                         dragDelta = Offset.Zero
@@ -1066,18 +1037,35 @@ fun HomeGridPage(
                                             .focusable()
                                             .onPreviewKeyEvent { keyEvent ->
                                                 if (keyEvent.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                                                val dir = when (keyEvent.key) {
-                                                    Key.DirectionUp -> GridNavDirection.UP
-                                                    Key.DirectionDown -> GridNavDirection.DOWN
-                                                    Key.DirectionLeft -> GridNavDirection.LEFT
-                                                    Key.DirectionRight -> GridNavDirection.RIGHT
-                                                    else -> null
-                                                }
+                                                val dir = resolveGridDirectionKey(keyEvent.key)
                                                 if (dir != null) {
                                                     return@onPreviewKeyEvent handleGridDirection(item.id, dir)
                                                 }
                                                 if (keyEvent.key == Key.Enter || keyEvent.key == Key.NumPadEnter || keyEvent.key == Key.DirectionCenter || keyEvent.key == Key.Spacebar) {
-                                                    if (isEditMode) {
+                                                    val executeGridDrop: () -> Unit = {
+                                            when (
+                                                val outcome = resolveGridDropOutcome(
+                                                    item = item,
+                                                    dest = hoverCellState.value,
+                                                    pageItems = currentPageItems
+                                                )
+                                            ) {
+                                                is GridDropOutcome.DropIntoFolder -> {
+                                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                    onDropAppIntoFolder(outcome.sourceAppId, outcome.targetFolderId)
+                                                }
+                                                is GridDropOutcome.MergeIntoFolder -> {
+                                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                    onMergeIntoFolder(outcome.sourceAppId, outcome.targetAppId)
+                                                }
+                                                is GridDropOutcome.MoveItem -> {
+                                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                    onMoveItem(outcome.itemId, outcome.targetCol, outcome.targetRow)
+                                                }
+                                                GridDropOutcome.None -> Unit
+                                            }
+                                        }
+                                        if (isEditMode) {
                                                         if (app != null) {
                                                             onCaptureAppMenuAnchor(appAnchorHolder[0])
                                                             onAppLongPress(app, item)
@@ -1147,7 +1135,30 @@ fun HomeGridPage(
                                             .combinedClickable(
                                                 onClickLabel = if (isEditMode) "Opciones de $displayLabel" else "Abrir $displayLabel",
                                                 onClick = {
-                                                    if (isEditMode) {
+                                                    val executeGridDrop: () -> Unit = {
+                                            when (
+                                                val outcome = resolveGridDropOutcome(
+                                                    item = item,
+                                                    dest = hoverCellState.value,
+                                                    pageItems = currentPageItems
+                                                )
+                                            ) {
+                                                is GridDropOutcome.DropIntoFolder -> {
+                                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                    onDropAppIntoFolder(outcome.sourceAppId, outcome.targetFolderId)
+                                                }
+                                                is GridDropOutcome.MergeIntoFolder -> {
+                                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                    onMergeIntoFolder(outcome.sourceAppId, outcome.targetAppId)
+                                                }
+                                                is GridDropOutcome.MoveItem -> {
+                                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                    onMoveItem(outcome.itemId, outcome.targetCol, outcome.targetRow)
+                                                }
+                                                GridDropOutcome.None -> Unit
+                                            }
+                                        }
+                                        if (isEditMode) {
                                                         if (app != null) {
                                                             onCaptureAppMenuAnchor(appAnchorHolder[0])
                                                             onAppLongPress(app, item)
@@ -1235,13 +1246,7 @@ fun HomeGridPage(
                                             .focusable()
                                             .onPreviewKeyEvent { keyEvent ->
                                                 if (keyEvent.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                                                val dir = when (keyEvent.key) {
-                                                    Key.DirectionUp -> GridNavDirection.UP
-                                                    Key.DirectionDown -> GridNavDirection.DOWN
-                                                    Key.DirectionLeft -> GridNavDirection.LEFT
-                                                    Key.DirectionRight -> GridNavDirection.RIGHT
-                                                    else -> null
-                                                }
+                                                val dir = resolveGridDirectionKey(keyEvent.key)
                                                 if (dir != null) {
                                                     return@onPreviewKeyEvent handleGridDirection(item.id, dir)
                                                 }
@@ -1377,18 +1382,9 @@ fun HomeGridPage(
                                     itemFocusRequesters.getOrPut(item.id) { FocusRequester() }
                                 }
                                 var isWidgetFocused by remember(item.id) { mutableStateOf(false) }
-                                val widgetContentScale by animateFloatAsState(
-                                    targetValue = computeEditModeWidgetContentScale(isEditMode),
-                                    animationSpec = tween(durationMillis = 140),
-                                    label = "weatherWidgetEditScale"
-                                )
                                 Box(
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .graphicsLayer {
-                                            scaleX = widgetContentScale
-                                            scaleY = widgetContentScale
-                                        }
                                         .focusRequester(widgetFocusRequester)
                                         .onFocusChanged {
                                             isWidgetFocused = it.isFocused
@@ -1397,13 +1393,7 @@ fun HomeGridPage(
                                         .focusable()
                                         .onPreviewKeyEvent { keyEvent ->
                                             if (keyEvent.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                                            val dir = when (keyEvent.key) {
-                                                Key.DirectionUp -> GridNavDirection.UP
-                                                Key.DirectionDown -> GridNavDirection.DOWN
-                                                Key.DirectionLeft -> GridNavDirection.LEFT
-                                                Key.DirectionRight -> GridNavDirection.RIGHT
-                                                else -> null
-                                            }
+                                            val dir = resolveGridDirectionKey(keyEvent.key)
                                             if (dir != null) {
                                                 return@onPreviewKeyEvent handleGridDirection(item.id, dir)
                                             }
@@ -1453,19 +1443,10 @@ fun HomeGridPage(
                                         itemFocusRequesters.getOrPut(item.id) { FocusRequester() }
                                     }
                                     var hasNativeFocus by remember(item.id) { mutableStateOf(false) }
-                                    val widgetContentScale by animateFloatAsState(
-                                        targetValue = computeEditModeWidgetContentScale(isEditMode),
-                                        animationSpec = tween(durationMillis = 140),
-                                        label = "nativeWidgetEditScale"
-                                    )
                                     // Usamos onKeyEvent (fase bubble) para que controles internos del widget reciban teclas primero
                                     Box(
                                         modifier = Modifier
                                             .fillMaxSize()
-                                            .graphicsLayer {
-                                                scaleX = widgetContentScale
-                                                scaleY = widgetContentScale
-                                            }
                                             .focusRequester(nativeFocusRequester)
                                             .onFocusChanged {
                                                 hasNativeFocus = it.hasFocus
@@ -1474,13 +1455,7 @@ fun HomeGridPage(
                                             .focusable()
                                             .onKeyEvent { keyEvent ->
                                                 if (keyEvent.type != KeyEventType.KeyDown) return@onKeyEvent false
-                                                val dir = when (keyEvent.key) {
-                                                    Key.DirectionUp -> GridNavDirection.UP
-                                                    Key.DirectionDown -> GridNavDirection.DOWN
-                                                    Key.DirectionLeft -> GridNavDirection.LEFT
-                                                    Key.DirectionRight -> GridNavDirection.RIGHT
-                                                    else -> null
-                                                }
+                                                val dir = resolveGridDirectionKey(keyEvent.key)
                                                 if (dir != null) {
                                                     val nextIdx = findNextGridItemIndex(currentPageItems, item.id, dir)
                                                     if (nextIdx >= 0) {
@@ -2009,6 +1984,42 @@ enum class GridNavDirection {
     DOWN,
     LEFT,
     RIGHT
+}
+
+internal sealed interface GridDropOutcome {
+    data object None : GridDropOutcome
+    data class DropIntoFolder(val sourceAppId: String, val targetFolderId: String) : GridDropOutcome
+    data class MergeIntoFolder(val sourceAppId: String, val targetAppId: String) : GridDropOutcome
+    data class MoveItem(val itemId: String, val targetCol: Int, val targetRow: Int) : GridDropOutcome
+}
+
+internal fun resolveGridDirectionKey(key: Key): GridNavDirection? = when (key) {
+    Key.DirectionUp -> GridNavDirection.UP
+    Key.DirectionDown -> GridNavDirection.DOWN
+    Key.DirectionLeft -> GridNavDirection.LEFT
+    Key.DirectionRight -> GridNavDirection.RIGHT
+    else -> null
+}
+
+internal fun resolveGridDropOutcome(
+    item: GridItem,
+    dest: Pair<Int, Int>?,
+    pageItems: List<GridItem>
+): GridDropOutcome {
+    if (dest == null || (dest.first == item.col && dest.second == item.row)) {
+        return GridDropOutcome.None
+    }
+    val targetFolder = pageItems.firstOrNull {
+        it is GridItem.FolderItem && it.id != item.id && it.col == dest.first && it.row == dest.second
+    }
+    val targetApp = pageItems.firstOrNull {
+        it is GridItem.AppItem && it.id != item.id && it.col == dest.first && it.row == dest.second
+    }
+    return when {
+        item is GridItem.AppItem && targetFolder != null -> GridDropOutcome.DropIntoFolder(item.id, targetFolder.id)
+        item is GridItem.AppItem && targetApp != null -> GridDropOutcome.MergeIntoFolder(item.id, targetApp.id)
+        else -> GridDropOutcome.MoveItem(item.id, dest.first, dest.second)
+    }
 }
 
 /**

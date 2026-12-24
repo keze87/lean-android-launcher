@@ -117,7 +117,6 @@ fun AppContextMenuSheet(
     currentPageIndex: Int,
     availableFolders: ImmutableList<FolderTargetOption> = persistentListOf(),
     anchorBounds: FolderAnchorBoundsPx? = null,
-    onOpen: () -> Unit = {},
     onLaunchShortcut: (AppShortcutItem) -> Unit = {},
     onEnterEditMode: (() -> Unit)? = null,
     onAddToDock: () -> Unit,

@@ -8,6 +8,7 @@ package ar.carpincho.launcher
 import android.app.ActivityManager
 import android.app.Application
 import android.content.ComponentCallbacks2
+import ar.carpincho.launcher.data.DeviceProfile
 import ar.carpincho.launcher.data.logging.CrashLogStore
 import coil3.ImageLoader
 import coil3.PlatformContext
@@ -90,7 +91,7 @@ class CarpinchoApplication : Application(), SingletonImageLoader.Factory {
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader {
-        val isLowRam = (getSystemService(ACTIVITY_SERVICE) as? ActivityManager)?.isLowRamDevice == true
+        val isLowRam = DeviceProfile.isLowRamDevice(this)
         val memPercent = memoryCachePercentForDevice(isLowRam)
         return ImageLoader.Builder(context)
             .memoryCache {

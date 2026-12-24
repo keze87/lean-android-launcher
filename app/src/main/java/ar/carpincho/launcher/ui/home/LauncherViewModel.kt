@@ -86,24 +86,6 @@ class LauncherViewModel(
     fun onIconEnvironmentChanged(clearAll: Boolean) =
         container.onIconEnvironmentChanged(clearAll)
 
-    fun prewarmFolderIcons(
-        componentKeys: List<String>,
-        shape: IconShape,
-        useThemedIcons: Boolean,
-        themedBgColor: Int,
-        themedFgColor: Int,
-        legacyBgColor: Int,
-        sizePx: Int
-    ) = container.prewarmFolderIcons(
-        componentKeys = componentKeys,
-        shape = shape,
-        useThemedIcons = useThemedIcons,
-        themedBgColor = themedBgColor,
-        themedFgColor = themedFgColor,
-        legacyBgColor = legacyBgColor,
-        sizePx = sizePx
-    )
-
     fun prewarmIconsWithSizes(
         items: List<Pair<String, Int>>,
         shape: IconShape,

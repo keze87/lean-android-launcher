@@ -58,6 +58,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import ar.carpincho.launcher.domain.grid.GridEngine
+import ar.carpincho.launcher.data.DeviceProfile
 import ar.carpincho.launcher.ui.theme.CarpinchoBrandPalette
 import ar.carpincho.launcher.ui.components.LocalReducedMotion
 import ar.carpincho.launcher.ui.theme.WallpaperColorExtractor
@@ -83,10 +84,6 @@ private const val TILT_SETTLE_DEADZONE = 0.004f
 private const val TILT_SMOOTH_ALPHA = 0.16f
 private const val TILT_OVERSCAN_SCALE = 1.07f
 private const val PALETTE_CACHE_MAX_ENTRIES = 32
-private val SYSTEM_WALLPAPER_API_LT27_FALLBACK = WallpaperPalette(
-    accentColor = CarpinchoBrandPalette.SoftAmber,
-    isLightWallpaper = false
-)
 
 data class WallpaperDecodeSize(val width: Int, val height: Int)
 
@@ -553,7 +550,7 @@ fun WallpaperParallaxLayer(
     }
 
     val isLowRam = remember(context) {
-        (context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)?.isLowRamDevice == true
+        DeviceProfile.isLowRamDevice(context)
     }
     val containerSize = LocalWindowInfo.current.containerSize
     val decodeSize = remember(context, containerSize, pageCount, enableTiltParallax, isLowRam) {

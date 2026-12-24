@@ -29,6 +29,13 @@ import java.util.Locale
 import okhttp3.Request
 import okhttp3.Response
 
+internal fun resolveAllowedWallpaperRedirect(baseUrl: String, locationHeader: String): String =
+    CarpinchoHttpClient.resolveAllowedRedirect(
+        baseUrl = baseUrl,
+        locationHeader = locationHeader,
+        allowedHosts = ALLOWED_WALLHAVEN_HOSTS
+    )
+
 private val ALLOWED_IMAGE_EXTENSIONS = setOf("jpg", "jpeg", "png", "webp")
 private val ALLOWED_WALLHAVEN_HOSTS = setOf("wallhaven.cc", "w.wallhaven.cc", "th.wallhaven.cc")
 private const val MAX_WALLPAPER_BYTES = 25L * 1024L * 1024L
@@ -226,7 +233,7 @@ object WallpaperStorage {
     /**
      * Sigue redirecciones manualmente validando cada host con isAllowedWallpaperUrl antes de conectar.
      */
-    fun followAllowedRedirects(
+    internal inline fun followAllowedRedirects(
         startUrl: String,
         maxRedirects: Int = 3,
         step: (String) -> RedirectStep
@@ -244,7 +251,7 @@ object WallpaperStorage {
                     hops++
                     if (hops > maxRedirects) return RedirectResolution.TooManyRedirects
                     val resolved = runCatching {
-                        URL(URL(currentUrl), res.location).toString()
+                        resolveAllowedWallpaperRedirect(currentUrl, res.location)
                     }.getOrNull() ?: return RedirectResolution.Blocked(res.location)
                     if (!isAllowedWallpaperUrl(resolved)) {
                         return RedirectResolution.Blocked(resolved)
@@ -362,14 +369,9 @@ object WallpaperStorage {
 
         var activeResponse: Response? = null
         try {
-            var currentUrl = url
-            var hops = 0
-            while (true) {
-                if (!isAllowedWallpaperUrl(currentUrl)) {
-                    return@withContext WallpaperSaveResult.Error("Redirección a host no permitido al descargar el fondo")
-                }
+            val redirectOutcome = followAllowedRedirects(startUrl = url, maxRedirects = 3) { targetUrl ->
                 val request = Request.Builder()
-                    .url(currentUrl)
+                    .url(targetUrl)
                     .header("User-Agent", "ElLauncherDelCarpincho/2.0")
                     .get()
                     .build()
@@ -379,35 +381,34 @@ object WallpaperStorage {
                     code in setOf(301, 302, 303, 307, 308) -> {
                         val location = response.header("Location").orEmpty().trim()
                         response.close()
-                        hops++
-                        if (hops > 3) {
-                            return@withContext WallpaperSaveResult.Error("Demasiadas redirecciones al descargar el fondo")
-                        }
                         if (location.isEmpty()) {
-                            return@withContext WallpaperSaveResult.Error("Redirección inválida al descargar el fondo")
-                        }
-                        currentUrl = try {
-                            CarpinchoHttpClient.resolveAllowedRedirect(
-                                baseUrl = currentUrl,
-                                locationHeader = location,
-                                allowedHosts = ALLOWED_WALLHAVEN_HOSTS
-                            )
-                        } catch (_: IOException) {
-                            return@withContext WallpaperSaveResult.Error("Redirección a host no permitido al descargar el fondo")
+                            RedirectStep.Error("Redirección inválida al descargar el fondo")
+                        } else {
+                            RedirectStep.Redirect(location)
                         }
                     }
                     code in 200..299 -> {
                         activeResponse = response
-                        break
+                        RedirectStep.Ok
                     }
                     else -> {
                         response.close()
-                        return@withContext WallpaperSaveResult.Error("No se pudo descargar el fondo (HTTP $code)")
+                        RedirectStep.Error("No se pudo descargar el fondo (HTTP $code)")
                     }
                 }
             }
+            when (redirectOutcome) {
+                is RedirectResolution.Allowed -> Unit
+                is RedirectResolution.Blocked ->
+                    return@withContext WallpaperSaveResult.Error("Redirección a host no permitido al descargar el fondo")
+                RedirectResolution.TooManyRedirects ->
+                    return@withContext WallpaperSaveResult.Error("Demasiadas redirecciones al descargar el fondo")
+                is RedirectResolution.Error ->
+                    return@withContext WallpaperSaveResult.Error(redirectOutcome.message)
+            }
 
             val response = activeResponse
+                ?: return@withContext WallpaperSaveResult.Error("No se pudo descargar el fondo")
             val body = response.body ?: return@withContext WallpaperSaveResult.Error("No se pudo descargar el fondo")
             val contentLength = body.contentLength()
             if (contentLength > MAX_WALLPAPER_BYTES) {

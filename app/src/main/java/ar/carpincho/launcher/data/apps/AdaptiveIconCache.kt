@@ -26,7 +26,6 @@ import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
-import android.os.Build
 import android.os.Process
 import android.os.Trace
 import android.os.UserManager
@@ -39,6 +38,7 @@ import ar.carpincho.launcher.TrimMemoryListener
 import ar.carpincho.launcher.domain.model.DockItem
 import ar.carpincho.launcher.domain.model.GridItem
 import ar.carpincho.launcher.domain.model.HomePageModel
+import ar.carpincho.launcher.data.DeviceProfile
 import ar.carpincho.launcher.domain.model.IconShape
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -471,7 +471,7 @@ class AdaptiveIconCache(context: Context) : TrimMemoryListener, IconLoader {
 
     private val appContext = context.applicationContext
     private val activityManager = appContext.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
-    private val isLowRam = activityManager?.isLowRamDevice == true
+    private val isLowRam = DeviceProfile.isLowRamDevice(appContext)
     private val memoryClassMb = activityManager?.memoryClass
 
     private val cacheSizeKb = calcCacheBudgetKbForDevice(
@@ -517,7 +517,7 @@ class AdaptiveIconCache(context: Context) : TrimMemoryListener, IconLoader {
         ioDispatcher = ioDispatcher,
         onEvictAuxiliaryCaches = ::clearMaskCache,
         diskStore = diskStore,
-        encodeForDisk = ::encodeBitmapToWebp,
+        encodeForDisk = null,
         decodeFromDisk = ::decodeBitmapFromWebp,
         diskKeyProvider = { params, profile -> buildDiskKey(params, profile) },
         renderFn = { params -> renderIconEntry(params) }
@@ -554,17 +554,6 @@ class AdaptiveIconCache(context: Context) : TrimMemoryListener, IconLoader {
             legacyBgColor = effectiveLegacyBg,
             densityDpi = appContext.resources.displayMetrics.densityDpi
         )
-    }
-
-    private fun encodeBitmapToWebp(image: ImageBitmap): ByteArray? {
-        val androidBmp = runCatching { image.asAndroidBitmap() }.getOrNull() ?: return null
-        if (androidBmp.config == Bitmap.Config.HARDWARE) return null
-        val out = ByteArrayOutputStream(8192)
-        return if (androidBmp.compress(Bitmap.CompressFormat.WEBP_LOSSLESS, 100, out)) {
-            out.toByteArray()
-        } else {
-            null
-        }
     }
 
     private fun decodeBitmapFromWebp(bytes: ByteArray): ImageBitmap? {

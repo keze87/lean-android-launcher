@@ -336,7 +336,6 @@ fun FolderOverlay(
             launchCounts = appLaunchCounts
         )
     }
-    var displayColsState by remember { mutableIntStateOf(folderColumns.coerceIn(2, 6)) }
     val isDarkSurface = MaterialTheme.colorScheme.surface.luminance() < 0.5f
 
     LaunchedEffect(folder.id, isEditingName, showAddAppPicker, menuForKey) {
@@ -366,7 +365,7 @@ fun FolderOverlay(
         }
     }
 
-    // Overlay en la misma ventana para heredar LocalGlassBackdropLayer y lograr refracción/blur real sobre el fondo
+    // Overlay en la misma ventana para heredar LocalGlassBackdropState y lograr refracción/blur real sobre el fondo
     val isLightWallpaper = LocalWallpaperPalette.current?.isLightWallpaper == true
     val scrimAlpha = computeFolderScrimAlpha(isLightWallpaper)
     val topInsetPx = WindowInsets.statusBars.getTop(density).toFloat()
@@ -395,7 +394,6 @@ fun FolderOverlay(
             )
         }
         val displayCols = folderLayoutSpec.effectiveColumns
-        SideEffect { displayColsState = displayCols }
         val horizontalOuterPaddingPx = with(density) { folderLayoutSpec.horizontalOuterPaddingDp.dp.toPx() }
         val verticalOuterPaddingPx = with(density) { 14.dp.toPx() }
         val anchorGapPx = with(density) { 10.dp.toPx() }

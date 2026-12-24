@@ -1,6 +1,6 @@
 /**
  * Qué hace: Proveedor reutilizable de marca Carpincho Launcher (símbolo, lockup tipográfico e ilustraciones de estados vacíos).
- * Cómo se usa: Invocar CarpinchoBrandSymbol, CarpinchoBrandLockup o CarpinchoEmptyStateCard en sheets, diálogos y contenedores.
+ * Cómo se usa: Invocar CarpinchoBrandSymbol o CarpinchoEmptyStateCard en sheets, diálogos y contenedores.
  */
 package ar.carpincho.launcher.ui.components
 
@@ -65,50 +65,6 @@ fun CarpinchoBrandSymbol(
             contentDescription = null,
             modifier = modifier.size(size)
         )
-    }
-}
-
-@Composable
-fun CarpinchoBrandLockup(
-    modifier: Modifier = Modifier,
-    subtitle: String? = null,
-    symbolSize: Dp = 34.dp
-) {
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(symbolSize + 6.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-            contentAlignment = Alignment.Center
-        ) {
-            CarpinchoBrandSymbol(size = symbolSize)
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text(
-                text = buildAnnotatedString {
-                    withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)) {
-                        append("Carpincho ")
-                    }
-                    withStyle(SpanStyle(fontWeight = FontWeight.Normal, color = MaterialTheme.colorScheme.onSurfaceVariant)) {
-                        append("Launcher")
-                    }
-                },
-                style = MaterialTheme.typography.titleMedium
-            )
-            if (!subtitle.isNullOrBlank()) {
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Medium
-                )
-            }
-        }
     }
 }
 

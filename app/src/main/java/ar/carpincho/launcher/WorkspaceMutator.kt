@@ -821,10 +821,6 @@ class WorkspaceMutator(
         setSortMode(nextMode)
     }
 
-    fun sortPagesIcons(descending: Boolean = false) {
-        setSortMode(if (descending) AppSortMode.ALPHABETICAL_DESC else AppSortMode.ALPHABETICAL_ASC)
-    }
-
     fun updateCyclicPages(enabled: Boolean) {
         stateManager.updateState { current ->
             if (current.cyclicPages == enabled) current else current.copy(cyclicPages = enabled)

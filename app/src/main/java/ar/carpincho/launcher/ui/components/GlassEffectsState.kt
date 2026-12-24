@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.core.content.ContextCompat
+import ar.carpincho.launcher.data.DeviceProfile
 
 /**
  * Indica si conviene reducir animaciones y transiciones (escala de animador en 0 o ahorro de batería).
@@ -108,9 +109,7 @@ private fun readHighContrastTextEnabled(context: Context): Boolean {
 @Composable
 fun rememberSystemEffectsState(context: Context): SystemEffectsState {
     val appContext = remember(context) { context.applicationContext }
-    val isLowRam = remember(appContext) {
-        (appContext.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)?.isLowRamDevice == true
-    }
+    val isLowRam = remember(appContext) { DeviceProfile.isLowRamDevice(appContext) }
     val powerManager = remember(appContext) {
         appContext.getSystemService(Context.POWER_SERVICE) as? PowerManager
     }

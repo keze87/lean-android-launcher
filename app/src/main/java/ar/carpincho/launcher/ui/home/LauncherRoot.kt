@@ -608,8 +608,6 @@ fun LauncherRoot(
         }
 
         val isFolderOpen = openFolderTarget != null && resolvedOpenFolder != null
-        val anyOverlayOpen = isFolderOpen || showSearch || showWeatherDetail || showWidgetPicker ||
-            contextMenuTarget != null || folderMenuTarget != null || showAddAppDialog
         val recordSceneBackdrop = shouldRecordSceneBackdrop(
             needsGlassBackdrop = needsGlassBackdrop,
             isFolderOpen = isFolderOpen,
@@ -1328,7 +1326,7 @@ fun LauncherRoot(
             LocalIconThemeColors provides iconThemeColors,
             LocalIconRevisions provides iconRevisions
         ) {
-        // Carpeta abierta dentro de la misma ventana para heredar LocalGlassBackdropLayer sin escalar el scrim ni el fondo
+        // Carpeta abierta dentro de la misma ventana para heredar LocalGlassBackdropState sin escalar el scrim ni el fondo
         AnimatedVisibility(
             visible = isFolderOpen,
             enter = fadeIn(tween(180)),
@@ -1539,10 +1537,6 @@ fun LauncherRoot(
                 currentPageIndex = currentRealPage,
                 availableFolders = availableFolders.toImmutableList(),
                 anchorBounds = req.anchorBounds,
-                onOpen = {
-                    contextMenuTarget = null
-                    vm.launchApp(app)
-                },
                 onLaunchShortcut = { shortcut ->
                     contextMenuTarget = null
                     vm.launchAppShortcut(shortcut)

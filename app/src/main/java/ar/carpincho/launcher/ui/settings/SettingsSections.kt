@@ -4,15 +4,11 @@
  */
 package ar.carpincho.launcher.ui.settings
 
-import androidx.compose.runtime.DisposableEffect
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.TextButton
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import ar.carpincho.launcher.R
 
@@ -108,8 +104,8 @@ import kotlinx.collections.immutable.ImmutableSet
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
-import ar.carpincho.launcher.ui.components.LocalGlassBackdropLayer
-import ar.carpincho.launcher.ui.components.LocalGlassBackdropOrigin
+import ar.carpincho.launcher.ui.components.GlassBackdropState
+import ar.carpincho.launcher.ui.components.LocalGlassBackdropState
 import ar.carpincho.launcher.ui.components.LocalHighContrastText
 import ar.carpincho.launcher.ui.components.LocalReducedGlassEffects
 import ar.carpincho.launcher.ui.components.LocalReducedMotion
@@ -870,7 +866,9 @@ fun AppearanceSettingsContent(
 @Composable
 private fun GlassSurfacePreviewCard(appearance: AppearanceConfig) {
     val previewBackdropLayer = rememberGraphicsLayer()
-    val previewOriginState = remember { mutableStateOf(Offset.Zero) }
+    val previewBackdropState = remember { GlassBackdropState() }
+    val previewReducedGlass = LocalReducedGlassEffects.current
+    previewBackdropState.layer = if (previewReducedGlass) null else previewBackdropLayer
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -883,14 +881,15 @@ private fun GlassSurfacePreviewCard(appearance: AppearanceConfig) {
                 .matchParentSize()
                 .onGloballyPositioned { coords ->
                     val next = coords.positionInRoot()
-                    if (previewOriginState.value != next) {
-                        previewOriginState.value = next
+                    if (previewBackdropState.originInRoot != next) {
+                        previewBackdropState.originInRoot = next
                     }
                 }
                 .drawWithContent {
                     previewBackdropLayer.record {
                         this@drawWithContent.drawContent()
                     }
+                    previewBackdropState.bumpVersion()
                     drawLayer(previewBackdropLayer)
                 }
                 .background(
@@ -903,11 +902,9 @@ private fun GlassSurfacePreviewCard(appearance: AppearanceConfig) {
                     )
                 )
         )
-        val previewReducedGlass = LocalReducedGlassEffects.current
         Box(modifier = Modifier.padding(14.dp)) {
             CompositionLocalProvider(
-                LocalGlassBackdropLayer provides if (previewReducedGlass) null else previewBackdropLayer,
-                LocalGlassBackdropOrigin provides { previewOriginState.value },
+                LocalGlassBackdropState provides previewBackdropState,
                 LocalReducedGlassEffects provides previewReducedGlass
             ) {
                 GlassSurfaceContainer(

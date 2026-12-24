@@ -9,6 +9,7 @@ import android.content.Context
 import android.net.Uri
 import ar.carpincho.launcher.data.wallhaven.AndroidNetworkPolicy
 import ar.carpincho.launcher.data.wallhaven.WallhavenApi
+import ar.carpincho.launcher.data.DeviceProfile
 import ar.carpincho.launcher.data.wallhaven.WallhavenCache
 import ar.carpincho.launcher.data.wallhaven.WallhavenSyncCoordinator
 import ar.carpincho.launcher.data.wallhaven.WallpaperStorage
@@ -42,8 +43,7 @@ class WallpaperController(
     private val networkPolicy: AndroidNetworkPolicy,
     private val showToast: (String) -> Unit
 ) {
-    private val isLowRam: Boolean =
-        (appContext.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)?.isLowRamDevice == true
+    private val isLowRam: Boolean = DeviceProfile.isLowRamDevice(appContext)
 
     private val wallhavenCoordinator = WallhavenSyncCoordinator(
         scope = containerScope,

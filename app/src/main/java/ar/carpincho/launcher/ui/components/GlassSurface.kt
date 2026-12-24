@@ -1,14 +1,13 @@
 /**
  * Qué hace: Contenedor reutilizable para superficies del launcher (Dock, Carpetas y Widgets) con estilos Estándar,
  * Vidrio esmerilado y Cristal líquido (con refracción AGSL/RenderEffect en Android 12+/13+ y óptica menisco multi-capa).
- * Cómo se usa: Proveer LocalGlassBackdropState (o LocalGlassBackdropLayer/Origin) y envolver con GlassSurfaceContainer.
+ * Cómo se usa: Proveer LocalGlassBackdropState y envolver con GlassSurfaceContainer.
  */
 package ar.carpincho.launcher.ui.components
 
 import android.graphics.RenderEffect as AndroidRenderEffect
 import android.graphics.RuntimeShader
 import android.graphics.Shader
-import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -94,17 +93,6 @@ class GlassBackdropState {
 }
 
 val LocalGlassBackdropState = staticCompositionLocalOf<GlassBackdropState?> { null }
-
-/**
- * Capa gráfica opcional del wallpaper renderizado dentro de la misma ventana para desenfoque y refracción real.
- * Debe ser null cuando se usa el wallpaper del sistema (WINDOW_FLAG_SHOW_WALLPAPER) o dentro de otra Window (Dialog).
- */
-val LocalGlassBackdropLayer = staticCompositionLocalOf<GraphicsLayer?> { null }
-
-/**
- * Origen en coordenadas raíz de la capa de fondo para traducir con precisión tanto en pantalla completa como en vistas previas.
- */
-val LocalGlassBackdropOrigin = staticCompositionLocalOf<() -> Offset> { { Offset.Zero } }
 
 /**
  * Indica si conviene reducir efectos glass (dispositivos low-RAM o ahorro de batería) para sostener 60/120fps.
@@ -421,7 +409,7 @@ fun GlassSurfaceContainer(
 
         SurfaceStyle.FROSTED -> {
             val backdropState = LocalGlassBackdropState.current
-            val backdropLayer = backdropState?.layer ?: LocalGlassBackdropLayer.current
+            val backdropLayer = backdropState?.layer
             val reducedGlass = LocalReducedGlassEffects.current
             val highContrastText = LocalHighContrastText.current
             val palette = LocalWallpaperPalette.current
@@ -496,7 +484,7 @@ fun GlassSurfaceContainer(
             val reducedGlass = LocalReducedGlassEffects.current
             val highContrastText = LocalHighContrastText.current
             val backdropState = LocalGlassBackdropState.current
-            val backdropLayer = backdropState?.layer ?: LocalGlassBackdropLayer.current
+            val backdropLayer = backdropState?.layer
             val zoneLuminance = resolveZoneLuminance(wallpaperPalette, backdropZone)
             val isLightWall = zoneLuminance?.let { it > 0.32f } ?: wallpaperPalette?.isLightWallpaper
             val material = resolveGlassMaterial(
@@ -681,7 +669,6 @@ private fun BackdropAwareGlassBox(
 ) {
     val density = LocalDensity.current
     val backdropState = LocalGlassBackdropState.current
-    val backdropOriginProvider = LocalGlassBackdropOrigin.current
     val posInRootState = remember { mutableStateOf(Offset.Zero) }
     val effectCache = remember { BackdropEffectCache() }
     val isPreBlurred = backdropState?.isPreBlurred == true
@@ -738,7 +725,7 @@ private fun BackdropAwareGlassBox(
                 .drawBehind {
                     // Leemos posInRootState y la versión del backdrop solo en fase de dibujo: cero recomposiciones
                     backdropState?.version
-                    val origin = backdropState?.originInRoot ?: backdropOriginProvider()
+                    val origin = backdropState?.originInRoot ?: Offset.Zero
                     val downscale = backdropState?.downscaleFactor ?: 1f
                     val transform = computeBackdropSampleTransform(
                         surfacePosInRoot = posInRootState.value,

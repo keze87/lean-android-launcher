@@ -473,7 +473,6 @@ fun WeatherDetailSheet(
                     days = allDays,
                     tab = activeTab,
                     use24HourFormat = config.use24HourFormat,
-                    useFahrenheit = config.useFahrenheit,
                     scrollState = timelineScrollState,
                     onViewportWidthChanged = { chartViewportWidthPx = it }
                 )
@@ -606,7 +605,6 @@ private fun ScrollableDualWeatherCharts(
     days: List<DayForecast>,
     tab: WeatherDetailTab,
     use24HourFormat: Boolean,
-    useFahrenheit: Boolean,
     scrollState: androidx.compose.foundation.ScrollState,
     onViewportWidthChanged: (Int) -> Unit = {}
 ) {

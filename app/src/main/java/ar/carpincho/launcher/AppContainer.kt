@@ -284,27 +284,6 @@ class AppContainer(
         )
     }
 
-    fun prewarmFolderIcons(
-        componentKeys: List<String>,
-        shape: IconShape,
-        useThemedIcons: Boolean,
-        themedBgColor: Int,
-        themedFgColor: Int,
-        legacyBgColor: Int,
-        sizePx: Int
-    ) {
-        iconCache.prewarmIcons(
-            scope = containerScope,
-            componentKeys = componentKeys,
-            shape = shape,
-            useThemedIcons = useThemedIcons,
-            themedBgColor = themedBgColor,
-            themedFgColor = themedFgColor,
-            legacyBgColor = legacyBgColor,
-            sizePx = sizePx
-        )
-    }
-
     fun prewarmIconsWithSizes(
         items: List<Pair<String, Int>>,
         shape: IconShape,
@@ -376,27 +355,6 @@ class AppContainer(
 
     // --------------------------------------------------- Delegación Workspace
 
-    fun hidePackage(packageName: String) = workspaceMutator.hidePackage(packageName)
-    fun unhidePackage(packageName: String) = workspaceMutator.unhidePackage(packageName)
-    fun addPage() = workspaceMutator.addPage()
-    fun reorderPages(fromIndex: Int, toIndex: Int) = workspaceMutator.reorderPages(fromIndex, toIndex)
-    fun deletePage(pageId: String, policy: PageDeletionPolicy) = workspaceMutator.deletePage(pageId, policy)
-
-    fun moveGridItem(
-        fromPageId: String,
-        itemId: String,
-        toPageId: String,
-        targetCol: Int,
-        targetRow: Int
-    ): Boolean = workspaceMutator.moveGridItem(fromPageId, itemId, toPageId, targetCol, targetRow)
-
-    fun moveItemToPage(fromPageId: String, itemId: String, targetPageIndex: Int): Boolean =
-        workspaceMutator.moveItemToPage(fromPageId, itemId, targetPageIndex)
-
-    fun removeGridItem(pageId: String, itemId: String) = workspaceMutator.removeGridItem(pageId, itemId)
-    fun addAppToPage(app: InstalledApp, pageIndex: Int): AddAppOutcome = workspaceMutator.addAppToPage(app, pageIndex)
-    fun addBuiltInWeatherWidget(pageIndex: Int): Boolean = workspaceMutator.addBuiltInWeatherWidget(pageIndex)
-
     suspend fun loadGroupedWidgetProviders(
         gridCols: Int,
         gridRows: Int,
@@ -428,56 +386,6 @@ class AppContainer(
         maxRowSpan = maxRowSpan,
         targetPageIndex = targetPageIndex
     )
-
-    fun resizeWidget(pageId: String, itemId: String, newBounds: CellBounds): Boolean =
-        workspaceMutator.resizeWidget(pageId, itemId, newBounds)
-
-    fun updateGridConfig(profile: LayoutProfile, newConfig: GridConfig) =
-        workspaceMutator.updateGridConfig(profile, newConfig)
-
-    fun mergeAppsIntoFolder(pageId: String, sourceAppId: String, targetAppId: String, name: String = "Carpeta") =
-        workspaceMutator.mergeAppsIntoFolder(pageId, sourceAppId, targetAppId, name)
-
-    fun dropAppIntoFolder(pageId: String, sourceAppId: String, targetFolderId: String) =
-        workspaceMutator.dropAppIntoFolder(pageId, sourceAppId, targetFolderId)
-
-    fun wrapAppInFolder(pageId: String, appId: String, name: String = "Carpeta") =
-        workspaceMutator.wrapAppInFolder(pageId, appId, name)
-
-    fun moveAppToExistingFolder(
-        sourcePageId: String?,
-        sourceAppId: String?,
-        componentKey: String,
-        targetPageId: String,
-        targetFolderId: String
-    ) = workspaceMutator.moveAppToExistingFolder(sourcePageId, sourceAppId, componentKey, targetPageId, targetFolderId)
-
-    fun renameFolder(pageId: String, folderId: String, newName: String) =
-        workspaceMutator.renameFolder(pageId, folderId, newName)
-
-    fun reorderFolderApps(pageId: String, folderId: String, fromIndex: Int, toIndex: Int) =
-        workspaceMutator.reorderFolderApps(pageId, folderId, fromIndex, toIndex)
-
-    fun addAppToFolder(pageId: String, folderId: String, componentKey: String) =
-        workspaceMutator.addAppToFolder(pageId, folderId, componentKey)
-
-    fun extractFolderAppToPage(pageId: String, folderId: String, componentKey: String) =
-        workspaceMutator.extractFolderAppToPage(pageId, folderId, componentKey)
-
-    fun extractFolderAppToDock(pageId: String, folderId: String, componentKey: String) =
-        workspaceMutator.extractFolderAppToDock(pageId, folderId, componentKey)
-
-    fun addAppToDock(app: InstalledApp) = workspaceMutator.addAppToDock(app)
-    fun removeFromDock(dockItemId: String) = workspaceMutator.removeFromDock(dockItemId)
-    fun setSortMode(mode: AppSortMode) = workspaceMutator.setSortMode(mode)
-    fun toggleSortMode() = workspaceMutator.toggleSortMode()
-    fun sortPagesIcons(descending: Boolean = false) = workspaceMutator.sortPagesIcons(descending)
-    fun updateCyclicPages(enabled: Boolean) = workspaceMutator.updateCyclicPages(enabled)
-    fun reorderDock(fromIndex: Int, toIndex: Int) = workspaceMutator.reorderDock(fromIndex, toIndex)
-    fun updateDockConfig(newDockConfig: DockConfig) = workspaceMutator.updateDockConfig(newDockConfig)
-
-    fun updateDockConfig(profile: LayoutProfile, newDockConfig: DockConfig) =
-        workspaceMutator.updateDockConfig(profile, newDockConfig)
 
     // ---------------------------------------------------- Apariencia y Clima
 

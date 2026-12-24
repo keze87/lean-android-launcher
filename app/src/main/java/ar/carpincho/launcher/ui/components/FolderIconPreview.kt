@@ -147,21 +147,6 @@ fun computeFolderTileGlassSpec(
     }
 }
 
-private val CarpinchoSquircleShape: Shape = GenericShape { size, _ ->
-    val w = size.width
-    val h = size.height
-    val halfW = w / 2f
-    val halfH = h / 2f
-    val ctrlX = w * AdaptiveIconCache.SQUIRCLE_CONTROL_FACTOR
-    val ctrlY = h * AdaptiveIconCache.SQUIRCLE_CONTROL_FACTOR
-    moveTo(halfW, 0f)
-    cubicTo(w - ctrlX, 0f, w, ctrlY, w, halfH)
-    cubicTo(w, h - ctrlY, w - ctrlX, h, halfW, h)
-    cubicTo(ctrlX, h, 0f, h - ctrlY, 0f, halfH)
-    cubicTo(0f, ctrlY, ctrlX, 0f, halfW, 0f)
-    close()
-}
-
 private val cachedIconShapes = java.util.EnumMap<IconShape, Shape>(IconShape::class.java)
 
 private fun buildCachedIconShape(iconShape: IconShape): Shape {
