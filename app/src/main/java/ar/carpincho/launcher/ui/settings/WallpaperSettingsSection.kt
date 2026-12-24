@@ -4,6 +4,9 @@
  */
 package ar.carpincho.launcher.ui.settings
 
+import androidx.compose.ui.res.stringResource
+import ar.carpincho.launcher.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -192,7 +195,7 @@ fun WallpaperSettingsContent(
             AlertDialog(
                 onDismissRequest = { selectedWallhavenIndex = null },
                 title = {
-                    Text("Wallhaven (${pagerState.currentPage + 1}/${wallpapers.size}) • ${currentItem.resolutionLabel}")
+                    Text(stringResource(R.string.wallpaper_preview_wallhaven_title, pagerState.currentPage + 1, wallpapers.size, currentItem.resolutionLabel))
                 },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -202,12 +205,12 @@ fun WallpaperSettingsContent(
                             descriptionAt = { wallpapers[it].resolutionLabel }
                         )
                         Text(
-                            text = "Categoría: ${currentItem.category} • Ratio: ${String.format(Locale.US, "%.2f", currentItem.ratio)} • Peso: $mb",
+                            text = stringResource(R.string.wallpaper_preview_wallhaven_meta, currentItem.category, String.format(Locale.US, "%.2f", currentItem.ratio), mb),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            text = "Deslizá la imagen para recorrer la galería de esta página.",
+                            text = stringResource(R.string.wallpaper_preview_swipe_hint),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -222,7 +225,7 @@ fun WallpaperSettingsContent(
                     ) {
                         Icon(Icons.Rounded.Download, null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Guardar y fijar")
+                        Text(stringResource(R.string.wallpaper_action_save_and_set))
                     }
                 },
                 dismissButton = {
@@ -232,8 +235,8 @@ fun WallpaperSettingsContent(
                                 onApplyWallpaperUrl(currentItem.url)
                                 selectedWallhavenIndex = null
                             }
-                        ) { Text("Aplicar ahora") }
-                        TextButton(onClick = { selectedWallhavenIndex = null }) { Text("Cerrar") }
+                        ) { Text(stringResource(R.string.wallpaper_action_apply_now)) }
+                        TextButton(onClick = { selectedWallhavenIndex = null }) { Text(stringResource(R.string.action_close)) }
                     }
                 }
             )
@@ -254,7 +257,7 @@ fun WallpaperSettingsContent(
             AlertDialog(
                 onDismissRequest = { selectedSavedIndex = null },
                 title = {
-                    Text("Galería (${pagerState.currentPage + 1}/${savedWallpapers.size}) • ${currentItem.resolutionLabel}")
+                    Text(stringResource(R.string.wallpaper_preview_gallery_title, pagerState.currentPage + 1, savedWallpapers.size, currentItem.resolutionLabel))
                 },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -264,7 +267,7 @@ fun WallpaperSettingsContent(
                             descriptionAt = { savedWallpapers[it].file.name }
                         )
                         Text(
-                            text = "Archivo: ${currentItem.file.name} • Peso: $mb",
+                            text = stringResource(R.string.wallpaper_preview_gallery_meta, currentItem.file.name, mb),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -291,7 +294,7 @@ fun WallpaperSettingsContent(
                     ) {
                         Icon(Icons.Rounded.CheckCircle, null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Fijar fondo")
+                        Text(stringResource(R.string.wallpaper_action_set))
                     }
                 },
                 dismissButton = {
@@ -301,7 +304,7 @@ fun WallpaperSettingsContent(
                                 onApplySavedWallpaper(currentItem, false)
                                 selectedSavedIndex = null
                             }
-                        ) { Text("Aplicar") }
+                        ) { Text(stringResource(R.string.wallpaper_action_apply)) }
                         TextButton(
                             onClick = {
                                 onDeleteSavedWallpaper(currentItem)
@@ -310,9 +313,9 @@ fun WallpaperSettingsContent(
                         ) {
                             Icon(Icons.Rounded.DeleteOutline, null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(2.dp))
-                            Text("Borrar")
+                            Text(stringResource(R.string.action_delete))
                         }
-                        TextButton(onClick = { selectedSavedIndex = null }) { Text("Cerrar") }
+                        TextButton(onClick = { selectedSavedIndex = null }) { Text(stringResource(R.string.action_close)) }
                     }
                 }
             )
@@ -324,7 +327,7 @@ fun WallpaperSettingsContent(
         val savedMb = (pending.currentSavedBytes / (1024L * 1024L)).coerceAtLeast(1L)
         AlertDialog(
             onDismissRequest = onDismissPendingWallpaperSave,
-            title = { Text("Galería cerca del límite (500 MB)") },
+            title = { Text(stringResource(R.string.wallpaper_gallery_limit_title)) },
             text = {
                 Text(
                     "Tus fondos guardados ya ocupan $savedMb MB. " +
@@ -334,7 +337,7 @@ fun WallpaperSettingsContent(
             },
             confirmButton = {
                 Button(onClick = onConfirmPendingWallpaperSave) {
-                    Text("Guardar igual")
+                    Text(stringResource(R.string.wallpaper_gallery_limit_save_anyway))
                 }
             },
             dismissButton = {
@@ -345,10 +348,10 @@ fun WallpaperSettingsContent(
                             onSelectTab(WallpaperHubTab.GALLERY)
                         }
                     ) {
-                        Text("Ir a la Galería")
+                        Text(stringResource(R.string.wallpaper_gallery_limit_open_gallery))
                     }
                     TextButton(onClick = onDismissPendingWallpaperSave) {
-                        Text("Cancelar")
+                        Text(stringResource(R.string.action_cancel))
                     }
                 }
             }
@@ -393,7 +396,7 @@ private fun WallpaperHubHeaderCard(
                     if (activePreview.isNotBlank()) {
                         AsyncImage(
                             model = activePreview,
-                            contentDescription = "Fondo activo",
+                            contentDescription = stringResource(R.string.wallpaper_active_desc),
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize()
                         )
@@ -410,7 +413,7 @@ private fun WallpaperHubHeaderCard(
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     Text(
-                        text = "Qué se muestra ahora",
+                        text = stringResource(R.string.wallpaper_active_heading),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.SemiBold
@@ -424,7 +427,7 @@ private fun WallpaperHubHeaderCard(
                     )
                     if (wallpaperConfig.defaultWallpaperUri.isNotBlank() && !wallpaperConfig.useSystemWallpaper) {
                         Text(
-                            text = "Respaldo: ${wallpaperConfig.defaultWallpaperUri.substringAfterLast('/')}",
+                            text = stringResource(R.string.wallpaper_fallback_label, wallpaperConfig.defaultWallpaperUri.substringAfterLast('/')),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -439,7 +442,7 @@ private fun WallpaperHubHeaderCard(
                     ) {
                         Icon(Icons.Rounded.Refresh, null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Rotar", maxLines = 1, softWrap = false)
+                        Text(stringResource(R.string.wallpaper_action_rotate), maxLines = 1, softWrap = false)
                     }
                 }
             }
@@ -530,7 +533,7 @@ private fun ExploreWallhavenGrid(
                         OutlinedTextField(
                             value = draftFilter.query,
                             onValueChange = { draftFilter = draftFilter.copy(query = it) },
-                            placeholder = { Text("Buscar en Wallhaven (ej. nature, cyberpunk)...") },
+                            placeholder = { Text(stringResource(R.string.wallpaper_search_placeholder)) },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                             keyboardActions = KeyboardActions(onSearch = { submitFilter(pageOverride = 1) }),
@@ -538,17 +541,17 @@ private fun ExploreWallhavenGrid(
                             modifier = Modifier.weight(1f)
                         )
                         Button(onClick = { submitFilter(pageOverride = 1) }) {
-                            Icon(Icons.Rounded.Search, contentDescription = "Buscar")
+                            Icon(Icons.Rounded.Search, contentDescription = stringResource(R.string.wallpaper_search_desc))
                         }
                         FilledTonalButton(
                             onClick = { submitFilter(pageOverride = 1, sortingOverride = "random") },
                             contentPadding = PaddingValues(horizontal = 10.dp)
                         ) {
-                            Icon(Icons.Rounded.Casino, contentDescription = "Aleatorio", modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.Casino, contentDescription = stringResource(R.string.wallpaper_random_desc), modifier = Modifier.size(18.dp))
                         }
                     }
 
-                    Text("Categorías a incluir", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.wallpaper_categories_label), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
                     val exploreChipColors = carpinchoFilterChipColors()
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
@@ -574,7 +577,7 @@ private fun ExploreWallhavenGrid(
                         }
                     }
 
-                    Text("Orden de resultados", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.wallpaper_sort_label), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -590,7 +593,7 @@ private fun ExploreWallhavenGrid(
                         }
                     }
 
-                    Text("Lado mínimo (compatible con vertical y horizontal)", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.wallpaper_min_side_label), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -617,13 +620,13 @@ private fun ExploreWallhavenGrid(
                         OutlinedTextField(
                             value = minDimensionText,
                             onValueChange = { minDimensionText = it.filter(Char::isDigit) },
-                            label = { Text("Lado mínimo (px)") },
+                            label = { Text(stringResource(R.string.wallpaper_min_side_px_label)) },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.weight(1f)
                         )
                         OutlinedButton(onClick = { submitFilter(pageOverride = 1) }) {
-                            Text("Aplicar")
+                            Text(stringResource(R.string.wallpaper_action_apply))
                         }
                     }
 
@@ -682,7 +685,7 @@ private fun ExploreWallhavenGrid(
             item(span = { GridItemSpan(maxLineSpan) }) {
                 CarpinchoEmptyStateCard(
                     kind = EmptyStateKind.MISSING_WALLPAPER,
-                    title = "Sin fondos para mostrar",
+                    title = stringResource(R.string.wallpaper_empty_explore),
                     description = "Probá ajustar los filtros o tocar Aleatorio para explorar nuevas imágenes."
                 )
             }
@@ -711,7 +714,7 @@ private fun ExploreWallhavenGrid(
                     enabled = pageMeta.currentPage > 1 && !isLoading,
                     onClick = { submitFilter(pageOverride = pageMeta.currentPage - 1) }
                 ) {
-                    Icon(Icons.AutoMirrored.Rounded.NavigateBefore, contentDescription = "Página anterior")
+                    Icon(Icons.AutoMirrored.Rounded.NavigateBefore, contentDescription = stringResource(R.string.wallpaper_prev_page_desc))
                 }
                 Text(
                     "Página ${pageMeta.currentPage} de ${pageMeta.lastPage}",
@@ -721,7 +724,7 @@ private fun ExploreWallhavenGrid(
                     enabled = pageMeta.currentPage < pageMeta.lastPage && !isLoading,
                     onClick = { submitFilter(pageOverride = pageMeta.currentPage + 1) }
                 ) {
-                    Icon(Icons.AutoMirrored.Rounded.NavigateNext, contentDescription = "Página siguiente")
+                    Icon(Icons.AutoMirrored.Rounded.NavigateNext, contentDescription = stringResource(R.string.wallpaper_next_page_desc))
                 }
             }
         }
@@ -758,12 +761,12 @@ private fun LocalGalleryGrid(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Galería guardada en el dispositivo",
+                            text = stringResource(R.string.wallpaper_gallery_title),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = "Mostrando ${savedWallpapers.size} imágenes locales (descargadas o importadas)",
+                            text = stringResource(R.string.wallpaper_gallery_count, savedWallpapers.size),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -772,7 +775,7 @@ private fun LocalGalleryGrid(
                     FilledTonalButton(onClick = onImportLocal) {
                         Icon(Icons.Rounded.FolderOpen, null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Importar", maxLines = 1, softWrap = false)
+                        Text(stringResource(R.string.wallpaper_action_import), maxLines = 1, softWrap = false)
                     }
                 }
             }
@@ -782,13 +785,13 @@ private fun LocalGalleryGrid(
             item(span = { GridItemSpan(maxLineSpan) }) {
                 CarpinchoEmptyStateCard(
                     kind = EmptyStateKind.MISSING_WALLPAPER,
-                    title = "Tu galería de fondos está vacía",
+                    title = stringResource(R.string.wallpaper_gallery_empty_title),
                     description = "Guardá cualquier fondo desde Explorar o importá una foto de tu teléfono para verla acá.",
                     action = {
                         FilledTonalButton(onClick = onImportLocal) {
                             Icon(Icons.Rounded.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Importar imagen")
+                            Text(stringResource(R.string.wallpaper_action_import_image))
                         }
                     }
                 )
@@ -831,10 +834,10 @@ private fun WallpaperPreferencesColumn(
         contentPadding = PaddingValues(bottom = 28.dp)
     ) {
 
-        item { SettingsSectionHeader("Rotación automática") }
+        item { SettingsSectionHeader(stringResource(R.string.wallpaper_rotation_section)) }
         item {
             SettingsCard {
-                SettingsChipGroupRow(title = "Fuente de rotación") {
+                SettingsChipGroupRow(title = stringResource(R.string.wallpaper_rotation_source)) {
                     val chipColors = carpinchoFilterChipColors()
                     WallpaperRotationSource.entries.forEach { source ->
                         FilterChip(
@@ -846,7 +849,7 @@ private fun WallpaperPreferencesColumn(
                     }
                 }
                 SettingsInsetDivider()
-                SettingsChipGroupRow(title = "Frecuencia de rotación") {
+                SettingsChipGroupRow(title = stringResource(R.string.wallpaper_rotation_frequency)) {
                     val chipColors = carpinchoFilterChipColors()
                     VALID_ROTATE_INTERVALS.forEach { (minutes, label) ->
                         FilterChip(
@@ -859,25 +862,25 @@ private fun WallpaperPreferencesColumn(
                 }
                 SettingsInsetDivider()
                 SettingsSwitchRow(
-                    title = "Solo en red no medida para rotación online",
-                    subtitle = "En Wi-Fi/Ethernet sin costo usa Wallhaven; en redes medidas rotan los guardados",
+                    title = stringResource(R.string.wallpaper_rotation_unmetered_only),
+                    subtitle = stringResource(R.string.wallpaper_rotation_unmetered_sub),
                     checked = wallpaperConfig.autoRotateUnmeteredOnly,
                     onCheckedChange = { onUpdateWallpaper(wallpaperConfig.copy(autoRotateUnmeteredOnly = it)) }
                 )
             }
         }
 
-        item { SettingsSectionHeader("Parallax y fondo del sistema") }
+        item { SettingsSectionHeader(stringResource(R.string.wallpaper_parallax_section)) }
         item {
             SettingsCard {
                 SettingsSwitchRow(
-                    title = "Efecto parallax habilitado",
+                    title = stringResource(R.string.wallpaper_parallax_enabled),
                     checked = wallpaperConfig.enableParallax,
                     onCheckedChange = { onUpdateWallpaper(wallpaperConfig.copy(enableParallax = it)) }
                 )
                 SettingsInsetDivider()
                 SettingsChipGroupRow(
-                    title = "Modo de parallax"
+                    title = stringResource(R.string.wallpaper_parallax_mode)
                 ) {
                     val chipColors = carpinchoFilterChipColors()
                     WallpaperParallaxMode.entries.forEach { mode ->
@@ -894,8 +897,8 @@ private fun WallpaperPreferencesColumn(
                 }
                 SettingsInsetDivider()
                 SettingsSwitchRow(
-                    title = "Scroll horizontal con 1 sola página",
-                    subtitle = "Desliza el fondo cuando solo tenés una pantalla (modo Deslizamiento)",
+                    title = stringResource(R.string.wallpaper_parallax_single_page),
+                    subtitle = stringResource(R.string.wallpaper_parallax_single_page_sub),
                     checked = wallpaperConfig.enableSinglePageScrollParallax,
                     enabled = wallpaperConfig.enableParallax && !wallpaperConfig.enableTiltParallax,
                     onCheckedChange = {
@@ -904,15 +907,15 @@ private fun WallpaperPreferencesColumn(
                 )
                 SettingsInsetDivider()
                 SettingsSwitchRow(
-                    title = "Usar fondo actual del sistema Android",
-                    subtitle = "Sin fondo propio, Cristal y Vidrio usan un material translúcido adaptativo (sin blur en vivo)",
+                    title = stringResource(R.string.wallpaper_use_system),
+                    subtitle = stringResource(R.string.wallpaper_use_system_sub),
                     checked = wallpaperConfig.useSystemWallpaper,
                     onCheckedChange = { onUpdateWallpaper(wallpaperConfig.copy(useSystemWallpaper = it)) }
                 )
             }
         }
 
-        item { SettingsSectionHeader("Wallhaven API") }
+        item { SettingsSectionHeader(stringResource(R.string.wallpaper_api_section)) }
         item {
             SettingsCard {
                 Column(
@@ -924,7 +927,7 @@ private fun WallpaperPreferencesColumn(
                     OutlinedTextField(
                         value = apiKeyDraft,
                         onValueChange = { apiKeyDraft = it },
-                        label = { Text("API Key de Wallhaven (opcional)") },
+                        label = { Text(stringResource(R.string.wallpaper_api_key_label)) },
                         singleLine = true,
                         visualTransformation = if (showApiKey) VisualTransformation.None else PasswordVisualTransformation(),
                         trailingIcon = {
@@ -946,13 +949,13 @@ private fun WallpaperPreferencesColumn(
                             )
                         }
                     ) {
-                        Text("Guardar API Key")
+                        Text(stringResource(R.string.wallpaper_api_key_save))
                     }
                 }
             }
         }
 
-        item { SettingsSectionHeader("Almacenamiento de fondos") }
+        item { SettingsSectionHeader(stringResource(R.string.wallpaper_storage_section)) }
         item {
             SettingsCard {
                 Column(
@@ -964,19 +967,19 @@ private fun WallpaperPreferencesColumn(
                     val savedMb = String.format(Locale.US, "%.1f MB", storageStats.savedBytes / (1024f * 1024f))
                     val cacheMb = String.format(Locale.US, "%.1f MB", storageStats.cacheBytes / (1024f * 1024f))
                     Text(
-                        text = "Galería guardada: $savedMb (${storageStats.savedCount} archivos, tope 500 MB)",
+                        text = stringResource(R.string.wallpaper_storage_saved, savedMb, storageStats.savedCount),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium
                     )
                     Text(
-                        text = "Caché temporal (Coil y Wallhaven): $cacheMb",
+                        text = stringResource(R.string.wallpaper_storage_cache, cacheMb),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     OutlinedButton(onClick = onClearWallpaperCache) {
                         Icon(Icons.Rounded.DeleteOutline, null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Limpiar caché de fondos")
+                        Text(stringResource(R.string.wallpaper_storage_clear_cache))
                     }
                 }
             }

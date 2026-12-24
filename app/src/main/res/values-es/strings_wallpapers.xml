@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Qué hace: Recursos de texto en español (Argentina) para el Centro de Fondos y Wallhaven. -->
+<!-- Cómo se usa: Android selecciona este archivo cuando el idioma activo es español. -->
+<resources>
+    <string name="wallpaper_preview_wallhaven_title">Wallhaven (%1$d/%2$d) • %3$s</string>
+    <string name="wallpaper_preview_wallhaven_meta">Categoría: %1$s • Ratio: %2$s • Peso: %3$s</string>
+    <string name="wallpaper_preview_swipe_hint">Deslizá la imagen para recorrer la galería de esta página.</string>
+    <string name="wallpaper_action_save_and_set">Guardar y fijar</string>
+    <string name="wallpaper_action_apply_now">Aplicar ahora</string>
+    <string name="wallpaper_preview_gallery_title">Galería (%1$d/%2$d) • %3$s</string>
+    <string name="wallpaper_preview_gallery_meta">Archivo: %1$s • Peso: %2$s</string>
+    <string name="wallpaper_action_set">Fijar fondo</string>
+    <string name="wallpaper_action_apply">Aplicar</string>
+    <string name="wallpaper_gallery_limit_title">Galería cerca del límite (500 MB)</string>
+    <string name="wallpaper_gallery_limit_save_anyway">Guardar igual</string>
+    <string name="wallpaper_gallery_limit_open_gallery">Ir a la Galería</string>
+    <string name="wallpaper_active_desc">Fondo activo</string>
+    <string name="wallpaper_active_heading">Qué se muestra ahora</string>
+    <string name="wallpaper_fallback_label">Respaldo: %1$s</string>
+    <string name="wallpaper_action_rotate">Rotar</string>
+    <string name="wallpaper_search_placeholder">Buscar en Wallhaven (ej. nature, cyberpunk)…</string>
+    <string name="wallpaper_search_desc">Buscar</string>
+    <string name="wallpaper_random_desc">Aleatorio</string>
+    <string name="wallpaper_categories_label">Categorías a incluir</string>
+    <string name="wallpaper_sort_label">Orden de resultados</string>
+    <string name="wallpaper_min_side_label">Lado mínimo (compatible con vertical y horizontal)</string>
+    <string name="wallpaper_min_side_px_label">Lado mínimo (px)</string>
+    <string name="wallpaper_empty_explore">Sin fondos para mostrar</string>
+    <string name="wallpaper_prev_page_desc">Página anterior</string>
+    <string name="wallpaper_next_page_desc">Página siguiente</string>
+    <string name="wallpaper_gallery_title">Galería guardada en el dispositivo</string>
+    <string name="wallpaper_gallery_count">Mostrando %1$d imágenes locales (descargadas o importadas)</string>
+    <string name="wallpaper_action_import">Importar</string>
+    <string name="wallpaper_gallery_empty_title">Tu galería de fondos está vacía</string>
+    <string name="wallpaper_action_import_image">Importar imagen</string>
+    <string name="wallpaper_rotation_section">Rotación automática</string>
+    <string name="wallpaper_rotation_source">Fuente de rotación</string>
+    <string name="wallpaper_rotation_frequency">Frecuencia de rotación</string>
+    <string name="wallpaper_rotation_unmetered_only">Solo en red no medida para rotación online</string>
+    <string name="wallpaper_rotation_unmetered_sub">En Wi-Fi/Ethernet sin costo usa Wallhaven; en redes medidas rotan los guardados</string>
+    <string name="wallpaper_parallax_section">Parallax y fondo del sistema</string>
+    <string name="wallpaper_parallax_enabled">Efecto parallax habilitado</string>
+    <string name="wallpaper_parallax_mode">Modo de parallax</string>
+    <string name="wallpaper_parallax_single_page">Scroll horizontal con 1 sola página</string>
+    <string name="wallpaper_parallax_single_page_sub">Desliza el fondo cuando solo tenés una pantalla (modo Deslizamiento)</string>
+    <string name="wallpaper_use_system">Usar fondo actual del sistema Android</string>
+    <string name="wallpaper_use_system_sub">Sin fondo propio, Cristal y Vidrio usan un material translúcido adaptativo (sin blur en vivo)</string>
+    <string name="wallpaper_api_section">Wallhaven API</string>
+    <string name="wallpaper_api_key_label">API Key de Wallhaven (opcional)</string>
+    <string name="wallpaper_api_key_save">Guardar API Key</string>
+    <string name="wallpaper_storage_section">Almacenamiento de fondos</string>
+    <string name="wallpaper_storage_saved">Galería guardada: %1$s (%2$d archivos, tope 500 MB)</string>
+    <string name="wallpaper_storage_cache">Caché temporal (Coil y Wallhaven): %1$s</string>
+    <string name="wallpaper_storage_clear_cache">Limpiar caché de fondos</string>
+</resources>

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Qué hace: Recursos de texto base (inglés) para el Centro de Fondos y Wallhaven. -->
+<!-- Cómo se usa: Referenciado desde WallpaperSettingsSection mediante stringResource(R.string.*). -->
+<resources>
+    <string name="wallpaper_preview_wallhaven_title">Wallhaven (%1$d/%2$d) • %3$s</string>
+    <string name="wallpaper_preview_wallhaven_meta">Category: %1$s • Ratio: %2$s • Size: %3$s</string>
+    <string name="wallpaper_preview_swipe_hint">Swipe the image to browse this page gallery.</string>
+    <string name="wallpaper_action_save_and_set">Save &amp; set</string>
+    <string name="wallpaper_action_apply_now">Apply now</string>
+    <string name="wallpaper_preview_gallery_title">Gallery (%1$d/%2$d) • %3$s</string>
+    <string name="wallpaper_preview_gallery_meta">File: %1$s • Size: %2$s</string>
+    <string name="wallpaper_action_set">Set wallpaper</string>
+    <string name="wallpaper_action_apply">Apply</string>
+    <string name="wallpaper_gallery_limit_title">Gallery near limit (500 MB)</string>
+    <string name="wallpaper_gallery_limit_save_anyway">Save anyway</string>
+    <string name="wallpaper_gallery_limit_open_gallery">Go to Gallery</string>
+    <string name="wallpaper_active_desc">Active wallpaper</string>
+    <string name="wallpaper_active_heading">Currently shown</string>
+    <string name="wallpaper_fallback_label">Fallback: %1$s</string>
+    <string name="wallpaper_action_rotate">Rotate</string>
+    <string name="wallpaper_search_placeholder">Search Wallhaven (e.g. nature, cyberpunk)…</string>
+    <string name="wallpaper_search_desc">Search</string>
+    <string name="wallpaper_random_desc">Random</string>
+    <string name="wallpaper_categories_label">Categories to include</string>
+    <string name="wallpaper_sort_label">Sort order</string>
+    <string name="wallpaper_min_side_label">Minimum side (portrait &amp; landscape compatible)</string>
+    <string name="wallpaper_min_side_px_label">Minimum side (px)</string>
+    <string name="wallpaper_empty_explore">No wallpapers to display</string>
+    <string name="wallpaper_prev_page_desc">Previous page</string>
+    <string name="wallpaper_next_page_desc">Next page</string>
+    <string name="wallpaper_gallery_title">Gallery saved on device</string>
+    <string name="wallpaper_gallery_count">Showing %1$d local images (downloaded or imported)</string>
+    <string name="wallpaper_action_import">Import</string>
+    <string name="wallpaper_gallery_empty_title">Your wallpaper gallery is empty</string>
+    <string name="wallpaper_action_import_image">Import image</string>
+    <string name="wallpaper_rotation_section">Automatic rotation</string>
+    <string name="wallpaper_rotation_source">Rotation source</string>
+    <string name="wallpaper_rotation_frequency">Rotation frequency</string>
+    <string name="wallpaper_rotation_unmetered_only">Unmetered network only for online rotation</string>
+    <string name="wallpaper_rotation_unmetered_sub">Uses Wallhaven on Wi-Fi/Ethernet; rotates saved images on metered networks</string>
+    <string name="wallpaper_parallax_section">Parallax &amp; system wallpaper</string>
+    <string name="wallpaper_parallax_enabled">Parallax effect enabled</string>
+    <string name="wallpaper_parallax_mode">Parallax mode</string>
+    <string name="wallpaper_parallax_single_page">Horizontal scroll with 1 page</string>
+    <string name="wallpaper_parallax_single_page_sub">Scrolls wallpaper even with a single screen (Swipe mode)</string>
+    <string name="wallpaper_use_system">Use current Android system wallpaper</string>
+    <string name="wallpaper_use_system_sub">Without a custom wallpaper, Glass and Crystal use an adaptive translucent material (no live blur)</string>
+    <string name="wallpaper_api_section">Wallhaven API</string>
+    <string name="wallpaper_api_key_label">Wallhaven API Key (optional)</string>
+    <string name="wallpaper_api_key_save">Save API Key</string>
+    <string name="wallpaper_storage_section">Wallpaper storage</string>
+    <string name="wallpaper_storage_saved">Saved gallery: %1$s (%2$d files, 500 MB limit)</string>
+    <string name="wallpaper_storage_cache">Temporary cache (Coil &amp; Wallhaven): %1$s</string>
+    <string name="wallpaper_storage_clear_cache">Clear wallpaper cache</string>
+</resources>
