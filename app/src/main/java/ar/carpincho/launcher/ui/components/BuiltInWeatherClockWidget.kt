@@ -13,7 +13,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -48,6 +47,7 @@ import androidx.core.content.ContextCompat
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -1512,56 +1512,55 @@ private fun ExpandedHourlyStrip(
     ) {
         if (showCurve && slots.size >= 2) {
             val temps = remember(slots) { slots.map { it.tempValue ?: 0f } }
-            Canvas(
+            Spacer(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(curveHeight)
-            ) {
-                val w = size.width
-                val h = size.height
-                val colW = w / temps.size
-                val minT = temps.minOrNull() ?: 0f
-                val maxT = temps.maxOrNull() ?: 1f
-                val range = (maxT - minT).coerceAtLeast(3f)
-                val pad = 4.dp.toPx()
-                val usableH = (h - pad * 2f).coerceAtLeast(4f)
-                val pts = temps.mapIndexed { idx, t ->
-                    val x = colW * (idx + 0.5f)
-                    val norm = ((t - minT) / range).coerceIn(0f, 1f)
-                    Offset(x, pad + (1f - norm) * usableH)
-                }
-                val linePath = Path().apply {
-                    moveTo(pts.first().x, pts.first().y)
-                    for (i in 0 until pts.lastIndex) {
-                        val p0 = pts[i]
-                        val p1 = pts[i + 1]
-                        val midX = (p0.x + p1.x) / 2f
-                        cubicTo(midX, p0.y, midX, p1.y, p1.x, p1.y)
+                    .drawWithCache {
+                        val w = size.width
+                        val h = size.height
+                        val colW = w / temps.size
+                        val minT = temps.minOrNull() ?: 0f
+                        val maxT = temps.maxOrNull() ?: 1f
+                        val range = (maxT - minT).coerceAtLeast(3f)
+                        val pad = 4.dp.toPx()
+                        val usableH = (h - pad * 2f).coerceAtLeast(4f)
+                        val pts = temps.mapIndexed { idx, t ->
+                            val x = colW * (idx + 0.5f)
+                            val norm = ((t - minT) / range).coerceIn(0f, 1f)
+                            Offset(x, pad + (1f - norm) * usableH)
+                        }
+                        val linePath = Path().apply {
+                            moveTo(pts.first().x, pts.first().y)
+                            for (i in 0 until pts.lastIndex) {
+                                val p0 = pts[i]
+                                val p1 = pts[i + 1]
+                                val midX = (p0.x + p1.x) / 2f
+                                cubicTo(midX, p0.y, midX, p1.y, p1.x, p1.y)
+                            }
+                        }
+                        val fillPath = Path().apply {
+                            addPath(linePath)
+                            lineTo(pts.last().x, h)
+                            lineTo(pts.first().x, h)
+                            close()
+                        }
+                        val fillBrush = Brush.verticalGradient(
+                            colors = listOf(curveColor.copy(alpha = 0.18f), Color.Transparent),
+                            startY = pad,
+                            endY = h
+                        )
+                        val strokeStyle = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                        val dotRadius = 2.5.dp.toPx()
+                        onDrawBehind {
+                            drawPath(path = fillPath, brush = fillBrush)
+                            drawPath(path = linePath, color = curveColor, style = strokeStyle)
+                            pts.forEach { p ->
+                                drawCircle(color = curveColor, radius = dotRadius, center = p)
+                            }
+                        }
                     }
-                }
-                val fillPath = Path().apply {
-                    addPath(linePath)
-                    lineTo(pts.last().x, h)
-                    lineTo(pts.first().x, h)
-                    close()
-                }
-                drawPath(
-                    path = fillPath,
-                    brush = Brush.verticalGradient(
-                        colors = listOf(curveColor.copy(alpha = 0.18f), Color.Transparent),
-                        startY = pad,
-                        endY = h
-                    )
-                )
-                drawPath(
-                    path = linePath,
-                    color = curveColor,
-                    style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-                )
-                pts.forEach { p ->
-                    drawCircle(color = curveColor, radius = 2.5.dp.toPx(), center = p)
-                }
-            }
+            )
         }
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1687,14 +1686,20 @@ private fun rememberFormattedTime(
     amPmColor: Color,
     amPmSize: TextUnit
 ): AnnotatedString {
-    return remember(nowMs, use24HourFormat, locale, amPmColor, amPmSize) {
+    val timeFormatter = remember(use24HourFormat, locale) {
+        if (use24HourFormat) SimpleDateFormat("HH:mm", locale) else null
+    }
+    val amPmFormatter = remember(use24HourFormat) {
+        if (use24HourFormat) null else SimpleDateFormat("a", Locale.US)
+    }
+    return remember(nowMs, timeFormatter, amPmFormatter, locale, amPmColor, amPmSize) {
         val date = Date(nowMs)
-        if (use24HourFormat) {
-            AnnotatedString(SimpleDateFormat("HH:mm", locale).format(date))
+        if (timeFormatter != null) {
+            AnnotatedString(timeFormatter.format(date))
         } else {
             val hourMin = formatTwelveHourClockPart(nowMs, locale)
             // Sufijo compacto AM/PM para evitar saltos o desbordes del formato extenso "a. m." / "p. m."
-            val amPm = SimpleDateFormat("a", Locale.US).format(date).uppercase(Locale.US)
+            val amPm = amPmFormatter!!.format(date).uppercase(Locale.US)
             buildAnnotatedString {
                 append(hourMin)
                 append(" ")

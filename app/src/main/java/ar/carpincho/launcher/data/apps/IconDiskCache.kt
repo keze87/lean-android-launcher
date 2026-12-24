@@ -70,6 +70,11 @@ class FileIconDiskCache(
 
     private val iconsDir = File(cacheDir, "icons")
     private val ioLock = Any()
+    private var sizeInitialized = false
+    private var currentSizeBytes = 0L
+
+    internal var evictionScanCount: Int = 0
+        private set
 
     override fun get(key: IconDiskKey): ByteArray? = synchronized(ioLock) {
         val file = fileFor(key)
@@ -86,7 +91,9 @@ class FileIconDiskCache(
         if (bytes.isEmpty() || maxSizeBytes <= 0L) return
         synchronized(ioLock) {
             if (!iconsDir.exists() && !iconsDir.mkdirs() && !iconsDir.isDirectory) return
+            ensureSizeInitializedLocked()
             val target = fileFor(key)
+            val previousSize = if (target.isFile) target.length() else 0L
             val tmp = File(iconsDir, "${target.name}.${System.nanoTime()}.tmp")
             val written = runCatching {
                 tmp.writeBytes(bytes)
@@ -104,7 +111,10 @@ class FileIconDiskCache(
                 } catch (_: Throwable) {}
                 return
             }
-            evictIfNeededLocked()
+            currentSizeBytes = (currentSizeBytes - previousSize + bytes.size.toLong()).coerceAtLeast(0L)
+            if (currentSizeBytes > maxSizeBytes) {
+                evictIfNeededLocked()
+            }
         }
     }
 
@@ -122,12 +132,17 @@ class FileIconDiskCache(
         if (prefixes.isEmpty()) return
         synchronized(ioLock) {
             val files = iconsDir.listFiles() ?: return
+            var removedBytes = 0L
             for (file in files) {
                 if (prefixes.any { file.name.startsWith(it) }) {
+                    val len = if (file.isFile) file.length() else 0L
                     try {
-                        file.delete()
+                        if (file.delete()) removedBytes += len
                     } catch (_: Throwable) {}
                 }
+            }
+            if (sizeInitialized) {
+                currentSizeBytes = (currentSizeBytes - removedBytes).coerceAtLeast(0L)
             }
         }
     }
@@ -140,6 +155,8 @@ class FileIconDiskCache(
                     file.delete()
                 } catch (_: Throwable) {}
             }
+            currentSizeBytes = 0L
+            sizeInitialized = true
         }
     }
 
@@ -151,10 +168,21 @@ class FileIconDiskCache(
     private fun sanitizePackage(pkg: String): String =
         pkg.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "app" }
 
+    private fun ensureSizeInitializedLocked() {
+        if (sizeInitialized) return
+        val files = iconsDir.listFiles()?.filter { it.isFile && !it.name.endsWith(".tmp") }.orEmpty()
+        currentSizeBytes = files.sumOf { it.length() }
+        sizeInitialized = true
+    }
+
     private fun evictIfNeededLocked() {
+        evictionScanCount++
         val files = iconsDir.listFiles()?.filter { it.isFile && !it.name.endsWith(".tmp") } ?: return
         var totalBytes = files.sumOf { it.length() }
-        if (totalBytes <= maxSizeBytes) return
+        if (totalBytes <= maxSizeBytes) {
+            currentSizeBytes = totalBytes
+            return
+        }
         val ordered = files.sortedBy { it.lastModified() }
         for (file in ordered) {
             if (totalBytes <= maxSizeBytes) break
@@ -163,6 +191,7 @@ class FileIconDiskCache(
                 totalBytes -= len
             }
         }
+        currentSizeBytes = totalBytes.coerceAtLeast(0L)
     }
 
     companion object {

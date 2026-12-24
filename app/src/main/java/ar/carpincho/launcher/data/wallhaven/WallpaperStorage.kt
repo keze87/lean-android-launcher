@@ -135,6 +135,18 @@ object WallpaperStorage {
         return coilBytes + wallhavenJson
     }
 
+    /**
+     * Construye estadísticas de almacenamiento reutilizando la lista de fondos ya leída en memoria.
+     */
+    fun storageStatsFromSaved(
+        savedItems: List<SavedWallpaperItem>,
+        cacheDir: File
+    ): WallpaperStorageStats = WallpaperStorageStats(
+        savedBytes = savedItems.sumOf { it.fileSizeBytes },
+        cacheBytes = cacheBytesIn(cacheDir),
+        savedCount = savedItems.size
+    )
+
     suspend fun storageStats(context: Context): WallpaperStorageStats = withContext(Dispatchers.IO) {
         val saved = listSaved(context)
         WallpaperStorageStats(

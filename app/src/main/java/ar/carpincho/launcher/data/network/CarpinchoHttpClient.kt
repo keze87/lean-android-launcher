@@ -13,6 +13,7 @@ import okhttp3.Request
 import okhttp3.Response
 import java.io.IOException
 import java.net.URI
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -79,6 +80,18 @@ object CarpinchoHttpClient {
         return resolved
     }
 
+    private val clientsByTimeout = ConcurrentHashMap<Pair<Long, Long>, OkHttpClient>()
+
+    fun resolveClientForTimeouts(connectTimeoutMs: Long, readTimeoutMs: Long): OkHttpClient {
+        if (connectTimeoutMs == 10_000L && readTimeoutMs == 15_000L) return defaultClient
+        return clientsByTimeout.getOrPut(connectTimeoutMs to readTimeoutMs) {
+            defaultClient.newBuilder()
+                .connectTimeout(connectTimeoutMs, TimeUnit.MILLISECONDS)
+                .readTimeout(readTimeoutMs, TimeUnit.MILLISECONDS)
+                .build()
+        }
+    }
+
     suspend fun getUtf8Bounded(
         url: String,
         headers: Map<String, String> = emptyMap(),
@@ -86,14 +99,7 @@ object CarpinchoHttpClient {
         connectTimeoutMs: Long = 8_000L,
         readTimeoutMs: Long = 12_000L
     ): TextResponse {
-        val client = if (connectTimeoutMs == 10_000L && readTimeoutMs == 15_000L) {
-            defaultClient
-        } else {
-            defaultClient.newBuilder()
-                .connectTimeout(connectTimeoutMs, TimeUnit.MILLISECONDS)
-                .readTimeout(readTimeoutMs, TimeUnit.MILLISECONDS)
-                .build()
-        }
+        val client = resolveClientForTimeouts(connectTimeoutMs, readTimeoutMs)
         val request = Request.Builder()
             .url(url)
             .apply {

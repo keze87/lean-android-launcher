@@ -306,7 +306,11 @@ fun PersistentDock(
             ),
         contentAlignment = Alignment.Center
     ) {
-        val notificationCounts by ar.carpincho.launcher.data.notifications.NotificationBadgeStore.counts.collectAsStateWithLifecycle()
+        val notificationCounts = if (appearance.showNotificationBadges) {
+            ar.carpincho.launcher.data.notifications.NotificationBadgeStore.counts.collectAsStateWithLifecycle().value
+        } else {
+            emptyMap()
+        }
         if (dockItems.isEmpty()) {
             val emptyHintContent: @Composable () -> Unit = {
                 Row(

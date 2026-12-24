@@ -647,11 +647,14 @@ fun <T> SettingsPickerRow(
     var showDialog by remember { mutableStateOf(false) }
 
     if (showDialog) {
-        val labeledOptions = options.map { it to optionLabel(it) }
-            .sortedWith(
-                compareBy<Pair<T, String>> { if (it.first == null) 0 else 1 }
-                    .thenBy { it.second.lowercase() }
-            )
+        val optionLabels = options.map { optionLabel(it) }
+        val labeledOptions = remember(options, optionLabels) {
+            options.zip(optionLabels)
+                .sortedWith(
+                    compareBy<Pair<T, String>> { if (it.first == null) 0 else 1 }
+                        .thenBy { it.second.lowercase() }
+                )
+        }
         val scrollState = rememberScrollState()
         val dialogBg = MaterialTheme.colorScheme.surfaceContainerHigh
         AlertDialog(

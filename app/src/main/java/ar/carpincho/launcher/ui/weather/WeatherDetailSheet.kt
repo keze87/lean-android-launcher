@@ -9,7 +9,6 @@ import androidx.compose.ui.res.stringResource
 import ar.carpincho.launcher.R
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -44,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -697,75 +697,74 @@ private fun ScrollableDualWeatherCharts(
                         if (isTempRain) (entry.slot.tempValue ?: 0f) else (entry.slot.windSpeedValue ?: 0f)
                     }
                 }
-                Canvas(
+                Spacer(
                     modifier = Modifier
                         .width(totalWidth)
                         .height(58.dp)
-                ) {
-                    val count = topValues.size
-                    if (count == 0) return@Canvas
-                    val w = size.width
-                    val h = size.height
-                    val colW = w / count
-
-                    timeline.forEachIndexed { idx, entry ->
-                        if (entry.isDayStart && idx > 0) {
-                            val x = idx * colW
-                            drawLine(
-                                color = dividerColor,
-                                start = Offset(x, 0f),
-                                end = Offset(x, h),
-                                strokeWidth = 1.dp.toPx()
+                        .drawWithCache {
+                            val count = topValues.size
+                            if (count == 0) {
+                                return@drawWithCache onDrawBehind {}
+                            }
+                            val w = size.width
+                            val h = size.height
+                            val colW = w / count
+                            val dividerStrokePx = 1.dp.toPx()
+                            val dayDividerXs = buildList {
+                                timeline.forEachIndexed { idx, entry ->
+                                    if (entry.isDayStart && idx > 0) add(idx * colW)
+                                }
+                            }
+                            val minVal = topValues.minOrNull() ?: 0f
+                            val maxVal = topValues.maxOrNull() ?: 1f
+                            val range = (maxVal - minVal).coerceAtLeast(4f)
+                            val topPad = 8.dp.toPx()
+                            val bottomPad = 8.dp.toPx()
+                            val usableH = (h - topPad - bottomPad).coerceAtLeast(8f)
+                            val pts = topValues.mapIndexed { idx, v ->
+                                val x = colW * (idx + 0.5f)
+                                val norm = ((v - minVal) / range).coerceIn(0f, 1f)
+                                val y = topPad + (1f - norm) * usableH
+                                Offset(x, y)
+                            }
+                            val linePath = Path().apply {
+                                moveTo(0f, pts.first().y)
+                                lineTo(pts.first().x, pts.first().y)
+                                for (i in 0 until pts.lastIndex) {
+                                    val p0 = pts[i]
+                                    val p1 = pts[i + 1]
+                                    val midX = (p0.x + p1.x) / 2f
+                                    cubicTo(midX, p0.y, midX, p1.y, p1.x, p1.y)
+                                }
+                                lineTo(w, pts.last().y)
+                            }
+                            val areaPath = Path().apply {
+                                addPath(linePath)
+                                lineTo(w, h)
+                                lineTo(0f, h)
+                                close()
+                            }
+                            val areaBrush = Brush.verticalGradient(
+                                colors = listOf(
+                                    topLineColor.copy(alpha = 0.34f),
+                                    topLineColor.copy(alpha = 0.03f)
+                                )
                             )
+                            val lineStroke = Stroke(width = 2.4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                            onDrawBehind {
+                                dayDividerXs.forEach { x ->
+                                    drawLine(
+                                        color = dividerColor,
+                                        start = Offset(x, 0f),
+                                        end = Offset(x, h),
+                                        strokeWidth = dividerStrokePx
+                                    )
+                                }
+                                drawPath(path = areaPath, brush = areaBrush)
+                                drawPath(path = linePath, color = topLineColor, style = lineStroke)
+                            }
                         }
-                    }
-
-                    val minVal = topValues.minOrNull() ?: 0f
-                    val maxVal = topValues.maxOrNull() ?: 1f
-                    val range = (maxVal - minVal).coerceAtLeast(4f)
-                    val topPad = 8.dp.toPx()
-                    val bottomPad = 8.dp.toPx()
-                    val usableH = (h - topPad - bottomPad).coerceAtLeast(8f)
-
-                    val pts = topValues.mapIndexed { idx, v ->
-                        val x = colW * (idx + 0.5f)
-                        val norm = ((v - minVal) / range).coerceIn(0f, 1f)
-                        val y = topPad + (1f - norm) * usableH
-                        Offset(x, y)
-                    }
-
-                    val linePath = Path().apply {
-                        moveTo(0f, pts.first().y)
-                        lineTo(pts.first().x, pts.first().y)
-                        for (i in 0 until pts.lastIndex) {
-                            val p0 = pts[i]
-                            val p1 = pts[i + 1]
-                            val midX = (p0.x + p1.x) / 2f
-                            cubicTo(midX, p0.y, midX, p1.y, p1.x, p1.y)
-                        }
-                        lineTo(w, pts.last().y)
-                    }
-                    val areaPath = Path().apply {
-                        addPath(linePath)
-                        lineTo(w, h)
-                        lineTo(0f, h)
-                        close()
-                    }
-                    drawPath(
-                        path = areaPath,
-                        brush = Brush.verticalGradient(
-                            colors = listOf(
-                                topLineColor.copy(alpha = 0.34f),
-                                topLineColor.copy(alpha = 0.03f)
-                            )
-                        )
-                    )
-                    drawPath(
-                        path = linePath,
-                        color = topLineColor,
-                        style = Stroke(width = 2.4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-                    )
-                }
+                )
 
                 Spacer(modifier = Modifier.height(6.dp))
 
@@ -798,60 +797,66 @@ private fun ScrollableDualWeatherCharts(
                         if (isTempRain) entry.slot.chanceOfRainPercent.toFloat() else (entry.slot.uvIndex ?: 0).toFloat()
                     }
                 }
-                Canvas(
+                Spacer(
                     modifier = Modifier
                         .width(totalWidth)
                         .height(48.dp)
-                ) {
-                    val count = bottomValues.size
-                    if (count == 0) return@Canvas
-                    val w = size.width
-                    val h = size.height
-                    val colW = w / count
-                    val maxVal = if (isTempRain) {
-                        maxOf(100f, bottomValues.maxOrNull() ?: 100f)
-                    } else {
-                        maxOf(11f, bottomValues.maxOrNull() ?: 11f)
-                    }
-                    val topPad = 4.dp.toPx()
-                    val usableH = (h - topPad).coerceAtLeast(6f)
-                    val stepPath = Path()
-
-                    timeline.forEachIndexed { idx, entry ->
-                        if (entry.isDayStart && idx > 0) {
-                            val x = idx * colW
-                            drawLine(
-                                color = dividerColor,
-                                start = Offset(x, 0f),
-                                end = Offset(x, h),
-                                strokeWidth = 1.dp.toPx()
-                            )
+                        .drawWithCache {
+                            val count = bottomValues.size
+                            if (count == 0) {
+                                return@drawWithCache onDrawBehind {}
+                            }
+                            val w = size.width
+                            val h = size.height
+                            val colW = w / count
+                            val maxVal = if (isTempRain) {
+                                maxOf(100f, bottomValues.maxOrNull() ?: 100f)
+                            } else {
+                                maxOf(11f, bottomValues.maxOrNull() ?: 11f)
+                            }
+                            val topPad = 4.dp.toPx()
+                            val usableH = (h - topPad).coerceAtLeast(6f)
+                            val dividerStrokePx = 1.dp.toPx()
+                            val minBarPx = 4.dp.toPx()
+                            val zeroBarPx = 1.5.dp.toPx()
+                            val dayDividerXs = buildList {
+                                timeline.forEachIndexed { idx, entry ->
+                                    if (entry.isDayStart && idx > 0) add(idx * colW)
+                                }
+                            }
+                            val stepPath = Path()
+                            val bars = ArrayList<Pair<Offset, Size>>(bottomValues.size)
+                            bottomValues.forEachIndexed { idx, v ->
+                                val frac = (v / maxVal).coerceIn(0f, 1f)
+                                val y = h - (frac * usableH).coerceAtLeast(if (v > 0f) minBarPx else zeroBarPx)
+                                val xStart = idx * colW
+                                val xEnd = (idx + 1) * colW
+                                bars.add(Offset(xStart, y) to Size(colW, h - y))
+                                if (idx == 0) {
+                                    stepPath.moveTo(xStart, y)
+                                } else {
+                                    stepPath.lineTo(xStart, y)
+                                }
+                                stepPath.lineTo(xEnd, y)
+                            }
+                            val barFillColor = bottomBarColor.copy(alpha = 0.24f)
+                            val stepStroke = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Butt, join = StrokeJoin.Miter)
+                            onDrawBehind {
+                                dayDividerXs.forEach { x ->
+                                    drawLine(
+                                        color = dividerColor,
+                                        start = Offset(x, 0f),
+                                        end = Offset(x, h),
+                                        strokeWidth = dividerStrokePx
+                                    )
+                                }
+                                bars.forEach { (topLeft, barSize) ->
+                                    drawRect(color = barFillColor, topLeft = topLeft, size = barSize)
+                                }
+                                drawPath(path = stepPath, color = bottomBarColor, style = stepStroke)
+                            }
                         }
-                    }
-
-                    bottomValues.forEachIndexed { idx, v ->
-                        val frac = (v / maxVal).coerceIn(0f, 1f)
-                        val y = h - (frac * usableH).coerceAtLeast(if (v > 0f) 4.dp.toPx() else 1.5.dp.toPx())
-                        val xStart = idx * colW
-                        val xEnd = (idx + 1) * colW
-                        drawRect(
-                            color = bottomBarColor.copy(alpha = 0.24f),
-                            topLeft = Offset(xStart, y),
-                            size = Size(colW, h - y)
-                        )
-                        if (idx == 0) {
-                            stepPath.moveTo(xStart, y)
-                        } else {
-                            stepPath.lineTo(xStart, y)
-                        }
-                        stepPath.lineTo(xEnd, y)
-                    }
-                    drawPath(
-                        path = stepPath,
-                        color = bottomBarColor,
-                        style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Butt, join = StrokeJoin.Miter)
-                    )
-                }
+                )
 
                 // Eje de horas compartido debajo de ambas gráficas
                 Row(modifier = Modifier.fillMaxWidth()) {

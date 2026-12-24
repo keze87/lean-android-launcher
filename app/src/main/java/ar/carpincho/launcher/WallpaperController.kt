@@ -249,8 +249,11 @@ class WallpaperController(
     fun refreshSavedWallpapers() {
         savedWallpapersJob?.cancel()
         savedWallpapersJob = containerScope.launch {
-            _savedWallpapers.value = WallpaperStorage.listSavedDetailed(appContext)
-            _wallpaperStorageStats.value = WallpaperStorage.storageStats(appContext)
+            val saved = WallpaperStorage.listSavedDetailed(appContext)
+            _savedWallpapers.value = saved
+            _wallpaperStorageStats.value = withContext(Dispatchers.IO) {
+                WallpaperStorage.storageStatsFromSaved(saved, appContext.cacheDir)
+            }
         }
     }
 

@@ -13,6 +13,7 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.hardware.display.DisplayManager
 import android.os.Handler
 import android.os.Looper
 import androidx.compose.animation.Crossfade
@@ -339,11 +340,21 @@ private fun rememberTiltOffsetState(
 
         val calibrator = TiltNeutralCalibrator()
         var lastAcceptedRaw = tiltState.value
+        val displayManager = context.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager
+        fun readDisplayRotation(): Int =
+            runCatching { context.display.rotation }.getOrNull() ?: android.view.Surface.ROTATION_0
+        val cachedRotation = java.util.concurrent.atomic.AtomicInteger(readDisplayRotation())
+        val displayListener = object : DisplayManager.DisplayListener {
+            override fun onDisplayAdded(displayId: Int) = Unit
+            override fun onDisplayRemoved(displayId: Int) = Unit
+            override fun onDisplayChanged(displayId: Int) {
+                cachedRotation.set(readDisplayRotation())
+            }
+        }
+        val mainHandler = Handler(Looper.getMainLooper())
         val listener = object : SensorEventListener {
             override fun onSensorChanged(event: SensorEvent) {
-                val rotation = runCatching { context.display.rotation }.getOrNull()
-                    ?: android.view.Surface.ROTATION_0
-                val remapped = remapTilt(event.values, rotation)
+                val remapped = remapTilt(event.values, cachedRotation.get())
                 val target = calibrator.feed(remapped)
                 if (hypot(target.x - lastAcceptedRaw.x, target.y - lastAcceptedRaw.y) >= TILT_INPUT_DEADZONE) {
                     lastAcceptedRaw = target
@@ -369,8 +380,15 @@ private fun rememberTiltOffsetState(
             override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
         }
 
-        fun register() = sensorManager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_GAME)
-        fun unregister() = sensorManager.unregisterListener(listener)
+        fun register() {
+            cachedRotation.set(readDisplayRotation())
+            displayManager?.registerDisplayListener(displayListener, mainHandler)
+            sensorManager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_GAME)
+        }
+        fun unregister() {
+            displayManager?.unregisterDisplayListener(displayListener)
+            sensorManager.unregisterListener(listener)
+        }
 
         val observer = LifecycleEventObserver { _, event ->
             when (event) {

@@ -503,7 +503,11 @@ fun HomeGridPage(
         contentAlignment = Alignment.TopCenter
     ) {
         val windowMetrics = AdaptiveWindowMetrics.resolve(maxWidth.value.toInt(), maxHeight.value.toInt())
-        val notificationCounts by ar.carpincho.launcher.data.notifications.NotificationBadgeStore.counts.collectAsStateWithLifecycle()
+        val notificationCounts = if (appearance.showNotificationBadges) {
+            ar.carpincho.launcher.data.notifications.NotificationBadgeStore.counts.collectAsStateWithLifecycle().value
+        } else {
+            emptyMap()
+        }
         val boundedMaxWidth = minOf(maxWidth, windowMetrics.maxGridWidthDp.dp)
         val cellMetrics = computeGridCellMetrics(
             maxWidthDp = boundedMaxWidth.value,

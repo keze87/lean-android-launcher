@@ -162,12 +162,17 @@ private val CarpinchoSquircleShape: Shape = GenericShape { size, _ ->
     close()
 }
 
-fun iconShapeToComposeShape(iconShape: IconShape): Shape {
-    val parsed = androidx.compose.ui.graphics.vector.PathParser()
-        .parsePathString(ar.carpincho.launcher.domain.model.IconShapePaths.svgPathFor(iconShape))
-        .toPath()
+private val cachedIconShapes = java.util.EnumMap<IconShape, Shape>(IconShape::class.java)
+
+private fun buildCachedIconShape(iconShape: IconShape): Shape {
+    val parsedLazy = lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        val parsed = androidx.compose.ui.graphics.vector.PathParser()
+            .parsePathString(ar.carpincho.launcher.domain.model.IconShapePaths.svgPathFor(iconShape))
+            .toPath()
+        parsed to parsed.getBounds()
+    }
     return GenericShape { size, _ ->
-        val bounds = parsed.getBounds()
+        val (parsed, bounds) = parsedLazy.value
         val bw = bounds.width.coerceAtLeast(1f)
         val bh = bounds.height.coerceAtLeast(1f)
         val scale = minOf(size.width / bw, size.height / bh)
@@ -181,6 +186,11 @@ fun iconShapeToComposeShape(iconShape: IconShape): Shape {
         addPath(copy)
     }
 }
+
+fun iconShapeToComposeShape(iconShape: IconShape): Shape =
+    synchronized(cachedIconShapes) {
+        cachedIconShapes.getOrPut(iconShape) { buildCachedIconShape(iconShape) }
+    }
 
 internal fun folderPreviewKeys(appKeys: List<String>): List<String> = appKeys.take(9)
 
