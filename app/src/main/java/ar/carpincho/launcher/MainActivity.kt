@@ -159,8 +159,8 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) {
             homeIntentTrigger.intValue = 1
         }
-        // Restauramos tanto desde Bundle como desde disco por si stateNotNeeded="true" descartó savedInstanceState
-        restorePendingWidgetState(savedInstanceState)
+        // Restauramos desde disco por si stateNotNeeded="true" descartó el estado de la Activity
+        restorePendingWidgetState()
 
         setContent {
             val appearance by viewModel.appearance.collectAsStateWithLifecycle()
@@ -265,87 +265,47 @@ class MainActivity : ComponentActivity() {
             dockConfig = state.dockConfigFor(activeProfile),
             fontScale = resources.configuration.fontScale
         )
-        return when (activeStep) {
-            is PendingWidgetStep.NeedsBindPermission -> PendingWidgetTransaction(
-                mode = PendingWidgetMode.BIND,
-                appWidgetId = activeStep.appWidgetId,
-                providerComponent = activeStep.option.providerComponent,
-                colSpan = activeStep.colSpan,
-                rowSpan = activeStep.rowSpan,
-                targetPageIndex = activeStep.targetPageIndex,
-                gridCols = cfg.columns,
-                gridRows = cfg.rows,
-                cellWidthDp = layout.cellWidthDp,
-                cellHeightDp = layout.cellHeightDp
-            )
-            is PendingWidgetStep.NeedsConfiguration -> PendingWidgetTransaction(
-                mode = PendingWidgetMode.CONFIGURE,
-                appWidgetId = activeStep.appWidgetId,
-                providerComponent = activeStep.option.providerComponent,
-                colSpan = activeStep.colSpan,
-                rowSpan = activeStep.rowSpan,
-                targetPageIndex = activeStep.targetPageIndex,
-                gridCols = cfg.columns,
-                gridRows = cfg.rows,
-                cellWidthDp = layout.cellWidthDp,
-                cellHeightDp = layout.cellHeightDp
-            )
-            else -> null
+        val mode: PendingWidgetMode
+        val appWidgetId: Int
+        val providerComponent: String
+        val colSpan: Int
+        val rowSpan: Int
+        val targetPageIndex: Int
+        when (activeStep) {
+            is PendingWidgetStep.NeedsBindPermission -> {
+                mode = PendingWidgetMode.BIND
+                appWidgetId = activeStep.appWidgetId
+                providerComponent = activeStep.option.providerComponent
+                colSpan = activeStep.colSpan
+                rowSpan = activeStep.rowSpan
+                targetPageIndex = activeStep.targetPageIndex
+            }
+            is PendingWidgetStep.NeedsConfiguration -> {
+                mode = PendingWidgetMode.CONFIGURE
+                appWidgetId = activeStep.appWidgetId
+                providerComponent = activeStep.option.providerComponent
+                colSpan = activeStep.colSpan
+                rowSpan = activeStep.rowSpan
+                targetPageIndex = activeStep.targetPageIndex
+            }
+            else -> return null
         }
+        return PendingWidgetTransaction(
+            mode = mode,
+            appWidgetId = appWidgetId,
+            providerComponent = providerComponent,
+            colSpan = colSpan,
+            rowSpan = rowSpan,
+            targetPageIndex = targetPageIndex,
+            gridCols = cfg.columns,
+            gridRows = cfg.rows,
+            cellWidthDp = layout.cellWidthDp,
+            cellHeightDp = layout.cellHeightDp
+        )
     }
 
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        val activeStep = pendingBindStep ?: pendingConfigureStep ?: return
-        val tx = buildPendingWidgetTransaction(activeStep) ?: return
-        outState.putString(KEY_PENDING_MODE, tx.mode.key)
-        outState.putInt(KEY_PENDING_WIDGET_ID, tx.appWidgetId)
-        outState.putString(KEY_PENDING_PROVIDER, tx.providerComponent)
-        outState.putInt(KEY_PENDING_COLS, tx.colSpan)
-        outState.putInt(KEY_PENDING_ROWS, tx.rowSpan)
-        outState.putInt(KEY_PENDING_PAGE, tx.targetPageIndex)
-        outState.putInt(KEY_PENDING_GRID_COLS, tx.gridCols)
-        outState.putInt(KEY_PENDING_GRID_ROWS, tx.gridRows)
-        outState.putFloat(KEY_PENDING_CELL_W_DP, tx.cellWidthDp)
-        outState.putFloat(KEY_PENDING_CELL_H_DP, tx.cellHeightDp)
-    }
-
-    private fun restorePendingWidgetState(saved: Bundle?) {
-        val persistedTx = pendingWidgetTxStore.load()
-        val tx = persistedTx ?: saved?.let { bundle ->
-            val mode = PendingWidgetMode.fromKey(bundle.getString(KEY_PENDING_MODE)) ?: return@let null
-            val id = bundle.getInt(KEY_PENDING_WIDGET_ID, -1)
-            val provider = bundle.getString(KEY_PENDING_PROVIDER) ?: return@let null
-            if (id < 0) return@let null
-            val activeProfile = viewModel.activeProfile.value
-            val state = viewModel.state.value
-            val cfg = state.gridConfigFor(activeProfile)
-            val gridCols = bundle.getInt(KEY_PENDING_GRID_COLS, cfg.columns).coerceAtLeast(1)
-            val gridRows = bundle.getInt(KEY_PENDING_GRID_ROWS, cfg.rows).coerceAtLeast(1)
-            val screenW = resources.configuration.screenWidthDp.takeIf { it > 0 }?.toFloat()
-                ?: WidgetManagerController.DEFAULT_CELL_WIDTH_DP * gridCols
-            val screenH = resources.configuration.screenHeightDp.takeIf { it > 0 }?.toFloat()
-                ?: WidgetManagerController.DEFAULT_CELL_HEIGHT_DP * gridRows
-            val fallbackLayout = computeHomeLayout(
-                windowWidthDp = screenW,
-                windowHeightDp = screenH,
-                gridConfig = cfg.copy(columns = gridCols, rows = gridRows),
-                dockConfig = state.dockConfigFor(activeProfile),
-                fontScale = resources.configuration.fontScale
-            )
-            PendingWidgetTransaction(
-                mode = mode,
-                appWidgetId = id,
-                providerComponent = provider,
-                colSpan = bundle.getInt(KEY_PENDING_COLS, 2),
-                rowSpan = bundle.getInt(KEY_PENDING_ROWS, 2),
-                targetPageIndex = bundle.getInt(KEY_PENDING_PAGE, 0),
-                gridCols = gridCols,
-                gridRows = gridRows,
-                cellWidthDp = bundle.getFloat(KEY_PENDING_CELL_W_DP, fallbackLayout.cellWidthDp),
-                cellHeightDp = bundle.getFloat(KEY_PENDING_CELL_H_DP, fallbackLayout.cellHeightDp)
-            )
-        } ?: return
+    private fun restorePendingWidgetState() {
+        val tx = pendingWidgetTxStore.load() ?: return
 
         val option = viewModel.widgetController.findProviderOption(
             providerComponent = tx.providerComponent,
@@ -504,16 +464,6 @@ class MainActivity : ComponentActivity() {
     companion object {
         private const val REQUEST_CONFIGURE_WIDGET = 9001
         private const val REQUEST_RECONFIGURE_WIDGET = 9002
-        private const val KEY_PENDING_MODE = "pending_widget_mode"
-        private const val KEY_PENDING_WIDGET_ID = "pending_widget_id"
-        private const val KEY_PENDING_PROVIDER = "pending_widget_provider"
-        private const val KEY_PENDING_COLS = "pending_widget_cols"
-        private const val KEY_PENDING_ROWS = "pending_widget_rows"
-        private const val KEY_PENDING_PAGE = "pending_widget_page"
-        private const val KEY_PENDING_GRID_COLS = "pending_widget_grid_cols"
-        private const val KEY_PENDING_GRID_ROWS = "pending_widget_grid_rows"
-        private const val KEY_PENDING_CELL_W_DP = "pending_widget_cell_w_dp"
-        private const val KEY_PENDING_CELL_H_DP = "pending_widget_cell_h_dp"
 
         private val CUSTOM_WALLPAPER_FALLBACK_COLOR = "#17120F".toColorInt()
         @Volatile

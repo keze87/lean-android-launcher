@@ -38,6 +38,22 @@ object WttrApi {
         data class Error(val message: String) : RawResult
     }
 
+    data class WeatherErrorMessages(
+        val http: (Int) -> String,
+        val noInternet: String,
+        val timeout: String,
+        val network: String
+    ) {
+        companion object {
+            val DEFAULT = WeatherErrorMessages(
+                http = { code -> "Weather service unavailable (HTTP $code)" },
+                noInternet = "No internet connection",
+                timeout = "Request timed out",
+                network = "Network connection error"
+            )
+        }
+    }
+
     fun buildWeatherUrl(city: String): String {
         val cleanCity = city.trim()
         val encodedPath = if (cleanCity.isEmpty()) {
@@ -218,7 +234,10 @@ object WttrApi {
         }
     }
 
-    suspend fun fetchRaw(city: String): RawResult = withContext(Dispatchers.IO) {
+    suspend fun fetchRaw(
+        city: String,
+        errorMessages: WeatherErrorMessages = WeatherErrorMessages.DEFAULT
+    ): RawResult = withContext(Dispatchers.IO) {
         val endpoint = buildWeatherUrl(city)
         try {
             val res = CarpinchoHttpClient.getUtf8Bounded(
@@ -233,16 +252,16 @@ object WttrApi {
             if (res.code in 200..299 && res.body != null) {
                 RawResult.Ok(res.body)
             } else {
-                RawResult.Error("Servicio climático no disponible (HTTP ${res.code})")
+                RawResult.Error(errorMessages.http(res.code))
             }
         } catch (e: CancellationException) {
             throw e
         } catch (_: UnknownHostException) {
-            RawResult.Error("Sin conexión a internet")
+            RawResult.Error(errorMessages.noInternet)
         } catch (_: SocketTimeoutException) {
-            RawResult.Error("Tiempo de espera agotado")
+            RawResult.Error(errorMessages.timeout)
         } catch (_: IOException) {
-            RawResult.Error("Error de red al conectar")
+            RawResult.Error(errorMessages.network)
         }
     }
 

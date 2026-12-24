@@ -115,14 +115,24 @@ class AppContainer(
         onSaveFailed = { showToast("No se pudo guardar el diseño en disco") }
     )
 
+    private val weatherErrorMessages: () -> WttrApi.WeatherErrorMessages = {
+        WttrApi.WeatherErrorMessages(
+            http = { code -> appContext.getString(R.string.weather_error_http, code) },
+            noInternet = appContext.getString(R.string.weather_error_no_internet),
+            timeout = appContext.getString(R.string.weather_error_timeout),
+            network = appContext.getString(R.string.weather_error_network)
+        )
+    }
+
     private val weatherCoordinator = WeatherSyncCoordinator(
         scope = containerScope,
         weatherConfigProvider = { state.value.weatherConfig },
         readCache = { WeatherCache.read(appContext) },
         writeCache = { cityKey, rawJson, nowMs -> WeatherCache.write(appContext, cityKey, rawJson, nowMs) },
-        fetchRaw = { city -> WttrApi.fetchRaw(city) },
+        fetchRaw = { city -> WttrApi.fetchRaw(city, weatherErrorMessages()) },
         networkPolicy = networkPolicy,
-        coordsProvider = { ar.carpincho.launcher.data.weather.DeviceLocationProvider.getApproxCoordinates(appContext) }
+        coordsProvider = { ar.carpincho.launcher.data.weather.DeviceLocationProvider.getApproxCoordinates(appContext) },
+        errorMessagesProvider = weatherErrorMessages
     )
 
     private val _installedApps = MutableStateFlow<List<InstalledApp>>(emptyList())
@@ -197,11 +207,11 @@ class AppContainer(
         ) { changedPkgs ->
             refreshInstalledApps(changedPackages = changedPkgs, debounceMs = 300L)
         }
+        // Arranca el catálogo de apps en paralelo con la lectura del estado; TTFD espera a ambos
+        refreshInstalledApps()
         containerScope.launch {
             val loadedState = store.load()
             stateManager.markLoaded(loadedState)
-            // Prioriza poblar el catálogo de apps antes de validar/limpiar fondos en disco
-            refreshInstalledApps()
             val defUri = loadedState.wallpaperConfig.defaultWallpaperUri
             if (defUri.isNotBlank()) {
                 val ok = withContext(Dispatchers.IO) {

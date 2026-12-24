@@ -28,6 +28,7 @@ class WeatherSyncCoordinator(
     private val fetchRaw: suspend (String) -> WttrApi.RawResult,
     private val networkPolicy: NetworkPolicy? = null,
     private val coordsProvider: suspend () -> ApproxCoordinates? = { null },
+    private val errorMessagesProvider: () -> WttrApi.WeatherErrorMessages = { WttrApi.WeatherErrorMessages.DEFAULT },
     private val computeDispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val nowMs: () -> Long = { System.currentTimeMillis() }
 ) {
@@ -156,7 +157,7 @@ class WeatherSyncCoordinator(
 
             if (networkPolicy != null && !networkPolicy.currentStatus().isConnected) {
                 if (!cacheMatches) {
-                    _weather.value = WttrApi.errorState(effectiveQuery, "Sin conexión a internet")
+                    _weather.value = WttrApi.errorState(effectiveQuery, errorMessagesProvider().noInternet)
                 }
                 networkPolicy.status.first { it.isConnected }
                 retryStep = 0

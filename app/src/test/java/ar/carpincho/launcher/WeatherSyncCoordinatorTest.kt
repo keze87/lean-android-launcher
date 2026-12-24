@@ -357,4 +357,34 @@ class WeatherSyncCoordinatorTest {
         assertTrue(coordinator.weather.value.days.isEmpty())
         coordinator.stop()
     }
+
+    @Test
+    fun `usa mensaje offline localizado desde WeatherErrorMessages cuando no hay red`() = runTest {
+        val networkPolicy = ar.carpincho.launcher.data.wallhaven.MutableNetworkPolicy().apply {
+            update(ar.carpincho.launcher.data.wallhaven.NetworkStatus(isConnected = false, isUnmetered = false))
+        }
+        val messages = WttrApi.WeatherErrorMessages(
+            http = { code -> "Weather HTTP $code" },
+            noInternet = "No internet connection",
+            timeout = "Request timed out",
+            network = "Network connection error"
+        )
+        val coordinator = WeatherSyncCoordinator(
+            scope = backgroundScope,
+            weatherConfigProvider = { WeatherWidgetConfig(city = "Salta", useFahrenheit = false) },
+            readCache = { null },
+            writeCache = { _, _, _ -> },
+            fetchRaw = { WttrApi.RawResult.Ok("") },
+            networkPolicy = networkPolicy,
+            errorMessagesProvider = { messages },
+            computeDispatcher = StandardTestDispatcher(testScheduler)
+        )
+
+        coordinator.start(forceRefresh = false)
+        runCurrent()
+
+        assertEquals(WeatherStatus.ERROR, coordinator.weather.value.status)
+        assertEquals("No internet connection", coordinator.weather.value.errorMessage)
+        coordinator.stop()
+    }
 }
