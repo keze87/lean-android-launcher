@@ -164,6 +164,7 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.window)
 
     // Carga de imágenes (Wallhaven + miniaturas)
     implementation(libs.coil.compose)

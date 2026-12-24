@@ -367,8 +367,9 @@ fun LauncherRoot(
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val wDp = maxWidth.value.toInt()
         val hDp = maxHeight.value.toInt()
-        val windowLayoutInfo = remember(wDp, hDp) {
-            ar.carpincho.launcher.domain.model.WindowLayoutInfo.resolve(wDp, hDp)
+        val separatingFold = ar.carpincho.launcher.ui.components.rememberSeparatingFoldInfo()
+        val windowLayoutInfo = remember(wDp, hDp, separatingFold) {
+            ar.carpincho.launcher.domain.model.WindowLayoutInfo.resolve(wDp, hDp, separatingFold)
         }
         LaunchedEffect(windowLayoutInfo.widthDp, windowLayoutInfo.heightDp) {
             vm.updateWindowMetrics(windowLayoutInfo.widthDp, windowLayoutInfo.heightDp)
@@ -754,7 +755,8 @@ fun LauncherRoot(
             LocalReducedMotion provides isReducedMotion,
             LocalHighContrastText provides isHighContrastText,
             LocalScrollableWidgetTouchHandler provides scrollableWidgetTouchHandler,
-            LocalIconThemeColors provides iconThemeColors
+            LocalIconThemeColors provides iconThemeColors,
+            ar.carpincho.launcher.ui.components.LocalWindowLayoutInfo provides windowLayoutInfo
         ) {
         Box(
             modifier = Modifier
@@ -1352,7 +1354,8 @@ fun LauncherRoot(
             LocalReducedGlassEffects provides isReducedGlass,
             LocalReducedMotion provides isReducedMotion,
             LocalHighContrastText provides isHighContrastText,
-            LocalIconThemeColors provides iconThemeColors
+            LocalIconThemeColors provides iconThemeColors,
+            ar.carpincho.launcher.ui.components.LocalWindowLayoutInfo provides windowLayoutInfo
         ) {
         // Carpeta abierta dentro de la misma ventana para heredar LocalGlassBackdropState sin escalar el scrim ni el fondo
         AnimatedVisibility(

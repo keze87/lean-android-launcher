@@ -23,6 +23,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -65,7 +66,10 @@ import ar.carpincho.launcher.data.security.HiddenAppsLockStore
 import ar.carpincho.launcher.ui.components.LocalHighContrastText
 import ar.carpincho.launcher.ui.components.LocalReducedGlassEffects
 import ar.carpincho.launcher.ui.components.LocalReducedMotion
+import ar.carpincho.launcher.ui.components.LocalWindowLayoutInfo
+import ar.carpincho.launcher.ui.components.rememberSeparatingFoldInfo
 import ar.carpincho.launcher.ui.components.rememberSystemEffectsState
+import ar.carpincho.launcher.ui.components.resolveSettingsPaneLayout
 import ar.carpincho.launcher.domain.model.WindowLayoutInfo
 import ar.carpincho.launcher.ui.home.LauncherViewModel
 import ar.carpincho.launcher.ui.resolveEffectiveOrientation
@@ -186,11 +190,20 @@ class SettingsActivity : ComponentActivity() {
             } else {
                 config.screenHeightDp
             }
-            val windowLayoutInfo = remember(screenWidthDp, screenHeightDp) {
-                WindowLayoutInfo.resolve(screenWidthDp, screenHeightDp)
+            val separatingFold = rememberSeparatingFoldInfo()
+            val windowLayoutInfo = remember(screenWidthDp, screenHeightDp, separatingFold) {
+                WindowLayoutInfo.resolve(screenWidthDp, screenHeightDp, separatingFold)
             }
             val activeProfile = windowLayoutInfo.layoutProfile
             val isTwoPaneTablet = shouldUseSettingsTwoPane(windowLayoutInfo)
+            val twoPaneMetrics = remember(screenWidthDp, separatingFold, density.density) {
+                resolveSettingsPaneLayout(
+                    windowWidthDp = screenWidthDp,
+                    fold = separatingFold,
+                    density = density.density,
+                    defaultSidebarDp = SettingsTokens.SidebarWidth.value.toInt()
+                )
+            }
             val detailDestination = if (isTwoPaneTablet && destination == SettingsDestination.HOME) {
                 SettingsDestination.APPEARANCE
             } else {
@@ -265,7 +278,8 @@ class SettingsActivity : ComponentActivity() {
                     LocalReducedGlassEffects provides isReducedGlass,
                     LocalReducedMotion provides systemEffects.reducedMotion,
                     LocalHighContrastText provides systemEffects.isHighContrastTextEnabled,
-                    LocalSettingsHighlight provides highlightState
+                    LocalSettingsHighlight provides highlightState,
+                    LocalWindowLayoutInfo provides windowLayoutInfo
                 ) {
                 val subtitle = resolveSettingsDestinationSubtitle(
                     destination = detailDestination,
@@ -479,7 +493,7 @@ class SettingsActivity : ComponentActivity() {
                         ) {
                             Column(
                                 modifier = Modifier
-                                    .width(SettingsTokens.SidebarWidth)
+                                    .width(twoPaneMetrics.sidebarWidthDp.dp)
                                     .fillMaxHeight()
                             ) {
                                 Surface(color = palette.canvas) {
@@ -519,7 +533,11 @@ class SettingsActivity : ComponentActivity() {
                                     }
                                 )
                             }
-                            VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+                            if (twoPaneMetrics.hingeGapDp > 0) {
+                                Spacer(modifier = Modifier.width(twoPaneMetrics.hingeGapDp.dp))
+                            } else {
+                                VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+                            }
                             Column(
                                 modifier = Modifier
                                     .weight(1f)

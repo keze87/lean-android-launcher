@@ -6,6 +6,7 @@ core = "1.19.1"
 activityCompose = "1.13.0"
 biometric = "1.4.0"
 lifecycle = "2.11.1"
+window = "1.5.0"
 coil = "3.7.0"
 kotlinxCollectionsImmutable = "0.5.2"
 profileinstaller = "1.4.1"
@@ -29,6 +30,7 @@ androidx-biometric = { group = "androidx.biometric", name = "biometric", version
 androidx-biometric-compose = { group = "androidx.biometric", name = "biometric-compose", version.ref = "biometric" }
 androidx-lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycle" }
 androidx-lifecycle-runtime-compose = { group = "androidx.lifecycle", name = "lifecycle-runtime-compose", version.ref = "lifecycle" }
+androidx-window = { group = "androidx.window", name = "window", version.ref = "window" }
 coil-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref = "coil" }
 coil-network-okhttp = { group = "io.coil-kt.coil3", name = "coil-network-okhttp", version.ref = "coil" }
 kotlinx-collections-immutable = { group = "org.jetbrains.kotlinx", name = "kotlinx-collections-immutable", version.ref = "kotlinxCollectionsImmutable" }
