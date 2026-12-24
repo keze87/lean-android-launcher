@@ -30,13 +30,17 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import ar.carpincho.launcher.ui.components.Icons
 import androidx.compose.material3.AlertDialog
@@ -66,7 +70,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -107,6 +114,7 @@ import android.os.SystemClock
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import ar.carpincho.launcher.data.weather.DeviceLocationProvider
@@ -125,6 +133,122 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+internal const val SETTINGS_HOME_BOTTOM_PADDING_DP = 96
+
+internal fun resolveSettingsSearchPillMaxWidthDp(isTwoPaneSidebar: Boolean): Int =
+    if (isTwoPaneSidebar) 280 else 320
+
+internal fun formatSettingsSearchResultSubtitle(
+    summary: String?,
+    destinationTitle: String
+): String {
+    val cleanSummary = summary?.trim().orEmpty()
+    val cleanDest = destinationTitle.trim()
+    return when {
+        cleanSummary.isEmpty() || cleanSummary.equals(cleanDest, ignoreCase = true) -> cleanDest
+        cleanDest.isEmpty() -> cleanSummary
+        else -> "$cleanSummary • $cleanDest"
+    }
+}
+
+@Composable
+private fun SettingsFloatingSearchPill(
+    searchFieldState: androidx.compose.foundation.text.input.TextFieldState,
+    isTwoPaneSidebar: Boolean,
+    canvasColor: Color,
+    pillColor: Color,
+    modifier: Modifier = Modifier
+) {
+    val focusManager = LocalFocusManager.current
+    val maxWidthDp = resolveSettingsSearchPillMaxWidthDp(isTwoPaneSidebar).dp
+    val hasQuery = searchFieldState.text.isNotEmpty()
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(
+                Brush.verticalGradient(
+                    colorStops = arrayOf(
+                        0.0f to Color.Transparent,
+                        0.42f to canvasColor.copy(alpha = 0.86f),
+                        1.0f to canvasColor
+                    )
+                )
+            )
+            .padding(
+                start = if (isTwoPaneSidebar) 20.dp else 28.dp,
+                end = if (isTwoPaneSidebar) 20.dp else 28.dp,
+                top = 24.dp,
+                bottom = 16.dp
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Surface(
+            shape = RoundedCornerShape(percent = 50),
+            color = pillColor.copy(alpha = 0.94f),
+            tonalElevation = 3.dp,
+            shadowElevation = 6.dp,
+            border = BorderStroke(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+            ),
+            modifier = Modifier
+                .widthIn(max = maxWidthDp)
+                .fillMaxWidth()
+                .height(52.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(start = 18.dp, end = 6.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Search,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Box(
+                    contentAlignment = Alignment.CenterStart,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    if (!hasQuery) {
+                        Text(
+                            text = stringResource(R.string.settings_search_hint),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
+                        )
+                    }
+                    BasicTextField(
+                        state = searchFieldState,
+                        lineLimits = TextFieldLineLimits.SingleLine,
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(
+                            color = MaterialTheme.colorScheme.onSurface
+                        ),
+                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        onKeyboardAction = { focusManager.clearFocus() },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                if (hasQuery) {
+                    IconButton(onClick = { searchFieldState.clearText() }) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = stringResource(R.string.search_clear_desc),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 fun SettingsHomeContent(
     state: LauncherPersistedState,
@@ -140,8 +264,11 @@ fun SettingsHomeContent(
     val gridCfg = state.gridConfigFor(activeProfile)
     val context = LocalContext.current
     val resources = LocalResources.current
+    val palette = rememberSettingsSurfacePalette()
+    val isTwoPaneSidebar = !showTrailingChevrons
     var showLanguageDialog by remember { mutableStateOf(false) }
-    var searchQuery by remember { mutableStateOf("") }
+    val searchFieldState = rememberTextFieldState()
+    val searchQuery = searchFieldState.text.toString()
     val currentLanguage = remember(context) { AppLanguageManager.currentOption(context) }
     val searchResults = remember(searchQuery, resources) {
         searchSettings(searchQuery, SettingsSearchCatalog.entries) { resId -> resources.getString(resId) }
@@ -190,84 +317,66 @@ fun SettingsHomeContent(
         )
     }
 
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 28.dp)
-    ) {
-        item {
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { searchQuery = it },
-                placeholder = { Text(stringResource(R.string.settings_search_hint)) },
-                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                trailingIcon = if (searchQuery.isNotEmpty()) {
-                    {
-                        IconButton(onClick = { searchQuery = "" }) {
-                            Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.search_clear_desc))
-                        }
+    Box(modifier = modifier.fillMaxSize()) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(top = 8.dp, bottom = SETTINGS_HOME_BOTTOM_PADDING_DP.dp)
+        ) {
+            if (searchQuery.isNotBlank()) {
+                if (searchResults.isEmpty()) {
+                    item {
+                        CarpinchoEmptyStateCard(
+                            kind = EmptyStateKind.NO_SEARCH_RESULTS,
+                            title = stringResource(R.string.settings_search_empty),
+                            description = "",
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 20.dp)
+                        )
                     }
-                } else null,
-                singleLine = true,
-                shape = RoundedCornerShape(24.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp)
-            )
-        }
-        if (searchQuery.isNotBlank()) {
-            if (searchResults.isEmpty()) {
-                item {
-                    CarpinchoEmptyStateCard(
-                        kind = EmptyStateKind.NO_SEARCH_RESULTS,
-                        title = stringResource(R.string.settings_search_empty),
-                        description = "",
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 20.dp)
-                    )
-                }
-            } else {
-                item {
-                    SettingsCard {
-                        searchResults.forEachIndexed { idx, entry ->
-                            if (idx > 0) SettingsInsetDivider(startIndent = 72.dp)
-                            val title = stringResource(entry.titleResId)
-                            val summary = entry.summaryResId?.let { stringResource(it) }
-                                ?: stringResource(entry.destination.titleResId())
-                            SettingsCategoryRow(
-                                icon = when (entry.destination) {
-                                    SettingsDestination.GRID -> Icons.Rounded.GridView
-                                    SettingsDestination.PAGES_DOCK -> Icons.Rounded.Dock
-                                    SettingsDestination.GESTURES -> Icons.Rounded.TouchApp
-                                    SettingsDestination.APPEARANCE -> Icons.Rounded.Palette
-                                    SettingsDestination.WALLPAPERS -> Icons.Rounded.Wallpaper
-                                    SettingsDestination.WEATHER -> Icons.Rounded.WbSunny
-                                    SettingsDestination.HIDDEN_APPS -> Icons.Rounded.VisibilityOff
-                                    SettingsDestination.PRIVACY -> Icons.Rounded.Shield
-                                    SettingsDestination.BACKUP -> Icons.Rounded.Sync
-                                    SettingsDestination.ABOUT -> Icons.Rounded.Info
-                                    SettingsDestination.HOME -> Icons.Rounded.Tune
-                                },
-                                title = title,
-                                summary = summary,
-                                selected = false,
-                                showTrailingChevron = showTrailingChevrons,
-                                onClick = {
-                                    when {
-                                        entry.opensLanguageDialog -> showLanguageDialog = true
-                                        entry.opensDefaultLauncher -> onOpenDefaultLauncherSettings()
-                                        else -> onNavigateToTarget(
-                                            entry.destination,
-                                            entry.wallpaperTab,
-                                            entry.targetId
-                                        )
+                } else {
+                    item {
+                        SettingsCard {
+                            searchResults.forEachIndexed { idx, entry ->
+                                if (idx > 0) SettingsInsetDivider(startIndent = 72.dp)
+                                val title = stringResource(entry.titleResId)
+                                val destinationTitle = stringResource(entry.destination.titleResId())
+                                val rawSummary = entry.summaryResId?.let { stringResource(it) }
+                                val summary = formatSettingsSearchResultSubtitle(rawSummary, destinationTitle)
+                                SettingsCategoryRow(
+                                    icon = when (entry.destination) {
+                                        SettingsDestination.GRID -> Icons.Rounded.GridView
+                                        SettingsDestination.PAGES_DOCK -> Icons.Rounded.Dock
+                                        SettingsDestination.GESTURES -> Icons.Rounded.TouchApp
+                                        SettingsDestination.APPEARANCE -> Icons.Rounded.Palette
+                                        SettingsDestination.WALLPAPERS -> Icons.Rounded.Wallpaper
+                                        SettingsDestination.WEATHER -> Icons.Rounded.WbSunny
+                                        SettingsDestination.HIDDEN_APPS -> Icons.Rounded.VisibilityOff
+                                        SettingsDestination.PRIVACY -> Icons.Rounded.Shield
+                                        SettingsDestination.BACKUP -> Icons.Rounded.Sync
+                                        SettingsDestination.ABOUT -> Icons.Rounded.Info
+                                        SettingsDestination.HOME -> Icons.Rounded.Tune
+                                    },
+                                    title = title,
+                                    summary = summary,
+                                    selected = false,
+                                    showTrailingChevron = showTrailingChevrons,
+                                    onClick = {
+                                        when {
+                                            entry.opensLanguageDialog -> showLanguageDialog = true
+                                            entry.opensDefaultLauncher -> onOpenDefaultLauncherSettings()
+                                            else -> onNavigateToTarget(
+                                                entry.destination,
+                                                entry.wallpaperTab,
+                                                entry.targetId
+                                            )
+                                        }
                                     }
-                                }
-                            )
+                                )
+                            }
                         }
                     }
                 }
+                return@LazyColumn
             }
-            return@LazyColumn
-        }
         item { SettingsSectionHeader(stringResource(R.string.settings_section_home)) }
         item {
             SettingsCard {
@@ -407,6 +516,15 @@ fun SettingsHomeContent(
                 )
             }
         }
+        }
+
+        SettingsFloatingSearchPill(
+            searchFieldState = searchFieldState,
+            isTwoPaneSidebar = isTwoPaneSidebar,
+            canvasColor = palette.canvas,
+            pillColor = palette.card,
+            modifier = Modifier.align(Alignment.BottomCenter)
+        )
     }
 }
 

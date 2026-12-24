@@ -10,7 +10,10 @@ import ar.carpincho.launcher.ui.settings.SettingsNavigationState
 import ar.carpincho.launcher.ui.settings.SettingsSearchCatalog
 import ar.carpincho.launcher.ui.settings.SettingsTargetIds
 import ar.carpincho.launcher.ui.settings.WallpaperHubTab
+import ar.carpincho.launcher.ui.settings.formatSettingsSearchResultSubtitle
+import ar.carpincho.launcher.ui.settings.resolveSettingsSearchPillMaxWidthDp
 import ar.carpincho.launcher.ui.settings.searchSettings
+import ar.carpincho.launcher.ui.settings.SETTINGS_HOME_BOTTOM_PADDING_DP
 import ar.carpincho.launcher.ui.settings.tokenizeSearchQuery
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -243,5 +246,40 @@ class SettingsSearchEngineTest {
         assertEquals(listOf(SettingsDestination.HOME, SettingsDestination.GRID), twoPane.backStack.stack)
         assertEquals(SettingsTargetIds.GRID_ROWS, twoPane.highlightTargetId)
         assertFalse(twoPane.highlightTargetId.isNullOrBlank())
+    }
+
+    @Test
+    fun `barra flotante inferior y subtitulo de resultados mantienen legibilidad y margen`() {
+        assertEquals(
+            "Clima y reloj",
+            formatSettingsSearchResultSubtitle(summary = null, destinationTitle = "Clima y reloj")
+        )
+        assertEquals(
+            "Clima y reloj",
+            formatSettingsSearchResultSubtitle(summary = "  ", destinationTitle = "Clima y reloj")
+        )
+        assertEquals(
+            "Clima y reloj",
+            formatSettingsSearchResultSubtitle(summary = "Clima y reloj", destinationTitle = "Clima y reloj")
+        )
+        assertEquals(
+            "Usar ubicación de Android • Clima y reloj",
+            formatSettingsSearchResultSubtitle(
+                summary = "Usar ubicación de Android",
+                destinationTitle = "Clima y reloj"
+            )
+        )
+        assertTrue(
+            "La pill de telefono debe quedar centrada sin ocupar todo el ancho",
+            resolveSettingsSearchPillMaxWidthDp(isTwoPaneSidebar = false) in 280..360
+        )
+        assertTrue(
+            "La pill del sidebar debe adaptarse al ancho del panel lateral",
+            resolveSettingsSearchPillMaxWidthDp(isTwoPaneSidebar = true) in 240..300
+        )
+        assertTrue(
+            "El LazyColumn necesita padding inferior suficiente para no tapar el ultimo ajuste",
+            SETTINGS_HOME_BOTTOM_PADDING_DP >= 88
+        )
     }
 }
