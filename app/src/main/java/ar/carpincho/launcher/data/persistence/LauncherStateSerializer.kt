@@ -85,6 +85,7 @@ object LauncherStateSerializer {
 
         root.put("dockConfig", JSONObject().apply {
             val legacyDock = state.dockConfigFor(LayoutProfile.COMPACT_PORTRAIT)
+            put("enabled", legacyDock.enabled)
             put("maxSlots", legacyDock.maxSlots)
             put("iconSizeDp", legacyDock.iconSizeDp)
             put("showLabels", legacyDock.showLabels)
@@ -98,6 +99,7 @@ object LauncherStateSerializer {
             LayoutProfile.entries.forEach { profile ->
                 val cfg = state.dockConfigFor(profile)
                 put(profile.name, JSONObject().apply {
+                    put("enabled", cfg.enabled)
                     put("maxSlots", cfg.maxSlots)
                     put("iconSizeDp", cfg.iconSizeDp)
                     put("showLabels", cfg.showLabels)
@@ -249,6 +251,7 @@ object LauncherStateSerializer {
                     defaults
                 } else {
                     DockConfig(
+                        enabled = obj.optBoolean("enabled", defaults.enabled),
                         maxSlots = obj.optInt("maxSlots", defaults.maxSlots),
                         iconSizeDp = obj.optInt("iconSizeDp", defaults.iconSizeDp),
                         showLabels = obj.optBoolean("showLabels", defaults.showLabels),

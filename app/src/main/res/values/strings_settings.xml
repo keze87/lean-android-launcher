@@ -60,6 +60,8 @@
 
     <!-- Pages & Dock -->
     <string name="settings_dock_section">Persistent dock (%1$s)</string>
+    <string name="settings_dock_enabled">Show dock</string>
+    <string name="settings_dock_enabled_sub">Display the persistent dock bar on the home screen</string>
     <string name="settings_dock_count">Apps in dock</string>
     <string name="settings_dock_icon_size">Dock icon size</string>
     <string name="settings_dock_padding_top">Dock top padding</string>

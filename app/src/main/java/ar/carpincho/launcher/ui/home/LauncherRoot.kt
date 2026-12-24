@@ -834,14 +834,17 @@ fun LauncherRoot(
                 state.wallpaperConfig.enableSinglePageScrollParallax &&
                 !isEditMode &&
                 !isDraggingOnGrid
-            val isSideDock = homeLayout.dockPlacement == ar.carpincho.launcher.domain.model.DockPlacement.START ||
-                homeLayout.dockPlacement == ar.carpincho.launcher.domain.model.DockPlacement.END
+            val isSideDock = dockConfig.enabled && (
+                homeLayout.dockPlacement == ar.carpincho.launcher.domain.model.DockPlacement.START ||
+                    homeLayout.dockPlacement == ar.carpincho.launcher.domain.model.DockPlacement.END
+                )
             val dockImmutableItems = remember(state.dockItems) { state.dockItems.toImmutableList() }
             var dockBoundsInRoot by remember { mutableStateOf<Rect?>(null) }
             var gridBoundsInRoot by remember { mutableStateOf<Rect?>(null) }
             var isDraggingOverDock by remember { mutableStateOf(false) }
             val dockBlock: @Composable () -> Unit = {
-                PersistentDock(
+                if (dockConfig.enabled) {
+                    PersistentDock(
                     dockItems = dockImmutableItems,
                     dockConfig = dockConfig,
                     appsByKey = appsByKey,
@@ -885,7 +888,8 @@ fun LauncherRoot(
                     },
                     isExternalDropTarget = isDraggingOverDock,
                     onBoundsChanged = { dockBoundsInRoot = it }
-                )
+                    )
+                }
             }
             val pagerAndIndicatorBlock: @Composable (Modifier) -> Unit = { containerModifier ->
                 Column(modifier = containerModifier) {

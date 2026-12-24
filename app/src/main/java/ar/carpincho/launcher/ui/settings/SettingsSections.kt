@@ -483,6 +483,13 @@ fun PagesAndDockSettingsContent(
         item {
             val activeDock = state.dockConfigFor(activeProfile)
             SettingsCard {
+                SettingsSwitchRow(
+                    title = stringResource(R.string.settings_dock_enabled),
+                    subtitle = stringResource(R.string.settings_dock_enabled_sub),
+                    checked = activeDock.enabled,
+                    onCheckedChange = { onUpdateDock(activeDock.copy(enabled = it)) }
+                )
+                SettingsInsetDivider()
                 SettingsSliderRow(
                     label = stringResource(R.string.settings_dock_count),
                     value = activeDock.maxSlots,

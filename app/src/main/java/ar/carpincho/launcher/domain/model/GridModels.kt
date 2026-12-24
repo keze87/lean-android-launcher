@@ -360,6 +360,7 @@ fun resolveEffectiveDockPlacement(
 
 @Immutable
 data class DockConfig(
+    val enabled: Boolean = true,
     val maxSlots: Int = 5,
     val iconSizeDp: Int = 60,
     val showLabels: Boolean = false,

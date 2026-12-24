@@ -179,6 +179,7 @@ object LauncherDimens {
      */
     fun computeSnackbarBottomPaddingDp(dockConfig: DockConfig, fontScale: Float = 1f): Int {
         val normalized = dockConfig.normalized()
+        if (!normalized.enabled) return 24
         val labelExtra = if (normalized.showLabels) (20f * fontScale.coerceAtLeast(1f)).toInt() else 0
         return normalized.iconSizeDp + normalized.paddingTopDp + normalized.paddingBottomDp + 24 + labelExtra
     }

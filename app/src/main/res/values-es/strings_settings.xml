@@ -58,6 +58,8 @@
 
     <!-- Pages & Dock -->
     <string name="settings_dock_section">Dock persistente (%1$s)</string>
+    <string name="settings_dock_enabled">Mostrar dock</string>
+    <string name="settings_dock_enabled_sub">Muestra la barra persistente del dock en la pantalla de inicio</string>
     <string name="settings_dock_count">Cantidad de apps en dock</string>
     <string name="settings_dock_icon_size">Tamaño de íconos del dock</string>
     <string name="settings_dock_padding_top">Padding superior del dock</string>
