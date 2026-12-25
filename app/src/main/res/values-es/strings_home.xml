@@ -88,6 +88,8 @@
     <string name="toast_dock_full_or_exists">El dock ya está completo o la app ya está fijada</string>
     <string name="toast_dock_item_full_or_exists">El dock ya está completo o ese ítem ya está fijado</string>
     <string name="toast_edit_disabled_compact_landscape">Rotá a vertical para reorganizar los íconos</string>
+    <string name="search_recent_and_suggested">Recientes y sugeridas</string>
+    <string name="search_results_count">Resultados (%1$d)</string>
 
     <!-- App Search Overlay -->
     <string name="search_app_placeholder">Buscar aplicación…</string>

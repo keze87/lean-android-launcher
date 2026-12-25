@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -46,7 +45,6 @@ import ar.carpincho.launcher.ui.components.Icons
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -69,7 +67,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -119,19 +116,11 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import ar.carpincho.launcher.data.weather.DeviceLocationProvider
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
 import ar.carpincho.launcher.ui.components.GlassBackdropState
 import ar.carpincho.launcher.ui.components.LocalGlassBackdropState
-import ar.carpincho.launcher.ui.components.LocalHighContrastText
 import ar.carpincho.launcher.ui.components.LocalReducedGlassEffects
-import ar.carpincho.launcher.ui.components.LocalReducedMotion
-import ar.carpincho.launcher.ui.components.rememberSystemEffectsState
 import ar.carpincho.launcher.ui.theme.CarpinchoBrandPalette
-import ar.carpincho.launcher.ui.theme.carpinchoFilterChipColors
 import kotlinx.coroutines.delay
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 internal const val SETTINGS_HOME_BOTTOM_PADDING_DP = 96
 

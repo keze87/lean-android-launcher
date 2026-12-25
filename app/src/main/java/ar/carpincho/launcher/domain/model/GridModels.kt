@@ -394,6 +394,18 @@ sealed interface DockItem {
     ) : DockItem
 }
 
+/**
+ * Convierte una carpeta del dock en GridItem.FolderItem conservando coverAppKey en todos los accesos (click y teclado).
+ */
+fun DockItem.DockFolder.toFolderItem(): GridItem.FolderItem = GridItem.FolderItem(
+    id = id,
+    name = name,
+    appKeys = appKeys,
+    col = 0,
+    row = 0,
+    coverAppKey = coverAppKey
+)
+
 fun resolveEffectiveCoverAppKey(appKeys: List<String>, coverAppKey: String?): String? =
     coverAppKey?.takeIf { it.isNotBlank() && it in appKeys }
 

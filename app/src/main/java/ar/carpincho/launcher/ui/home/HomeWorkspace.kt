@@ -54,7 +54,6 @@ import ar.carpincho.launcher.domain.model.AppearanceConfig
 import ar.carpincho.launcher.domain.model.GridConfig
 import ar.carpincho.launcher.domain.model.HomePageModel
 import ar.carpincho.launcher.domain.model.InstalledApp
-import ar.carpincho.launcher.domain.model.LayoutProfile
 import ar.carpincho.launcher.domain.model.WeatherState
 import ar.carpincho.launcher.domain.model.WeatherWidgetConfig
 import ar.carpincho.launcher.ui.components.Icons

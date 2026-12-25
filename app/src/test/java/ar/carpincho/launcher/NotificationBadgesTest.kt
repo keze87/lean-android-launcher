@@ -54,6 +54,7 @@ class NotificationBadgesTest {
     }
 
     @Test
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     fun `NotificationBadgeStore emite solo cuando cambia el conteo del paquete o carpeta observada`() = runTest {
         NotificationBadgeStore.clear()
         val appEmissions = mutableListOf<Int>()

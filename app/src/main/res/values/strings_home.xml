@@ -88,6 +88,8 @@
     <string name="toast_dock_full_or_exists">Dock is full or this app is already pinned</string>
     <string name="toast_dock_item_full_or_exists">Dock is full or this item is already pinned</string>
     <string name="toast_edit_disabled_compact_landscape">Rotate to portrait to rearrange items</string>
+    <string name="search_recent_and_suggested">Recent and suggested</string>
+    <string name="search_results_count">Results (%1$d)</string>
 
     <!-- App Search Overlay -->
     <string name="search_app_placeholder">Search application…</string>

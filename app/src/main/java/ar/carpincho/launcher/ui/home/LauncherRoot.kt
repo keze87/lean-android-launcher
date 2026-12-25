@@ -10,31 +10,13 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.rememberSplineBasedDecay
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -43,7 +25,6 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
@@ -52,29 +33,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import ar.carpincho.launcher.ui.components.Icons
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
@@ -88,14 +52,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.key.Key
@@ -104,52 +63,28 @@ import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.util.VelocityTracker
-import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
-import ar.carpincho.launcher.R
-import ar.carpincho.launcher.data.apps.AppRepository
-import ar.carpincho.launcher.data.apps.IconLoadPriority
 import ar.carpincho.launcher.data.apps.AdaptiveIconCache
 import ar.carpincho.launcher.data.apps.buildPrewarmRequests
 import ar.carpincho.launcher.data.persistence.SystemWallpaperBootMirror
 import ar.carpincho.launcher.domain.grid.GridEngine
-import ar.carpincho.launcher.domain.model.AppearanceConfig
 import ar.carpincho.launcher.domain.model.GridItem
 import ar.carpincho.launcher.domain.model.HomeGestureAction
-import ar.carpincho.launcher.domain.model.IconShape
-import ar.carpincho.launcher.domain.model.InstalledApp
+import ar.carpincho.launcher.domain.model.toFolderItem
 import ar.carpincho.launcher.domain.model.AppSortMode
 import ar.carpincho.launcher.domain.model.SurfaceStyle
-import ar.carpincho.launcher.state.AddAppOutcome
-import ar.carpincho.launcher.ui.components.AppContextMenuSheet
-import ar.carpincho.launcher.ui.components.AppIconTile
-import ar.carpincho.launcher.ui.components.FolderContextMenuSheet
 import ar.carpincho.launcher.ui.components.IconThemeColors
 import ar.carpincho.launcher.ui.components.LocalIconThemeColors
-import ar.carpincho.launcher.ui.components.CarpinchoEmptyStateCard
-import ar.carpincho.launcher.ui.components.EmptyStateKind
 import ar.carpincho.launcher.ui.components.FolderAnchorBoundsPx
-import ar.carpincho.launcher.ui.components.FolderOverlay
-import ar.carpincho.launcher.ui.components.LauncherGlassDialogOverlay
 import ar.carpincho.launcher.ui.components.GlassBackdropState
-import ar.carpincho.launcher.ui.components.GlassBackdropZone
-import ar.carpincho.launcher.ui.components.GlassContentKind
-import ar.carpincho.launcher.ui.components.GlassSurfaceContainer
-import ar.carpincho.launcher.ui.components.LauncherMotionTokens
 import ar.carpincho.launcher.ui.components.LocalGlassBackdropState
 import ar.carpincho.launcher.ui.components.buildSharedBackdropBlurRenderEffect
 import ar.carpincho.launcher.ui.components.LocalHighContrastText
@@ -157,21 +92,11 @@ import ar.carpincho.launcher.ui.components.LocalReducedGlassEffects
 import ar.carpincho.launcher.ui.components.LocalReducedMotion
 import ar.carpincho.launcher.ui.components.rememberSystemEffectsState
 import ar.carpincho.launcher.ui.components.LocalScrollableWidgetTouchHandler
-import ar.carpincho.launcher.ui.components.FolderTargetOption
 import ar.carpincho.launcher.ui.components.computeFolderOverlayLayoutSpec
-import ar.carpincho.launcher.ui.search.AppSearchOverlay
-import ar.carpincho.launcher.ui.settings.SettingsActivity
-import ar.carpincho.launcher.ui.settings.SettingsDestination
-import ar.carpincho.launcher.ui.weather.WeatherDetailSheet
-import ar.carpincho.launcher.ui.widgets.WidgetPickerSheet
 import ar.carpincho.launcher.widgets.WidgetProviderOption
-import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -580,14 +505,7 @@ fun LauncherRoot(
                     dockItems.filterIsInstance<ar.carpincho.launcher.domain.model.DockItem.DockFolder>()
                         .firstOrNull { it.id == folderId }
                         ?.let { df ->
-                            GridItem.FolderItem(
-                                id = df.id,
-                                name = df.name,
-                                appKeys = df.appKeys,
-                                col = 0,
-                                row = 0,
-                                coverAppKey = df.coverAppKey
-                            )
+                            df.toFolderItem()
                         }
                 } else {
                     displayPages.firstOrNull { it.id == pageId }

@@ -449,7 +449,11 @@ fun AppSearchOverlay(
                 Spacer(modifier = Modifier.height(14.dp))
 
                 Text(
-                    text = if (query.isBlank()) "Recientes y sugeridas" else "Resultados (${results.size})",
+                    text = if (query.isBlank()) {
+                        stringResource(R.string.search_recent_and_suggested)
+                    } else {
+                        stringResource(R.string.search_results_count, results.size)
+                    },
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.86f)
                 )

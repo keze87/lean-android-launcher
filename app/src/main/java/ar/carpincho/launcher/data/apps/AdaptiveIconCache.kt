@@ -29,9 +29,7 @@ import android.graphics.drawable.Drawable
 import android.os.Process
 import android.os.Trace
 import android.os.UserManager
-import androidx.annotation.RequiresApi
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import ar.carpincho.launcher.BuildConfig
 import ar.carpincho.launcher.TrimMemoryListener

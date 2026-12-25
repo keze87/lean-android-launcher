@@ -7,7 +7,6 @@ package ar.carpincho.launcher
 
 import android.app.Activity
 import android.content.Intent
-import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Bundle
@@ -28,7 +27,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ar.carpincho.launcher.data.persistence.SystemWallpaperBootMirror
-import ar.carpincho.launcher.ui.home.LauncherDimens
 import ar.carpincho.launcher.ui.home.LauncherRoot
 import ar.carpincho.launcher.ui.home.isInitialWorkspaceReady
 import ar.carpincho.launcher.ui.resolveEffectiveOrientation

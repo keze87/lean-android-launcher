@@ -85,6 +85,7 @@ import kotlin.math.roundToInt
 import ar.carpincho.launcher.data.apps.IconLoadPriority
 import ar.carpincho.launcher.data.apps.IconLoader
 import ar.carpincho.launcher.domain.model.WindowSpec
+import ar.carpincho.launcher.domain.model.toFolderItem
 import ar.carpincho.launcher.domain.model.AppSortMode
 import ar.carpincho.launcher.domain.model.AppearanceConfig
 import ar.carpincho.launcher.domain.model.DockConfig
@@ -676,13 +677,7 @@ fun PersistentDock(
                                                 when (keyEvent.key) {
                                                     Key.Enter, Key.NumPadEnter, Key.DirectionCenter, Key.Spacebar -> {
                                                         onOpenDockFolder(
-                                                            GridItem.FolderItem(
-                                                                id = item.id,
-                                                                name = item.name,
-                                                                appKeys = item.appKeys,
-                                                                col = 0,
-                                                                row = 0
-                                                            ),
+                                                            item.toFolderItem(),
                                                             dockFolderAnchorHolder[0]
                                                         )
                                                         true
@@ -730,14 +725,7 @@ fun PersistentDock(
                                                 onLongClickLabel = "Opciones de carpeta ${item.name}",
                                                 onClick = {
                                                     onOpenDockFolder(
-                                                        GridItem.FolderItem(
-                                                            id = item.id,
-                                                            name = item.name,
-                                                            appKeys = item.appKeys,
-                                                            col = 0,
-                                                            row = 0,
-                                                            coverAppKey = item.coverAppKey
-                                                        ),
+                                                        item.toFolderItem(),
                                                         dockFolderAnchorHolder[0]
                                                     )
                                                 },

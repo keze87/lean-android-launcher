@@ -57,6 +57,7 @@ class ExpandedPagesConsistencyTest {
         }
     )
 
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     private fun TestScope.createCoordinator(
         initial: LauncherPersistedState,
         apps: List<InstalledApp> = emptyList(),
