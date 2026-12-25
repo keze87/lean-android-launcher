@@ -479,7 +479,7 @@ fun FolderOverlay(
                     draftName = draftName,
                     isEditMode = isEditMode,
                     isEditingName = isEditingName,
-                    surfaceStyle = appearance.surfaceStyle,
+                    appearance = appearance,
                     onDraftNameChange = { draftName = it },
                     onStartEditName = { isEditingName = true },
                     onSaveName = {
@@ -887,14 +887,20 @@ private fun FolderOverlayHeader(
     draftName: String,
     isEditMode: Boolean,
     isEditingName: Boolean,
-    surfaceStyle: SurfaceStyle,
+    appearance: AppearanceConfig,
     onDraftNameChange: (String) -> Unit,
     onStartEditName: () -> Unit,
     onSaveName: () -> Unit,
     onAddAppClick: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    if (isEditMode && isEditingName) {
+    if (isEditingName) {
+        val renameFocusRequester = remember { FocusRequester() }
+        val keyboardController = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+        LaunchedEffect(Unit) {
+            renameFocusRequester.requestFocus()
+            keyboardController?.show()
+        }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -906,7 +912,10 @@ private fun FolderOverlayHeader(
                 value = draftName,
                 onValueChange = onDraftNameChange,
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardOptions = KeyboardOptions(
+                    capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Sentences,
+                    imeAction = ImeAction.Done
+                ),
                 keyboardActions = KeyboardActions(onDone = { onSaveName() }),
                 shape = RoundedCornerShape(20.dp),
                 colors = OutlinedTextFieldDefaults.colors(
@@ -916,10 +925,17 @@ private fun FolderOverlayHeader(
                     unfocusedBorderColor = Color.White.copy(alpha = 0.45f),
                     cursorColor = Color.White
                 ),
-                modifier = Modifier.weight(1f)
+                modifier = Modifier
+                    .weight(1f)
+                    .focusRequester(renameFocusRequester)
             )
-            HeaderActionPill(surfaceStyle = surfaceStyle, onClick = onSaveName) {
-                Icon(Icons.Rounded.Check, contentDescription = stringResource(R.string.folder_save_name_desc), tint = Color.White, modifier = Modifier.size(18.dp))
+            HeaderActionPill(appearance = appearance, onClick = onSaveName) {
+                Icon(
+                    Icons.Rounded.Check,
+                    contentDescription = stringResource(R.string.folder_save_name_desc),
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(18.dp)
+                )
             }
         }
     } else {
@@ -936,10 +952,7 @@ private fun FolderOverlayHeader(
                     .align(Alignment.Center)
                     .padding(horizontal = sideReservation)
                     .clip(RoundedCornerShape(16.dp))
-                    .then(
-                        if (isEditMode) Modifier.clickable(onClick = onStartEditName)
-                        else Modifier
-                    )
+                    .clickable(onClick = onStartEditName)
                     .padding(horizontal = 8.dp, vertical = 4.dp)
             ) {
                 Text(
@@ -957,27 +970,35 @@ private fun FolderOverlayHeader(
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center
                 )
-                if (isEditMode) {
-                    Spacer(modifier = Modifier.size(6.dp))
-                    Icon(
-                        imageVector = Icons.Rounded.Edit,
-                        contentDescription = stringResource(R.string.folder_rename_desc),
-                        tint = Color.White.copy(alpha = 0.88f),
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
+                Spacer(modifier = Modifier.size(6.dp))
+                Icon(
+                    imageVector = Icons.Rounded.Edit,
+                    contentDescription = stringResource(R.string.folder_rename_desc),
+                    tint = Color.White.copy(alpha = 0.88f),
+                    modifier = Modifier.size(18.dp)
+                )
             }
             Row(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier.align(Alignment.CenterEnd)
             ) {
                 if (isEditMode) {
-                    HeaderActionPill(surfaceStyle = surfaceStyle, onClick = onAddAppClick) {
-                        Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.folder_add_app_desc), tint = Color.White, modifier = Modifier.size(18.dp))
+                    HeaderActionPill(appearance = appearance, onClick = onAddAppClick) {
+                        Icon(
+                            Icons.Rounded.Add,
+                            contentDescription = stringResource(R.string.folder_add_app_desc),
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(18.dp)
+                        )
                     }
                 }
-                HeaderActionPill(surfaceStyle = surfaceStyle, onClick = onDismiss) {
-                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.folder_close_desc), tint = Color.White, modifier = Modifier.size(18.dp))
+                HeaderActionPill(appearance = appearance, onClick = onDismiss) {
+                    Icon(
+                        Icons.Rounded.Close,
+                        contentDescription = stringResource(R.string.folder_close_desc),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(18.dp)
+                    )
                 }
             }
         }
@@ -986,26 +1007,20 @@ private fun FolderOverlayHeader(
 
 @Composable
 private fun HeaderActionPill(
-    surfaceStyle: SurfaceStyle,
+    appearance: AppearanceConfig,
     onClick: () -> Unit,
     content: @Composable () -> Unit
 ) {
-    val containerColor = when (surfaceStyle) {
-        SurfaceStyle.LIQUID_CRYSTAL -> Color.White.copy(alpha = 0.20f)
-        SurfaceStyle.FROSTED -> Color.White.copy(alpha = 0.14f)
-        SurfaceStyle.STANDARD -> Color.Black.copy(alpha = 0.34f)
-    }
-    val border = when (surfaceStyle) {
-        SurfaceStyle.LIQUID_CRYSTAL -> BorderStroke(1.dp, Color.White.copy(alpha = 0.52f))
-        SurfaceStyle.FROSTED -> BorderStroke(1.dp, Color.White.copy(alpha = 0.30f))
-        SurfaceStyle.STANDARD -> null
-    }
-    Surface(
-        onClick = onClick,
+    GlassSurfaceContainer(
+        appearance = appearance,
+        opacityPercent = appearance.folderOpacityPercent,
         shape = CircleShape,
-        color = containerColor,
-        border = border,
-        modifier = Modifier.size(48.dp)
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
+        modifier = Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .clickable(onClick = onClick)
     ) {
         Box(contentAlignment = Alignment.Center) {
             content()

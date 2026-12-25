@@ -856,7 +856,7 @@ private fun WallpaperPreferencesColumn(
     LazyColumn(
         state = listState,
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 28.dp)
+        contentPadding = PaddingValues(top = 8.dp, bottom = 28.dp)
     ) {
 
         item { SettingsSectionHeader(stringResource(R.string.wallpaper_rotation_section)) }

@@ -15,6 +15,8 @@
     <string name="settings_gestures_title">Gestures</string>
     <string name="settings_appearance_title">Appearance</string>
     <string name="settings_wallpapers_title">Wallpapers</string>
+    <string name="settings_wallpaper_prefs_title">Wallpaper settings</string>
+    <string name="settings_wallpaper_prefs_summary">Rotation, parallax, API key and storage</string>
     <string name="settings_weather_title">Weather &amp; clock</string>
     <string name="settings_hidden_apps_title">Hidden apps</string>
     <string name="settings_privacy_title">Privacy &amp; search</string>

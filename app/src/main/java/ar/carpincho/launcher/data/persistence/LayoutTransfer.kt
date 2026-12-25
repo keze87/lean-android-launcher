@@ -37,8 +37,9 @@ object LayoutTransfer {
 
     /**
      * Devuelve el estado actual con el layout importado, o null si el JSON no es válido.
-     * Se descartan los widgets nativos (su appWidgetId solo vale en el dispositivo de origen) y se
-     * conservan clima, fondos y recientes del dispositivo actual.
+     * Se descartan los widgets nativos (su appWidgetId solo vale en el dispositivo de origen),
+     * se fusionan las preferencias portables de fondo y clima, y se preservan credenciales,
+     * archivos locales, ciudad y recientes del dispositivo actual.
      */
     fun import(raw: String, current: LauncherPersistedState): LauncherPersistedState? {
         val imported = LauncherStateSerializer.fromJsonOrNull(raw) ?: return null
@@ -48,6 +49,23 @@ object LayoutTransfer {
         val cleanExpandedPages = imported.expandedPages?.map { page ->
             page.copy(items = page.items.filterNot { it is GridItem.NativeWidgetItem }.toImmutableList())
         }
+        val mergedWallpaper = imported.wallpaperConfig.copy(
+            filter = imported.wallpaperConfig.filter.copy(
+                apiKey = current.wallpaperConfig.filter.apiKey,
+                seed = current.wallpaperConfig.filter.seed
+            ),
+            defaultWallpaperUri = current.wallpaperConfig.defaultWallpaperUri,
+            favoriteWallpaperUris = current.wallpaperConfig.favoriteWallpaperUris,
+            currentWallpaperUrl = imported.wallpaperConfig.currentWallpaperUrl
+                .takeIf(::isRemoteHttpsUrl)
+                ?: current.wallpaperConfig.currentWallpaperUrl,
+            sourceWallpaperUrl = imported.wallpaperConfig.sourceWallpaperUrl
+                .takeIf(::isRemoteHttpsUrl)
+                ?: current.wallpaperConfig.sourceWallpaperUrl
+        )
+        val mergedWeather = imported.weatherConfig.copy(
+            city = current.weatherConfig.city
+        )
         return GridEngine.sanitizeStateInvariants(
             current.copy(
                 pages = cleanPages,
@@ -61,7 +79,9 @@ object LayoutTransfer {
                 appLaunchCounts = imported.appLaunchCounts,
                 appearance = imported.appearance,
                 gestures = imported.gestures,
-                trackAppUsageStats = imported.trackAppUsageStats
+                trackAppUsageStats = imported.trackAppUsageStats,
+                wallpaperConfig = mergedWallpaper,
+                weatherConfig = mergedWeather
             )
         )
     }

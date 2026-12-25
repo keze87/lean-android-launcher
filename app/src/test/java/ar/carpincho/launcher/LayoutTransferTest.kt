@@ -123,4 +123,64 @@ class LayoutTransferTest {
         assertFalse("El JSON exportado no debe incluir rutas file:// locales", exported.contains("file://"))
         assertFalse("WallhavenFilter.toString tampoco debe exponer la API key", state.wallpaperConfig.filter.toString().contains("super-secret-api-key-123"))
     }
+
+    @Test
+    fun `importar restaura ajustes portables de fondo y clima preservando ciudad y credenciales locales`() {
+        val current = LauncherPersistedState(
+            wallpaperConfig = WallpaperConfig(
+                autoRotateMinutes = 0,
+                enableParallax = true,
+                filter = WallhavenFilter(query = "old", apiKey = "local-key-999", seed = "seed-local"),
+                defaultWallpaperUri = "file:///local/default.jpg",
+                favoriteWallpaperUris = setOf("file:///local/fav.jpg")
+            ),
+            weatherConfig = WeatherWidgetConfig(
+                city = "Salta",
+                useFahrenheit = false,
+                use24HourFormat = true
+            )
+        )
+        val source = LauncherPersistedState(
+            wallpaperConfig = WallpaperConfig(
+                autoRotateMinutes = 30,
+                autoRotateUnmeteredOnly = true,
+                enableParallax = false,
+                enableTiltParallax = true,
+                enableSinglePageScrollParallax = false,
+                useSystemWallpaper = true,
+                filter = WallhavenFilter(query = "carpincho", apiKey = "other-key", seed = "other-seed"),
+                defaultWallpaperUri = "file:///other/default.jpg",
+                currentWallpaperUrl = "https://w.wallhaven.cc/full/ab/wallhaven-ab.jpg"
+            ),
+            weatherConfig = WeatherWidgetConfig(
+                city = "Córdoba",
+                useFahrenheit = true,
+                use24HourFormat = false
+            )
+        )
+
+        val exported = LayoutTransfer.export(source)
+        val restored = LayoutTransfer.import(exported, current)!!
+
+        // Ajustes portables del fondo sí se restauran
+        assertEquals(30, restored.wallpaperConfig.autoRotateMinutes)
+        assertTrue(restored.wallpaperConfig.autoRotateUnmeteredOnly)
+        assertFalse(restored.wallpaperConfig.enableParallax)
+        assertTrue(restored.wallpaperConfig.enableTiltParallax)
+        assertFalse(restored.wallpaperConfig.enableSinglePageScrollParallax)
+        assertTrue(restored.wallpaperConfig.useSystemWallpaper)
+        assertEquals("carpincho", restored.wallpaperConfig.filter.query)
+        assertEquals("https://w.wallhaven.cc/full/ab/wallhaven-ab.jpg", restored.wallpaperConfig.currentWallpaperUrl)
+
+        // Datos locales del dispositivo se preservan
+        assertEquals("local-key-999", restored.wallpaperConfig.filter.apiKey)
+        assertEquals("seed-local", restored.wallpaperConfig.filter.seed)
+        assertEquals("file:///local/default.jpg", restored.wallpaperConfig.defaultWallpaperUri)
+        assertEquals(setOf("file:///local/fav.jpg"), restored.wallpaperConfig.favoriteWallpaperUris)
+
+        // Clima portable se restaura pero la ciudad local se conserva
+        assertEquals("Salta", restored.weatherConfig.city)
+        assertTrue(restored.weatherConfig.useFahrenheit)
+        assertFalse(restored.weatherConfig.use24HourFormat)
+    }
 }

@@ -420,6 +420,15 @@ fun SettingsHomeContent(
                 )
                 SettingsInsetDivider(startIndent = 72.dp)
                 SettingsCategoryRow(
+                    icon = Icons.Rounded.Tune,
+                    title = stringResource(R.string.settings_wallpaper_prefs_title),
+                    summary = stringResource(R.string.settings_wallpaper_prefs_summary),
+                    selected = false,
+                    showTrailingChevron = showTrailingChevrons,
+                    onClick = { onNavigateToTarget(SettingsDestination.WALLPAPERS, WallpaperHubTab.SETTINGS, null) }
+                )
+                SettingsInsetDivider(startIndent = 72.dp)
+                SettingsCategoryRow(
                     icon = Icons.Rounded.WbSunny,
                     title = stringResource(R.string.settings_weather_title),
                     summary = SettingsSummaryFormatter.weatherSummary(state.weatherConfig),
