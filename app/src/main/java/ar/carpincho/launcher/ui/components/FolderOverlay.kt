@@ -312,11 +312,6 @@ fun FolderOverlay(
     onDismiss: () -> Unit
 ) {
     var isEditingName by remember { mutableStateOf(false) }
-    val notificationCounts = if (appearance.showNotificationBadges) {
-        ar.carpincho.launcher.data.notifications.NotificationBadgeStore.counts.collectAsStateWithLifecycle().value
-    } else {
-        emptyMap()
-    }
     var draftName by remember(folder.name) { mutableStateOf(folder.name) }
     var showAddAppPicker by remember { mutableStateOf(false) }
     var menuForKey by remember { mutableStateOf<String?>(null) }
@@ -620,11 +615,9 @@ fun FolderOverlay(
                                             }
                                         }
                                     } else if (appearance.showNotificationBadges) {
-                                        NotificationBadgeDot(
-                                            count = ar.carpincho.launcher.domain.model.NotificationBadgeHelper.countForComponentKey(
-                                                notificationCounts,
-                                                key
-                                            ),
+                                        AppNotificationBadgeDot(
+                                            componentKey = key,
+                                            enabled = true,
                                             modifier = Modifier.align(Alignment.TopEnd)
                                         )
                                     }

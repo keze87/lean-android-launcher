@@ -510,6 +510,7 @@ class AdaptiveIconCache(context: Context) : TrimMemoryListener, IconLoader {
         isLowRam = isLowRam,
         maxConcurrency = loaderParallelism,
         ioDispatcher = ioDispatcher,
+        diskWriteDispatcher = Dispatchers.IO.limitedParallelism(1),
         onEvictAuxiliaryCaches = ::clearMaskCache,
         diskStore = diskStore,
         encodeForDisk = null,
@@ -558,17 +559,6 @@ class AdaptiveIconCache(context: Context) : TrimMemoryListener, IconLoader {
         val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts) ?: return null
         decoded.prepareToDraw()
         return decoded.asImageBitmap()
-    }
-
-    private fun toHardwareImmutableOrSelf(softwareBitmap: Bitmap): Bitmap {
-        val hw = runCatching { softwareBitmap.copy(Bitmap.Config.HARDWARE, false) }.getOrNull()
-        if (hw != null) {
-            hw.prepareToDraw()
-            softwareBitmap.recycle()
-            return hw
-        }
-        softwareBitmap.prepareToDraw()
-        return softwareBitmap
     }
 
     fun metricsSnapshot(): IconMetricsSnapshot = engine.metricsSnapshot()
@@ -871,23 +861,48 @@ class AdaptiveIconCache(context: Context) : TrimMemoryListener, IconLoader {
                     sizePx = params.sizePx
                 )
                 val sizeKb = (renderedResult.bitmap.allocationByteCount / 1024).coerceAtLeast(1)
-                val diskBytes = if (!renderedResult.isFallback) {
-                    val out = ByteArrayOutputStream(8192)
-                    if (renderedResult.bitmap.compress(Bitmap.CompressFormat.WEBP_LOSSLESS, 100, out)) {
-                        out.toByteArray()
-                    } else {
-                        null
+                val softwareBitmap = renderedResult.bitmap
+                val hwBitmap = runCatching { softwareBitmap.copy(Bitmap.Config.HARDWARE, false) }.getOrNull()
+                val finalBitmap = if (hwBitmap != null) {
+                    hwBitmap.prepareToDraw()
+                    hwBitmap
+                } else {
+                    softwareBitmap.prepareToDraw()
+                    softwareBitmap
+                }
+                val ownsSoftwareBitmap = hwBitmap != null
+                val encodeAsync: (() -> ByteArray?)? = if (!renderedResult.isFallback) {
+                    {
+                        if (softwareBitmap.isRecycled) {
+                            null
+                        } else {
+                            val out = ByteArrayOutputStream(8192)
+                            if (softwareBitmap.compress(Bitmap.CompressFormat.WEBP_LOSSLESS, 100, out)) {
+                                out.toByteArray()
+                            } else {
+                                null
+                            }
+                        }
                     }
                 } else {
                     null
                 }
-                val finalBitmap = toHardwareImmutableOrSelf(renderedResult.bitmap)
+                val discardDiskWrite: (() -> Unit)? = if (ownsSoftwareBitmap) {
+                    {
+                        if (!softwareBitmap.isRecycled) {
+                            softwareBitmap.recycle()
+                        }
+                    }
+                } else {
+                    null
+                }
                 RenderedIcon(
                     value = finalBitmap.asImageBitmap(),
                     profile = renderedResult.profile,
                     sizeKb = sizeKb,
                     isFallback = renderedResult.isFallback,
-                    diskBytes = diskBytes
+                    encodeForDiskAsync = encodeAsync,
+                    onDiscardDiskWrite = discardDiskWrite
                 )
             }
         }

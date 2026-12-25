@@ -16,6 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -151,5 +152,83 @@ class IconDiskCacheTest {
         // Promovido a memoria
         assertNotNull(engine2.getCached("com.warm/.Main", IconShape.SQUIRCLE, false, 0, 0, 0, 192))
         engine2.close()
+    }
+
+    @Test
+    fun `escritura en disco asincrona no bloquea loadIconResult y limpia recursos en fallback`() = runTest {
+        val dir = tempFolder.newFolder("cache-async-disk")
+        val disk = FileIconDiskCache(cacheDir = dir, maxSizeBytes = 1024L * 1024L)
+        val writeGate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val writeFinished = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val discarded = AtomicInteger(0)
+        val encoded = AtomicInteger(0)
+
+        val engine = IconPipelineEngine<String>(
+            cacheSizeKb = 1024,
+            isLowRam = false,
+            maxConcurrency = 2,
+            ioDispatcher = Dispatchers.Default.limitedParallelism(2),
+            diskWriteDispatcher = kotlinx.coroutines.Dispatchers.IO.limitedParallelism(1),
+            diskStore = disk,
+            encodeForDisk = null,
+            decodeFromDisk = { it.toString(Charsets.UTF_8) },
+            diskKeyProvider = { params, _ ->
+                key(componentKey = params.componentKey, sizeBucketPx = params.sizePx)
+            },
+            renderFn = { params ->
+                if (params.componentKey.startsWith("com.fallback/")) {
+                    RenderedIcon(
+                        value = "fallback",
+                        profile = IconAppearanceProfile.LEGACY_USES_BG_FALLBACK,
+                        sizeKb = 16,
+                        isFallback = true,
+                        encodeForDiskAsync = {
+                            encoded.incrementAndGet()
+                            "fallback".toByteArray(Charsets.UTF_8)
+                        },
+                        onDiscardDiskWrite = { discarded.incrementAndGet() }
+                    )
+                } else {
+                    RenderedIcon(
+                        value = "bmp-${params.componentKey}",
+                        profile = IconAppearanceProfile.THEME_INDEPENDENT,
+                        sizeKb = 16,
+                        encodeForDiskAsync = {
+                            kotlinx.coroutines.runBlocking { writeGate.await() }
+                            encoded.incrementAndGet()
+                            val bytes = "bmp-${params.componentKey}".toByteArray(Charsets.UTF_8)
+                            writeFinished.complete(Unit)
+                            bytes
+                        },
+                        onDiscardDiskWrite = { discarded.incrementAndGet() }
+                    )
+                }
+            }
+        )
+
+        // loadIconResult debe devolver Loaded ANTES de que writeGate se libere
+        val loaded = engine.loadIconResult("com.async/.Main", IconShape.SQUIRCLE, false, 0, 0, 0, 192)
+        assertTrue(loaded is IconResult.Loaded)
+        assertFalse(writeFinished.isCompleted)
+        assertEquals(0, discarded.get())
+
+        // Un fallback descarta inmediatamente el write pendiente sin codificar
+        val fb = engine.loadIconResult("com.fallback/.Main", IconShape.SQUIRCLE, false, 0, 0, 0, 192)
+        assertTrue(fb is IconResult.Fallback)
+        assertEquals(1, discarded.get())
+        assertEquals(0, encoded.get())
+
+        // Liberamos el gate y esperamos a que termine la escritura en background
+        writeGate.complete(Unit)
+        kotlinx.coroutines.withTimeout(3_000L) { writeFinished.await() }
+        // Pequeño respiro para que diskStore.put() y onDiscardDiskWrite() cierren el finally
+        kotlinx.coroutines.withTimeout(3_000L) {
+            while (disk.get(key("com.async/.Main", sizeBucketPx = 192)) == null || discarded.get() < 2) {
+                kotlinx.coroutines.delay(10L)
+            }
+        }
+        assertEquals(1, encoded.get())
+        assertEquals(2, discarded.get())
+        engine.close()
     }
 }

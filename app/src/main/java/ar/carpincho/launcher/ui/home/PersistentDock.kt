@@ -105,6 +105,7 @@ import ar.carpincho.launcher.ui.theme.WallpaperColorExtractor
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.collections.immutable.toImmutableList
 
 data class DockLayoutMetrics(
     val iconSizeDp: Float,
@@ -310,11 +311,6 @@ fun PersistentDock(
             ),
         contentAlignment = Alignment.Center
     ) {
-        val notificationCounts = if (appearance.showNotificationBadges) {
-            ar.carpincho.launcher.data.notifications.NotificationBadgeStore.counts.collectAsStateWithLifecycle().value
-        } else {
-            emptyMap()
-        }
         if (dockItems.isEmpty()) {
             val emptyHintContent: @Composable () -> Unit = {
                 Row(
@@ -800,38 +796,36 @@ fun PersistentDock(
                                         )
                                     }
                                 }
-                            } else if (appearance.showNotificationBadges) {
-                                val badgeCount = when (item) {
-                                    is DockItem.DockApp -> ar.carpincho.launcher.domain.model.NotificationBadgeHelper.countForComponentKey(
-                                        notificationCounts,
-                                        item.componentKey
-                                    )
-                                    is DockItem.DockFolder -> ar.carpincho.launcher.domain.model.NotificationBadgeHelper.countForFolder(
-                                        notificationCounts,
-                                        item.appKeys
-                                    )
+                            } else if (appearance.showNotificationBadges || isSuggested) {
+                                val suggestedFallback: (@Composable () -> Unit)? = if (isSuggested) {
+                                    {
+                                        Box(
+                                            modifier = Modifier
+                                                .padding(top = 2.dp, end = 4.dp)
+                                                .size(8.dp)
+                                                .clip(CircleShape)
+                                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.85f))
+                                                .border(1.dp, MaterialTheme.colorScheme.surface.copy(alpha = 0.9f), CircleShape)
+                                        )
+                                    }
+                                } else {
+                                    null
                                 }
-                                if (badgeCount > 0) {
-                                    ar.carpincho.launcher.ui.components.NotificationBadgeDot(count = badgeCount)
-                                } else if (isSuggested) {
-                                    Box(
-                                        modifier = Modifier
-                                            .padding(top = 2.dp, end = 4.dp)
-                                            .size(8.dp)
-                                            .clip(CircleShape)
-                                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.85f))
-                                            .border(1.dp, MaterialTheme.colorScheme.surface.copy(alpha = 0.9f), CircleShape)
+                                when (item) {
+                                    is DockItem.DockApp -> ar.carpincho.launcher.ui.components.AppNotificationBadgeDot(
+                                        componentKey = item.componentKey,
+                                        enabled = appearance.showNotificationBadges,
+                                        fallbackContent = suggestedFallback
                                     )
+                                    is DockItem.DockFolder -> {
+                                        val immutableKeys = remember(item.appKeys) { item.appKeys.toImmutableList() }
+                                        ar.carpincho.launcher.ui.components.FolderNotificationBadgeDot(
+                                            appKeys = immutableKeys,
+                                            enabled = appearance.showNotificationBadges,
+                                            fallbackContent = suggestedFallback
+                                        )
+                                    }
                                 }
-                            } else if (isSuggested) {
-                                Box(
-                                    modifier = Modifier
-                                        .padding(top = 2.dp, end = 4.dp)
-                                        .size(8.dp)
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.85f))
-                                        .border(1.dp, MaterialTheme.colorScheme.surface.copy(alpha = 0.9f), CircleShape)
-                                )
                             }
 
                             DropdownMenu(

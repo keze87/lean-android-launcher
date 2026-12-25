@@ -15,6 +15,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
@@ -28,6 +29,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 
@@ -475,8 +477,26 @@ data class RenderedIcon<V>(
     val profile: IconAppearanceProfile,
     val sizeKb: Int,
     val isFallback: Boolean = false,
-    val diskBytes: ByteArray? = null
+    val diskBytes: ByteArray? = null,
+    val encodeForDiskAsync: (() -> ByteArray?)? = null,
+    val onDiscardDiskWrite: (() -> Unit)? = null
 )
+
+private class PendingDiskWrite(
+    val packageName: String,
+    val pkgGen: Long,
+    val key: IconDiskKey,
+    val encode: () -> ByteArray?,
+    private val onDiscard: (() -> Unit)?
+) {
+    private val discarded = AtomicBoolean(false)
+
+    fun discardOnce() {
+        if (discarded.compareAndSet(false, true)) {
+            onDiscard?.invoke()
+        }
+    }
+}
 
 data class CachedIconEntry<V>(
     val value: V,
@@ -509,6 +529,7 @@ class IconPipelineEngine<V : Any>(
     private val encodeForDisk: ((V) -> ByteArray?)? = null,
     private val decodeFromDisk: ((ByteArray) -> V?)? = null,
     private val diskKeyProvider: ((IconRenderParams, IconAppearanceProfile?) -> IconDiskKey?)? = null,
+    diskWriteDispatcher: CoroutineDispatcher? = null,
     private val renderFn: suspend (IconRenderParams) -> RenderedIcon<V>
 ) {
     private val allowHighResBucket = !isLowRam
@@ -531,6 +552,41 @@ class IconPipelineEngine<V : Any>(
     private var prewarmJob: Job? = null
     @Volatile
     private var isClosed: Boolean = false
+
+    private val diskWriteScope: CoroutineScope? = if (diskWriteDispatcher != null && diskStore != null) {
+        CoroutineScope(SupervisorJob() + diskWriteDispatcher)
+    } else {
+        null
+    }
+    private val diskWriteChannel: Channel<PendingDiskWrite>? = if (diskWriteScope != null) {
+        Channel(
+            capacity = if (isLowRam) 24 else 64,
+            onUndeliveredElement = { it.discardOnce() }
+        )
+    } else {
+        null
+    }
+
+    init {
+        val scope = diskWriteScope
+        val channel = diskWriteChannel
+        if (scope != null && channel != null && diskStore != null) {
+            scope.launch {
+                for (task in channel) {
+                    try {
+                        if (!isClosed && generations.currentGeneration(task.packageName) == task.pkgGen) {
+                            val bytes = runCatching { task.encode() }.getOrNull()
+                            if (bytes != null && !isClosed && generations.currentGeneration(task.packageName) == task.pkgGen) {
+                                diskStore.put(task.key, bytes)
+                            }
+                        }
+                    } finally {
+                        task.discardOnce()
+                    }
+                }
+            }
+        }
+    }
 
     private val prewarmCeilingKb: Int =
         if (isLowRam) (cacheSizeKb * 60) / 100 else (cacheSizeKb * 75) / 100
@@ -729,10 +785,12 @@ class IconPipelineEngine<V : Any>(
                         generations.currentPaletteGeneration() == capturedPaletteGen
 
                     if (!pkgValid) {
+                        rendered.onDiscardDiskWrite?.invoke()
                         return@getOrLoad IconResult.Stale
                     }
                     if (rendered.isFallback) {
                         // Ojo al piojo: si falló el drawable y dibujamos glifo fallback, no envenenamos el caché ni el perfil
+                        rendered.onDiscardDiskWrite?.invoke()
                         recordFailureCooldown(cooldownKey)
                         return@getOrLoad IconResult.Fallback(rendered.value)
                     }
@@ -742,14 +800,42 @@ class IconPipelineEngine<V : Any>(
                         val encoder = encodeForDisk
                         val diskKeyForWrite = diskKeyProvider?.invoke(params, rendered.profile)
                         if (diskStore != null && diskKeyForWrite != null) {
-                            val bytes = rendered.diskBytes
-                                ?: encoder?.let { runCatching { it.invoke(rendered.value) }.getOrNull() }
-                            if (bytes != null) {
-                                diskStore.put(diskKeyForWrite, bytes)
+                            val asyncChannel = diskWriteChannel
+                            val pendingEncode: (() -> ByteArray?)? = rendered.encodeForDiskAsync
+                                ?: rendered.diskBytes?.let { cached -> { cached } }
+                                ?: encoder?.let { enc -> { enc.invoke(rendered.value) } }
+                            if (pendingEncode != null) {
+                                if (asyncChannel != null) {
+                                    val task = PendingDiskWrite(
+                                        packageName = pkg,
+                                        pkgGen = pkgGen,
+                                        key = diskKeyForWrite,
+                                        encode = pendingEncode,
+                                        onDiscard = rendered.onDiscardDiskWrite
+                                    )
+                                    val sent = asyncChannel.trySend(task).isSuccess
+                                    if (!sent) {
+                                        task.discardOnce()
+                                    }
+                                } else {
+                                    try {
+                                        val bytes = runCatching { pendingEncode() }.getOrNull()
+                                        if (bytes != null) {
+                                            diskStore.put(diskKeyForWrite, bytes)
+                                        }
+                                    } finally {
+                                        rendered.onDiscardDiskWrite?.invoke()
+                                    }
+                                }
+                            } else {
+                                rendered.onDiscardDiskWrite?.invoke()
                             }
+                        } else {
+                            rendered.onDiscardDiskWrite?.invoke()
                         }
                         IconResult.Loaded(rendered.value)
                     } else {
+                        rendered.onDiscardDiskWrite?.invoke()
                         IconResult.Stale
                     }
                 }
@@ -1030,6 +1116,8 @@ class IconPipelineEngine<V : Any>(
 
     fun close() {
         isClosed = true
+        diskWriteChannel?.close()
+        diskWriteScope?.cancel()
         synchronized(prewarmLock) {
             prewarmJob?.cancel()
             prewarmJob = null

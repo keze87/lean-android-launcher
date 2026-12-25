@@ -262,11 +262,6 @@ fun HomeGridPage(
             ),
         contentAlignment = Alignment.TopCenter
     ) {
-        val notificationCounts = if (appearance.showNotificationBadges) {
-            ar.carpincho.launcher.data.notifications.NotificationBadgeStore.counts.collectAsStateWithLifecycle().value
-        } else {
-            emptyMap()
-        }
         val boundedMaxWidth = if (homeLayout != null) {
             minOf(maxWidth, homeLayout.gridWidthDp.dp)
         } else {
@@ -891,11 +886,9 @@ fun HomeGridPage(
                                             }
                                         }
                                     } else if (appearance.showNotificationBadges && !isEditMode) {
-                                        ar.carpincho.launcher.ui.components.NotificationBadgeDot(
-                                            count = ar.carpincho.launcher.domain.model.NotificationBadgeHelper.countForComponentKey(
-                                                notificationCounts,
-                                                item.componentKey
-                                            )
+                                        ar.carpincho.launcher.ui.components.AppNotificationBadgeDot(
+                                            componentKey = item.componentKey,
+                                            enabled = true
                                         )
                                     }
                                 }
@@ -1052,11 +1045,9 @@ fun HomeGridPage(
                                             }
                                         }
                                     } else if (appearance.showNotificationBadges && !isEditMode) {
-                                        ar.carpincho.launcher.ui.components.NotificationBadgeDot(
-                                            count = ar.carpincho.launcher.domain.model.NotificationBadgeHelper.countForFolder(
-                                                notificationCounts,
-                                                item.appKeys
-                                            )
+                                        ar.carpincho.launcher.ui.components.FolderNotificationBadgeDot(
+                                            appKeys = item.appKeys,
+                                            enabled = true
                                         )
                                     }
                                 }
