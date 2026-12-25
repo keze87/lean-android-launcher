@@ -83,6 +83,6 @@ El código de este proyecto fue generado con asistencia de inteligencia artifici
 
 ---
 
-## 📜 Licencia y atribuciones
+## 📜 Atribuciones y Licencias de Terceros
 
 Distribuido bajo licencia [MIT](LICENSE). Incluye Gradle Wrapper (`Apache-2.0`), Coil (`Apache-2.0`) y librerías AndroidX / Jetpack Compose (`Apache-2.0`).
