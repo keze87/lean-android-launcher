@@ -57,7 +57,7 @@ Carpincho Launcher solicita únicamente los permisos necesarios para sus funcion
 
 <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522ar.carpincho.launcher%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252Fkeze87%252Flean-android-launcher%2522%252C%2522author%2522%253A%2522keze87%2522%252C%2522name%2522%253A%2522Carpincho%2520Launcher%2522%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522includePrereleases%255C%2522%253Atrue%257D%2522%257D"><img src="docs/obtainium-qr.png" alt="QR para agregar Carpincho Launcher en Obtainium" width="220" /></a>
 
-> Escaneá el QR o tocá el botón para agregar **Carpincho Launcher** a **Obtainium** con *Include prereleases* ya activado.
+> Escaneá el QR o tocá el botón para agregar **Carpincho Launcher** a **Obtainium**.
 
 ### Opción 2: Compilar desde el código fuente
 
