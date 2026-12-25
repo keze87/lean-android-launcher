@@ -36,11 +36,13 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -937,7 +939,24 @@ fun LauncherRoot(
                     }
                 }
             } else {
-                pagerAndIndicatorBlock(Modifier.weight(1f).fillMaxWidth())
+                val horizontalFoldSplit = ar.carpincho.launcher.ui.components.resolveHorizontalFoldSplitDp(
+                    fold = windowSpec.fold,
+                    density = windowSpec.density
+                )
+                if (horizontalFoldSplit != null) {
+                    val (foldTopDp, foldHingeDp) = horizontalFoldSplit
+                    pagerAndIndicatorBlock(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(foldTopDp.coerceAtLeast(160).dp)
+                    )
+                    if (foldHingeDp > 0) {
+                        Spacer(modifier = Modifier.height(foldHingeDp.dp))
+                    }
+                    Spacer(modifier = Modifier.weight(1f))
+                } else {
+                    pagerAndIndicatorBlock(Modifier.weight(1f).fillMaxWidth())
+                }
                 Box(
                     modifier = Modifier.fillMaxWidth(),
                     contentAlignment = Alignment.Center

@@ -121,4 +121,59 @@ class WindowFoldSupportTest {
         )
         assertEquals(400 to 24, resolveHorizontalFoldSplitDp(horizontal, density = 2f))
     }
+
+    @Test
+    fun `resolveSafeOverlayBounds evita partir dialogos en bisagra vertical y respeta el anchor`() {
+        val vertical = FoldInfo(
+            orientation = FoldOrientation.VERTICAL,
+            isSeparating = true,
+            boundsPx = FoldBoundsPx(left = 700, top = 0, right = 740, bottom = 1800)
+        )
+        // Sin anchor -> panel derecho
+        val defaultPane = ar.carpincho.launcher.ui.components.resolveSafeOverlayBounds(
+            viewportWidthDp = 720f,
+            fold = vertical,
+            density = 2f
+        )
+        assertEquals(370f, defaultPane.startPaddingDp, 0.1f)
+        assertEquals(0f, defaultPane.endPaddingDp, 0.1f)
+        assertEquals(350f, defaultPane.maxWidthDp, 0.1f)
+
+        // Con anchor a la izquierda -> panel izquierdo
+        val leftPane = ar.carpincho.launcher.ui.components.resolveSafeOverlayBounds(
+            viewportWidthDp = 720f,
+            fold = vertical,
+            density = 2f,
+            anchorCenterXDp = 150f
+        )
+        assertEquals(0f, leftPane.startPaddingDp, 0.1f)
+        assertEquals(370f, leftPane.endPaddingDp, 0.1f)
+        assertEquals(350f, leftPane.maxWidthDp, 0.1f)
+
+        // Sin bisagra vertical -> pantalla completa
+        val noFold = ar.carpincho.launcher.ui.components.resolveSafeOverlayBounds(
+            viewportWidthDp = 720f,
+            fold = null,
+            density = 2f
+        )
+        assertEquals(0f, noFold.startPaddingDp, 0.1f)
+        assertEquals(0f, noFold.endPaddingDp, 0.1f)
+        assertEquals(720f, noFold.maxWidthDp, 0.1f)
+    }
+
+    @Test
+    fun `resolveGridItemBaseXPx desplaza solo la segunda mitad cuando hay bisagra vertical`() {
+        val gap = ar.carpincho.launcher.ui.home.resolveVerticalFoldGapPx(
+            fold = FoldInfo(
+                orientation = FoldOrientation.VERTICAL,
+                isSeparating = true,
+                boundsPx = FoldBoundsPx(left = 600, top = 0, right = 648, bottom = 1800)
+            ),
+            gridWidthPx = 1248f,
+            columns = 6
+        )
+        assertEquals(48f, gap, 0.1f)
+        assertEquals(200f, ar.carpincho.launcher.ui.home.resolveGridItemBaseXPx(col = 2, cellStepXPx = 100f, columns = 6, hingeGapPx = gap), 0.1f)
+        assertEquals(348f, ar.carpincho.launcher.ui.home.resolveGridItemBaseXPx(col = 3, cellStepXPx = 100f, columns = 6, hingeGapPx = gap), 0.1f)
+    }
 }

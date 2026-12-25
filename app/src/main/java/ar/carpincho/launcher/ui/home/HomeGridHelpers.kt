@@ -8,6 +8,8 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import ar.carpincho.launcher.domain.model.CellBounds
+import ar.carpincho.launcher.domain.model.FoldInfo
+import ar.carpincho.launcher.domain.model.FoldOrientation
 import ar.carpincho.launcher.domain.model.GridItem
 import ar.carpincho.launcher.domain.model.InstalledApp
 import ar.carpincho.launcher.ui.components.FolderAnchorBoundsPx
@@ -304,6 +306,39 @@ internal fun computeDragTargetCell(
         .roundToInt()
         .coerceIn(0, (rows - rowSpan).coerceAtLeast(0))
     return targetCol to targetRow
+}
+
+/**
+ * Calcula el espacio horizontal en píxeles a insertar en medio de la grilla cuando hay una bisagra vertical
+ * separadora que cae dentro de la ventana y hay al menos 2 columnas.
+ */
+fun resolveVerticalFoldGapPx(
+    fold: FoldInfo?,
+    gridWidthPx: Float,
+    columns: Int,
+    gridLeftInRootPx: Float = 0f
+): Float {
+    if (fold == null || fold.orientation != FoldOrientation.VERTICAL || columns < 2 || gridWidthPx <= 0f) {
+        return 0f
+    }
+    val foldWidth = (fold.boundsPx.right - fold.boundsPx.left).toFloat()
+    if (foldWidth <= 0f) return 0f
+    val gridRight = gridLeftInRootPx + gridWidthPx
+    val intersects = fold.boundsPx.right > gridLeftInRootPx && fold.boundsPx.left < gridRight
+    return if (intersects) foldWidth.coerceAtMost(gridWidthPx * 0.25f) else 0f
+}
+
+/**
+ * Devuelve la coordenada X base de una columna desplazando la segunda mitad si existe bisagra vertical.
+ */
+fun resolveGridItemBaseXPx(
+    col: Int,
+    cellStepXPx: Float,
+    columns: Int,
+    hingeGapPx: Float
+): Float {
+    val base = cellStepXPx * col
+    return if (hingeGapPx > 0f && columns >= 2 && col >= columns / 2) base + hingeGapPx else base
 }
 
 enum class GridNavDirection {

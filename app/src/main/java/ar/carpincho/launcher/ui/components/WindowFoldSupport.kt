@@ -59,6 +59,49 @@ data class SettingsTwoPaneMetrics(
     val hingeGapDp: Int
 )
 
+data class SafeOverlayHorizontalBounds(
+    val startPaddingDp: Float,
+    val endPaddingDp: Float,
+    val maxWidthDp: Float
+)
+
+/**
+ * Restringe un diálogo/overlay flotante al panel donde está el anchor (o el derecho por defecto)
+ * cuando hay una bisagra vertical separadora, evitando que el panel quede partido al medio.
+ */
+fun resolveSafeOverlayBounds(
+    viewportWidthDp: Float,
+    fold: FoldInfo?,
+    density: Float,
+    anchorCenterXDp: Float? = null
+): SafeOverlayHorizontalBounds {
+    val safeViewport = viewportWidthDp.coerceAtLeast(0f)
+    if (fold == null || fold.orientation != FoldOrientation.VERTICAL || density <= 0f) {
+        return SafeOverlayHorizontalBounds(
+            startPaddingDp = 0f,
+            endPaddingDp = 0f,
+            maxWidthDp = safeViewport
+        )
+    }
+    val foldLeftDp = (fold.boundsPx.left / density).coerceIn(0f, safeViewport)
+    val foldRightDp = (fold.boundsPx.right / density).coerceIn(foldLeftDp, safeViewport)
+    val foldCenterDp = (foldLeftDp + foldRightDp) * 0.5f
+    val useLeftPane = anchorCenterXDp != null && anchorCenterXDp < foldCenterDp
+    return if (useLeftPane) {
+        SafeOverlayHorizontalBounds(
+            startPaddingDp = 0f,
+            endPaddingDp = (safeViewport - foldLeftDp).coerceAtLeast(0f),
+            maxWidthDp = foldLeftDp
+        )
+    } else {
+        SafeOverlayHorizontalBounds(
+            startPaddingDp = foldRightDp,
+            endPaddingDp = 0f,
+            maxWidthDp = (safeViewport - foldRightDp).coerceAtLeast(0f)
+        )
+    }
+}
+
 /**
  * Convierte un FoldingFeature en FoldInfo únicamente cuando la bisagra separa físicamente el espacio o está entreabierta.
  */

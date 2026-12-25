@@ -97,4 +97,23 @@ class WindowLayoutInfoTest {
         assertFalse(tabletopSpec.hasVerticalFold)
         assertTrue(tabletopSpec.hasHorizontalFold)
     }
+
+    @Test
+    fun `foldable libro de 700 a 820dp con bisagra vertical activa dos paneles en Ajustes`() {
+        val verticalFold = FoldInfo(
+            orientation = FoldOrientation.VERTICAL,
+            isSeparating = true,
+            boundsPx = FoldBoundsPx(left = 700, top = 0, right = 740, bottom = 1800)
+        )
+        val bookFoldable = WindowSpec.resolve(widthDp = 720, heightDp = 780, density = 2f, fold = verticalFold)
+        assertTrue(shouldUseSettingsTwoPane(bookFoldable))
+
+        // Si es altura compacta, sigue en single-pane
+        val shortBook = WindowSpec.resolve(widthDp = 720, heightDp = 420, density = 2f, fold = verticalFold)
+        assertFalse(shouldUseSettingsTwoPane(shortBook))
+
+        // Sin bisagra vertical y < 840dp sigue en single-pane
+        val flatMedium = WindowSpec.resolve(widthDp = 720, heightDp = 780, density = 2f, fold = null)
+        assertFalse(shouldUseSettingsTwoPane(flatMedium))
+    }
 }

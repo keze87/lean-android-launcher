@@ -609,12 +609,29 @@ fun LauncherGlassDialogOverlay(
     maxHeightDp: Dp,
     modifier: Modifier = Modifier,
     contentAlignment: Alignment = Alignment.Center,
+    anchorCenterXDp: Float? = null,
     content: @Composable BoxScope.() -> Unit
 ) {
     val scrimInteraction = remember { MutableInteractionSource() }
     val panelInteraction = remember { MutableInteractionSource() }
     val isGlass = appearance.surfaceStyle != SurfaceStyle.STANDARD
     val dialogShape = remember { RoundedCornerShape(28.dp) }
+    val windowSpec = LocalWindowSpec.current
+    val safeBounds = if (windowSpec?.hasVerticalFold == true) {
+        resolveSafeOverlayBounds(
+            viewportWidthDp = windowSpec.widthDp.toFloat(),
+            fold = windowSpec.fold,
+            density = windowSpec.density,
+            anchorCenterXDp = anchorCenterXDp
+        )
+    } else {
+        null
+    }
+    val effectiveMaxWidth = if (safeBounds != null) {
+        minOf(maxWidthDp, (safeBounds.maxWidthDp - 32f).coerceAtLeast(180f).dp)
+    } else {
+        maxWidthDp
+    }
 
     Box(
         modifier = modifier
@@ -628,11 +645,21 @@ fun LauncherGlassDialogOverlay(
             .statusBarsPadding()
             .navigationBarsPadding()
             .imePadding()
+            .then(
+                if (safeBounds != null) {
+                    Modifier.padding(
+                        start = safeBounds.startPaddingDp.dp,
+                        end = safeBounds.endPaddingDp.dp
+                    )
+                } else {
+                    Modifier
+                }
+            )
             .padding(horizontal = 16.dp, vertical = 16.dp),
         contentAlignment = contentAlignment
     ) {
         val panelModifier = Modifier
-            .widthIn(max = maxWidthDp)
+            .widthIn(max = effectiveMaxWidth)
             .fillMaxWidth()
             .heightIn(max = maxHeightDp)
             .semantics { isTraversalGroup = true }

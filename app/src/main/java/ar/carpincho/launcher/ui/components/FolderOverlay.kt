@@ -393,8 +393,23 @@ fun FolderOverlay(
         val verticalOuterPaddingPx = with(density) { 14.dp.toPx() }
         val anchorGapPx = with(density) { 10.dp.toPx() }
         val maxCardWidthPx = with(density) { folderLayoutSpec.maxCardWidthDp.dp.toPx() }
+        val windowSpec = LocalWindowSpec.current
+        val safeOverlayBounds = if (windowSpec?.hasVerticalFold == true) {
+            val anchorCenterXDp = anchorBounds?.let { ((it.left + it.right) * 0.5f) / windowSpec.density.coerceAtLeast(1f) }
+            resolveSafeOverlayBounds(
+                viewportWidthDp = windowSpec.widthDp.toFloat(),
+                fold = windowSpec.fold,
+                density = windowSpec.density,
+                anchorCenterXDp = anchorCenterXDp
+            )
+        } else {
+            null
+        }
+        val safeStartPx = safeOverlayBounds?.let { with(density) { it.startPaddingDp.dp.toPx() } } ?: 0f
+        val safeEndPx = safeOverlayBounds?.let { viewportWidthPx - with(density) { it.endPaddingDp.dp.toPx() } } ?: viewportWidthPx
+        val safeViewportSpanPx = (safeEndPx - safeStartPx).coerceAtLeast(180f)
         val effectiveCardWidthPx = minOf(
-            (viewportWidthPx - horizontalOuterPaddingPx * 2f).coerceAtLeast(180f),
+            (safeViewportSpanPx - horizontalOuterPaddingPx * 2f).coerceAtLeast(180f),
             maxCardWidthPx
         )
         val effectiveCardWidthDp = with(density) { effectiveCardWidthPx.toDp() }
@@ -711,10 +726,17 @@ fun FolderOverlay(
                 anchorGapPx = anchorGapPx,
                 imeBottomInsetPx = imeBottomInsetPx
             )
-            val x = if (measuredPlacement.anchorBelowIcon) {
+            val rawX = if (measuredPlacement.anchorBelowIcon) {
                 measuredPlacement.offsetXPx
             } else {
-                ((constraints.maxWidth - placeable.width) / 2).coerceAtLeast(0)
+                (safeStartPx + (safeViewportSpanPx - placeable.width) / 2f).roundToInt()
+            }
+            val x = if (safeOverlayBounds != null) {
+                val minX = (safeStartPx + horizontalOuterPaddingPx).roundToInt()
+                val maxX = (safeEndPx - horizontalOuterPaddingPx - placeable.width).roundToInt().coerceAtLeast(minX)
+                rawX.coerceIn(minX, maxX)
+            } else {
+                rawX.coerceAtLeast(0)
             }
             val y = if (measuredPlacement.anchorBelowIcon) {
                 measuredPlacement.offsetYPx

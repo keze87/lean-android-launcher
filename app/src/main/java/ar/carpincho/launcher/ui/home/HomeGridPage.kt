@@ -268,11 +268,20 @@ fun HomeGridPage(
             val windowMetrics = WindowSpec.resolve(maxWidth.value.toInt(), maxHeight.value.toInt())
             minOf(maxWidth, windowMetrics.maxGridWidthDp.dp)
         }
+        val windowSpec = ar.carpincho.launcher.ui.components.LocalWindowSpec.current
+        val boundedMaxWidthPx = with(density) { boundedMaxWidth.toPx() }
+        val verticalFoldGapPx = resolveVerticalFoldGapPx(
+            fold = windowSpec?.fold,
+            gridWidthPx = boundedMaxWidthPx,
+            columns = cfg.columns
+        )
+        val verticalFoldGapDp = with(density) { verticalFoldGapPx.toDp() }
+        val effectiveGridWidthDp = (boundedMaxWidth - verticalFoldGapDp).coerceAtLeast(120.dp)
         val renderMetrics = resolveGridRenderMetrics(
-            maxWidthDp = boundedMaxWidth.value,
+            maxWidthDp = effectiveGridWidthDp.value,
             maxHeightDp = maxHeight.value,
             gridConfig = cfg,
-            homeLayout = homeLayout,
+            homeLayout = if (verticalFoldGapPx > 0f) null else homeLayout,
             fontScale = density.fontScale
         )
         val hGap = renderMetrics.hGapDp.dp
@@ -324,7 +333,12 @@ fun HomeGridPage(
             derivedStateOf {
                 val activeId = dragState.draggingItemId ?: return@derivedStateOf null
                 val dragged = currentPageItems.firstOrNull { it.id == activeId } ?: return@derivedStateOf null
-                val baseX = cellStepXPx * dragged.col
+                val baseX = resolveGridItemBaseXPx(
+                    col = dragged.col,
+                    cellStepXPx = cellStepXPx,
+                    columns = cfg.columns,
+                    hingeGapPx = verticalFoldGapPx
+                )
                 val baseY = cellStepYPx * dragged.row
                 computeDragTargetCell(
                     baseX = baseX,
@@ -475,7 +489,12 @@ fun HomeGridPage(
                     val isDragging = dragState.draggingItemId == item.id
                     val itemWidth = cellWidth * item.colSpan + hGap * (item.colSpan - 1)
                     val itemHeight = cellHeight * item.rowSpan + vGap * (item.rowSpan - 1)
-                    val baseX = cellStepXPx * item.col
+                    val baseX = resolveGridItemBaseXPx(
+                        col = item.col,
+                        cellStepXPx = cellStepXPx,
+                        columns = cfg.columns,
+                        hingeGapPx = verticalFoldGapPx
+                    )
                     val baseY = cellStepYPx * item.row
                     val baseXInt = baseX.roundToInt()
                     val baseYInt = baseY.roundToInt()

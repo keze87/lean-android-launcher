@@ -33,6 +33,14 @@ class WallpaperRenderingTest {
     }
 
     @Test
+    fun `quantizeWallpaperDimension redondea a multiplos de 128px para evitar decodificar en cada pixel de resize`() {
+        assertEquals(1152, ar.carpincho.launcher.data.wallhaven.quantizeWallpaperDimension(1080))
+        assertEquals(1152, ar.carpincho.launcher.data.wallhaven.quantizeWallpaperDimension(1085))
+        assertEquals(1280, ar.carpincho.launcher.data.wallhaven.quantizeWallpaperDimension(1200))
+        assertEquals(384, ar.carpincho.launcher.data.wallhaven.quantizeWallpaperDimension(320))
+    }
+
+    @Test
     fun `B3 extractFromPixels calcula luminancia y color acento sin copiar bitmaps`() {
         // 4 píxeles oscuros con un azul saturado
         val darkPixels = intArrayOf(

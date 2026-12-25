@@ -16,6 +16,16 @@ import kotlin.math.roundToInt
 data class WallpaperDecodeSize(val width: Int, val height: Int)
 
 /**
+ * Cuantiza una dimensión en píxeles al múltiplo de `step` superior para evitar decodificaciones
+ * repetidas al arrastrar bordes de ventana en modo escritorio o freeform.
+ */
+fun quantizeWallpaperDimension(px: Int, step: Int = 128): Int {
+    val safeStep = step.coerceAtLeast(1)
+    val safePx = px.coerceAtLeast(safeStep)
+    return ((safePx + safeStep - 1) / safeStep) * safeStep
+}
+
+/**
  * Calcula el tamaño máximo de decodificación acorde a la pantalla, cantidad de páginas, tilt y modo low-RAM.
  */
 fun wallpaperDecodeSize(

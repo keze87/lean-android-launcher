@@ -67,7 +67,7 @@
 
         <activity
             android:name=".ui.settings.SettingsActivity"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|fontScale|keyboard|keyboardHidden"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density|fontScale|keyboard|keyboardHidden"
             android:exported="false"
             android:label="@string/settings_title"
             android:launchMode="singleTop"

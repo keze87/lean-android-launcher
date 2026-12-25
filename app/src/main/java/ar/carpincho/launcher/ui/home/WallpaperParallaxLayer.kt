@@ -479,9 +479,16 @@ fun WallpaperParallaxLayer(
     val currentOnWallpaperLoadFailed by rememberUpdatedState(onWallpaperLoadFailed)
     val reducedMotion = LocalReducedMotion.current
 
-    val isExternalDisplay = remember(context) {
-        runCatching { context.display.displayId != android.view.Display.DEFAULT_DISPLAY }.getOrDefault(false)
-    }
+    val isExternalDisplay = ar.carpincho.launcher.ui.components.LocalWindowSpec.current?.isExternalDisplay
+        ?: run {
+            val config = androidx.compose.ui.platform.LocalConfiguration.current
+            remember(view, config) {
+                runCatching {
+                    val d = view.display
+                    d != null && d.displayId != android.view.Display.DEFAULT_DISPLAY
+                }.getOrDefault(false)
+            }
+        }
     val tiltEnabled = enableParallax &&
         shouldEnableTiltParallax(enableTiltParallax, isExternalDisplay) &&
         !useSystemWallpaper &&
@@ -532,8 +539,10 @@ fun WallpaperParallaxLayer(
     val containerSize = LocalWindowInfo.current.containerSize
     val decodeSize = remember(context, containerSize, pageCount, enableTiltParallax, isLowRam) {
         val dm = context.resources.displayMetrics
-        val targetW = if (containerSize.width > 0) containerSize.width else dm.widthPixels
-        val targetH = if (containerSize.height > 0) containerSize.height else dm.heightPixels
+        val rawW = if (containerSize.width > 0) containerSize.width else dm.widthPixels
+        val rawH = if (containerSize.height > 0) containerSize.height else dm.heightPixels
+        val targetW = ar.carpincho.launcher.data.wallhaven.quantizeWallpaperDimension(rawW)
+        val targetH = ar.carpincho.launcher.data.wallhaven.quantizeWallpaperDimension(rawH)
         wallpaperDecodeSize(
             screenW = targetW,
             screenH = targetH,
@@ -585,16 +594,24 @@ fun WallpaperParallaxLayer(
         }
     }
 
+    var lastDecodedSize by remember { mutableStateOf(decodeSize) }
     // Precargamos la imagen nueva antes de cambiar Crossfade para evitar parpadeo oscuro entre rotaciones
     LaunchedEffect(desiredUrl, fallbackUrl, decodeSize) {
         if (desiredUrl == null) {
             displayedState = DisplayedWallpaperState()
             return@LaunchedEffect
         }
-        if (desiredUrl == displayedState.url && displayedState.currentKey != null) {
+        val sizeChangedWhileShowingSameUrl = displayedState.url == desiredUrl &&
+            displayedState.currentKey != null &&
+            decodeSize != lastDecodedSize
+        if (desiredUrl == displayedState.url && displayedState.currentKey != null && !sizeChangedWhileShowingSameUrl) {
             requestTinyPalette(desiredUrl)
             return@LaunchedEffect
         }
+        if (sizeChangedWhileShowingSameUrl) {
+            kotlinx.coroutines.delay(150L)
+        }
+        lastDecodedSize = decodeSize
 
         val preloadRequest = buildWallpaperDecodeRequest(context, desiredUrl, decodeSize)
 

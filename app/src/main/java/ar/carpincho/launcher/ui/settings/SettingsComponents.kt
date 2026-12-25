@@ -111,11 +111,14 @@ object SettingsTokens {
 }
 
 /**
- * Usa diseño de dos paneles en Ajustes solo cuando el ancho es expandido y la altura no es compacta.
+ * Usa diseño de dos paneles en Ajustes cuando el ancho es expandido o en foldable libro (>= 600dp con bisagra vertical),
+ * siempre que la altura no sea compacta.
  */
-fun shouldUseSettingsTwoPane(windowSpec: WindowSpec): Boolean =
-    windowSpec.widthDp >= SettingsTokens.TwoPaneBreakpointDp &&
-        windowSpec.heightDp >= SettingsTokens.TwoPaneMinHeightDp
+fun shouldUseSettingsTwoPane(windowSpec: WindowSpec): Boolean {
+    if (windowSpec.heightDp < SettingsTokens.TwoPaneMinHeightDp) return false
+    if (windowSpec.widthDp >= SettingsTokens.TwoPaneBreakpointDp) return true
+    return windowSpec.hasVerticalFold && windowSpec.widthDp >= 600
+}
 
 /**
  * Habilita el encabezado colapsable grande estilo One UI solo cuando la altura de ventana no es compacta.
