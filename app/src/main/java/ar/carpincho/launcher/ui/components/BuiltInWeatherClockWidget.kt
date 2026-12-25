@@ -98,10 +98,11 @@ fun BuiltInWeatherClockWidget(
 ) {
     val isForeground by isForegroundFlow.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var timeTickReset by remember { mutableIntStateOf(0) }
 
-    DisposableEffect(context, isForeground) {
+    DisposableEffect(context, lifecycleOwner, isForeground) {
         if (!isForeground) return@DisposableEffect onDispose { }
         nowMs = System.currentTimeMillis()
         val receiver = object : BroadcastReceiver() {
@@ -111,12 +112,18 @@ fun BuiltInWeatherClockWidget(
             }
         }
         val filter = IntentFilter().apply {
-            addAction(Intent.ACTION_TIME_CHANGED)
-            addAction(Intent.ACTION_TIMEZONE_CHANGED)
-            addAction(Intent.ACTION_DATE_CHANGED)
+            buildClockTickIntentFilterActions().forEach(::addAction)
         }
         ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        val lifecycleObserver = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                nowMs = System.currentTimeMillis()
+                timeTickReset++
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(lifecycleObserver)
         onDispose {
+            lifecycleOwner.lifecycle.removeObserver(lifecycleObserver)
             try {
                 context.unregisterReceiver(receiver)
             } catch (_: Throwable) {
@@ -125,13 +132,12 @@ fun BuiltInWeatherClockWidget(
         }
     }
 
-    // Sincronización precisa al cambio exacto de minuto mientras el launcher está en primer plano.
+    // Respaldo al cambio exacto de minuto por si algún OEM retrasa ACTION_TIME_TICK.
     LaunchedEffect(isForeground, timeTickReset) {
         if (!isForeground) return@LaunchedEffect
         while (true) {
             nowMs = System.currentTimeMillis()
-            val millisToNextMinute = 60_000L - (nowMs % 60_000L)
-            delay((millisToNextMinute + 50L).coerceAtLeast(250L))
+            delay(computeNextMinuteDelayMs(nowMs))
         }
     }
 

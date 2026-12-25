@@ -128,3 +128,17 @@ internal fun formatWeatherLastUpdatedLabel(lastUpdatedMs: Long, use24HourFormat:
     val fmt = SimpleDateFormat(pattern, Locale.forLanguageTag("es-AR"))
     return "Actualizado ${fmt.format(Date(lastUpdatedMs))}"
 }
+
+internal fun buildClockTickIntentFilterActions(): List<String> = listOf(
+    android.content.Intent.ACTION_TIME_TICK,
+    android.content.Intent.ACTION_TIME_CHANGED,
+    android.content.Intent.ACTION_TIMEZONE_CHANGED,
+    android.content.Intent.ACTION_DATE_CHANGED,
+    android.content.Intent.ACTION_SCREEN_ON
+)
+
+internal fun computeNextMinuteDelayMs(nowMs: Long): Long {
+    val mod = ((nowMs % 60_000L) + 60_000L) % 60_000L
+    val millisToNextMinute = 60_000L - mod
+    return (millisToNextMinute + 50L).coerceAtLeast(250L)
+}

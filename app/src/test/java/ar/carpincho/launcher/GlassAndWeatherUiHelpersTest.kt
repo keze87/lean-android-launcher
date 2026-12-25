@@ -210,6 +210,20 @@ class GlassAndWeatherUiHelpersTest {
     }
 
     @Test
+    fun `reloj del widget escucha ACTION_TIME_TICK y ACTION_SCREEN_ON y calcula el delay exacto al proximo minuto`() {
+        val actions = ar.carpincho.launcher.ui.components.buildClockTickIntentFilterActions()
+        assertTrue(actions.contains(android.content.Intent.ACTION_TIME_TICK))
+        assertTrue(actions.contains(android.content.Intent.ACTION_SCREEN_ON))
+        assertTrue(actions.contains(android.content.Intent.ACTION_TIME_CHANGED))
+        assertTrue(actions.contains(android.content.Intent.ACTION_TIMEZONE_CHANGED))
+        assertTrue(actions.contains(android.content.Intent.ACTION_DATE_CHANGED))
+
+        assertEquals(60_050L, ar.carpincho.launcher.ui.components.computeNextMinuteDelayMs(120_000L))
+        assertEquals(15_050L, ar.carpincho.launcher.ui.components.computeNextMinuteDelayMs(165_000L))
+        assertEquals(250L, ar.carpincho.launcher.ui.components.computeNextMinuteDelayMs(179_990L))
+    }
+
+    @Test
     fun `shaders AGSL escalan con density y garantizan alpha premultiplicado`() {
         assertTrue(LIQUID_GLASS_REFRACT_BACKDROP_AGSL.contains("uniform float density;"))
         assertTrue(LIQUID_GLASS_SURFACE_AGSL.contains("uniform float density;"))
