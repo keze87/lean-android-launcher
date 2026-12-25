@@ -13,6 +13,7 @@ import ar.carpincho.launcher.data.apps.IconResult
 import ar.carpincho.launcher.data.apps.RenderedIcon
 import ar.carpincho.launcher.domain.model.IconShape
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -155,7 +156,7 @@ class IconDiskCacheTest {
     }
 
     @Test
-    fun `escritura en disco asincrona no bloquea loadIconResult y limpia recursos en fallback`() = runTest {
+    fun `escritura en disco asincrona no bloquea loadIconResult y limpia recursos en fallback`() = runBlocking {
         val dir = tempFolder.newFolder("cache-async-disk")
         val disk = FileIconDiskCache(cacheDir = dir, maxSizeBytes = 1024L * 1024L)
         val writeGate = kotlinx.coroutines.CompletableDeferred<Unit>()
