@@ -189,6 +189,41 @@ internal fun formatWeatherDataAge(lastUpdatedMs: Long, nowMs: Long): String {
 }
 
 /**
+ * Resuelve el índice de slot al que debe scrollear al tocar un día en la tira inferior.
+ * Para Hoy (dayIndex == 0), si no quedara ningún slot del día 0, vuelve siempre al inicio (0).
+ */
+internal fun resolveTargetScrollSlotForDay(
+    timeline: List<HourlyTimelineEntry>,
+    dayIndex: Int
+): Int? {
+    if (timeline.isEmpty()) return null
+    val found = timeline.indexOfFirst { it.dayIndex == dayIndex }
+    return when {
+        found >= 0 -> found
+        dayIndex == 0 -> 0
+        else -> null
+    }
+}
+
+/**
+ * Determina si una hora puntual del pronóstico corresponde a horario nocturno según amanecer/atardecer.
+ */
+internal fun isForecastHourNight(
+    hour24: Int,
+    sunrise: String,
+    sunset: String
+): Boolean {
+    val safeHourMinutes = hour24.coerceIn(0, 23) * 60
+    val sunriseMin = parseSunTimeMinutes(sunrise)
+    val sunsetMin = parseSunTimeMinutes(sunset)
+    return if (sunriseMin != null && sunsetMin != null && sunriseMin < sunsetMin) {
+        safeHourMinutes < sunriseMin || safeHourMinutes >= sunsetMin
+    } else {
+        hour24 < 6 || hour24 >= 20
+    }
+}
+
+/**
  * Determina el día activo según la posición actual del scroll horizontal (contemplando el tope derecho en pantallas anchas).
  */
 internal fun resolveActiveDayFromScroll(
@@ -255,7 +290,11 @@ fun WeatherDetailSheet(
     }
 
     val timeline = remember(allDays, currentHour24) {
-        buildUpcomingHourlyTimeline(allDays, currentHour24 = currentHour24)
+        buildUpcomingHourlyTimeline(
+            days = allDays,
+            currentHour24 = currentHour24,
+            includeActivePeriod = true
+        )
     }
 
     val currentRainProb = remember(timeline, effectiveWeather.precipMm) {
@@ -505,8 +544,8 @@ fun WeatherDetailSheet(
                             isSelected = idx == activeDayFromScroll,
                             onClick = {
                                 selectedDayIndex = idx
-                                val targetSlotIdx = timeline.indexOfFirst { it.dayIndex == idx }
-                                if (targetSlotIdx >= 0) {
+                                val targetSlotIdx = resolveTargetScrollSlotForDay(timeline, idx)
+                                if (targetSlotIdx != null) {
                                     coroutineScope.launch {
                                         timelineScrollState.animateScrollTo((targetSlotIdx * slotWidthPx).roundToInt())
                                     }
@@ -613,6 +652,8 @@ private fun ScrollableDualWeatherCharts(
     val isDarkSurface = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val isTempRain = tab == WeatherDetailTab.TEMP_RAIN
     val topLineColor = if (isTempRain) TempLineColor else WindLineColor
+    val currentMarkerCenterColor = MaterialTheme.colorScheme.surface
+    val currentSlotIndex = remember(timeline) { timeline.indexOfFirst { it.isCurrentPeriod } }
     val bottomBarColor = if (isTempRain) {
         if (isDarkSurface) PrecipBarColorDark else PrecipBarColorLight
     } else {
@@ -749,6 +790,13 @@ private fun ScrollableDualWeatherCharts(
                                 )
                             )
                             val lineStroke = Stroke(width = 2.4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                            val markerLineColor = topLineColor.copy(alpha = 0.42f)
+                            val markerHaloColor = topLineColor.copy(alpha = 0.24f)
+                            val markerLineStrokePx = 1.5.dp.toPx()
+                            val markerHaloRadiusPx = 8.dp.toPx()
+                            val markerOuterRadiusPx = 4.5.dp.toPx()
+                            val markerInnerRadiusPx = 2.dp.toPx()
+                            val currentPt = pts.getOrNull(currentSlotIndex)
                             onDrawBehind {
                                 dayDividerXs.forEach { x ->
                                     drawLine(
@@ -758,8 +806,21 @@ private fun ScrollableDualWeatherCharts(
                                         strokeWidth = dividerStrokePx
                                     )
                                 }
+                                if (currentPt != null) {
+                                    drawLine(
+                                        color = markerLineColor,
+                                        start = Offset(currentPt.x, 0f),
+                                        end = Offset(currentPt.x, h),
+                                        strokeWidth = markerLineStrokePx
+                                    )
+                                }
                                 drawPath(path = areaPath, brush = areaBrush)
                                 drawPath(path = linePath, color = topLineColor, style = lineStroke)
+                                if (currentPt != null) {
+                                    drawCircle(color = markerHaloColor, radius = markerHaloRadiusPx, center = currentPt)
+                                    drawCircle(color = topLineColor, radius = markerOuterRadiusPx, center = currentPt)
+                                    drawCircle(color = currentMarkerCenterColor, radius = markerInnerRadiusPx, center = currentPt)
+                                }
                             }
                         }
                 )
@@ -839,6 +900,13 @@ private fun ScrollableDualWeatherCharts(
                             }
                             val barFillColor = bottomBarColor.copy(alpha = 0.24f)
                             val stepStroke = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Butt, join = StrokeJoin.Miter)
+                            val currentBarCenterX = if (currentSlotIndex in 0 until count) {
+                                colW * (currentSlotIndex + 0.5f)
+                            } else {
+                                null
+                            }
+                            val currentBarMarkerColor = bottomBarColor.copy(alpha = 0.45f)
+                            val currentBarMarkerStrokePx = 1.5.dp.toPx()
                             onDrawBehind {
                                 dayDividerXs.forEach { x ->
                                     drawLine(
@@ -852,24 +920,59 @@ private fun ScrollableDualWeatherCharts(
                                     drawRect(color = barFillColor, topLeft = topLeft, size = barSize)
                                 }
                                 drawPath(path = stepPath, color = bottomBarColor, style = stepStroke)
+                                if (currentBarCenterX != null) {
+                                    drawLine(
+                                        color = currentBarMarkerColor,
+                                        start = Offset(currentBarCenterX, 0f),
+                                        end = Offset(currentBarCenterX, h),
+                                        strokeWidth = currentBarMarkerStrokePx
+                                    )
+                                }
                             }
                         }
                 )
 
-                // Eje de horas compartido debajo de ambas gráficas
+                // Eje de horas compartido + ícono del clima debajo de cada hora
                 Row(modifier = Modifier.fillMaxWidth()) {
-                    timeline.forEach { entry ->
-                        Text(
-                            text = formatHourlyChartLabel(entry.slot.hour24, use24HourFormat),
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontFeatureSettings = "tnum"
-                            ),
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.width(TimelineSlotWidth)
+                    timeline.forEachIndexed { idx, entry ->
+                        val isCurrent = idx == currentSlotIndex
+                        val day = days.getOrNull(entry.dayIndex)
+                        val isNightSlot = isForecastHourNight(
+                            hour24 = entry.slot.hour24,
+                            sunrise = day?.sunrise.orEmpty(),
+                            sunset = day?.sunset.orEmpty()
                         )
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(3.dp),
+                            modifier = Modifier.width(TimelineSlotWidth)
+                        ) {
+                            Text(
+                                text = formatHourlyChartLabel(entry.slot.hour24, use24HourFormat),
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    color = if (isCurrent) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                    fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
+                                    fontFeatureSettings = "tnum"
+                                ),
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Icon(
+                                imageVector = weatherIconForCode(entry.slot.weatherCode, isNight = isNightSlot),
+                                contentDescription = null,
+                                tint = if (isCurrent) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
+                                },
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                     }
                 }
             }

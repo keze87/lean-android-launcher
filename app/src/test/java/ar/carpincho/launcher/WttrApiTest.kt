@@ -251,4 +251,44 @@ class WttrApiTest {
         assertEquals(2, timeline[6].dayIndex)
         assertEquals(true, timeline[6].isDayStart)
     }
+
+    @Test
+    fun `buildUpcomingHourlyTimeline con includeActivePeriod conserva el periodo actual de Hoy incluso de noche`() {
+        fun slotsFor(prefix: String) = listOf(0, 3, 6, 9, 12, 15, 18, 21).map { h ->
+            HourlyForecast(
+                hour = "%02dh".format(h),
+                temp = "${prefix}$h°C",
+                chanceOfRain = "10%",
+                weatherCode = 113,
+                hour24 = h,
+                tempValue = h.toFloat(),
+                chanceOfRainPercent = 10
+            )
+        }
+        val days = listOf(
+            DayForecast("Hoy", "2026-12-24", "38°C", "23°C", "06:00 AM", "08:00 PM", "--", slotsFor("d0-")),
+            DayForecast("Mañana", "2026-12-25", "35°C", "22°C", "06:00 AM", "08:00 PM", "--", slotsFor("d1-"))
+        )
+
+        val timeline = buildUpcomingHourlyTimeline(days, currentHour24 = 22, includeActivePeriod = true)
+        assertEquals(9, timeline.size)
+        assertEquals(0, timeline.first().dayIndex)
+        assertEquals(21, timeline.first().slot.hour24)
+        assertEquals(true, timeline.first().isCurrentPeriod)
+        assertEquals(true, timeline.first().isDayStart)
+        assertEquals(false, timeline[1].isCurrentPeriod)
+        assertEquals(1, timeline[1].dayIndex)
+        assertEquals(true, timeline[1].isDayStart)
+
+        assertEquals(0, ar.carpincho.launcher.ui.weather.resolveTargetScrollSlotForDay(timeline, dayIndex = 0))
+        assertEquals(1, ar.carpincho.launcher.ui.weather.resolveTargetScrollSlotForDay(timeline, dayIndex = 1))
+    }
+
+    @Test
+    fun `isForecastHourNight usa amanecer y atardecer o fallback nocturno`() {
+        assertEquals(true, ar.carpincho.launcher.ui.weather.isForecastHourNight(21, "06:00 AM", "08:00 PM"))
+        assertEquals(false, ar.carpincho.launcher.ui.weather.isForecastHourNight(12, "06:00 AM", "08:00 PM"))
+        assertEquals(true, ar.carpincho.launcher.ui.weather.isForecastHourNight(3, "", ""))
+        assertEquals(false, ar.carpincho.launcher.ui.weather.isForecastHourNight(15, "", ""))
+    }
 }

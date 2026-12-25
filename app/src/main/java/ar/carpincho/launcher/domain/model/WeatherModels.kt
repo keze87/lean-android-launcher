@@ -69,22 +69,31 @@ data class WeatherState(
 data class HourlyTimelineEntry(
     val slot: HourlyForecast,
     val dayIndex: Int,
-    val isDayStart: Boolean
+    val isDayStart: Boolean,
+    val isCurrentPeriod: Boolean = false
 )
 
 /**
  * Construye una línea temporal continua de todos los días futuros empezando desde la hora actual (sin mostrar pasado).
+ * Si `includeActivePeriod` es true, conserva el período vigente de hoy (p. ej. 21:00 a las 22:03) marcado con `isCurrentPeriod`.
  */
 fun buildUpcomingHourlyTimeline(
     days: List<DayForecast>,
-    currentHour24: Int
+    currentHour24: Int,
+    includeActivePeriod: Boolean = false
 ): List<HourlyTimelineEntry> {
     if (days.isEmpty()) return emptyList()
     val safeHour = currentHour24.coerceIn(0, 23)
     return buildList {
         days.forEachIndexed { dayIndex, day ->
             val candidates = if (dayIndex == 0) {
-                day.hourly.filter { it.hour24 >= safeHour }
+                if (includeActivePeriod) {
+                    val activeSlot = day.hourly.lastOrNull { it.hour24 <= safeHour }
+                    val futureSlots = day.hourly.filter { it.hour24 > safeHour }
+                    if (activeSlot != null) listOf(activeSlot) + futureSlots else day.hourly.filter { it.hour24 >= safeHour }
+                } else {
+                    day.hourly.filter { it.hour24 >= safeHour }
+                }
             } else {
                 day.hourly
             }
@@ -93,7 +102,8 @@ fun buildUpcomingHourlyTimeline(
                     HourlyTimelineEntry(
                         slot = slot,
                         dayIndex = dayIndex,
-                        isDayStart = idx == 0
+                        isDayStart = idx == 0,
+                        isCurrentPeriod = includeActivePeriod && dayIndex == 0 && idx == 0
                     )
                 )
             }
