@@ -875,7 +875,6 @@ fun LauncherRoot(
                     scope = scope,
                     pagerState = pagerState,
                     displayPages = displayPages,
-                    activeProfile = activeProfile,
                     gridConfig = gridConfig,
                     appsByKey = appsByKey,
                     appearance = appearance,

@@ -701,17 +701,52 @@ object GridEngine {
                 }
             }
 
-        val seenPageIds = mutableSetOf<String>()
-        val seenItemIds = mutableSetOf<String>()
-        val seenWidgetIds = mutableSetOf<Int>()
+        val dockAppKeys = seenAppKeys.toSet()
         val maxProfileCols = LayoutProfile.entries.maxOf { state.gridConfigFor(it).columns }.coerceAtLeast(4)
         val maxProfileRows = LayoutProfile.entries.maxOf { state.gridConfigFor(it).rows }.coerceAtLeast(5)
         // Sin perfil activo explícito, solo auto-eliminamos carpetas vacías si todos los perfiles lo tienen activado
         val autoDeleteEmpty = activeProfile?.let { state.gridConfigFor(it).autoDeleteEmptyFolders }
             ?: LayoutProfile.entries.all { state.gridConfigFor(it).autoDeleteEmptyFolders }
 
+        val finalPages = sanitizePageList(
+            pages = state.pages.ifEmpty { listOf(HomePageModel(id = "page-1")) },
+            dockAppKeys = dockAppKeys,
+            maxProfileCols = maxProfileCols,
+            maxProfileRows = maxProfileRows,
+            autoDeleteEmpty = autoDeleteEmpty
+        )
+        val finalExpandedPages = state.expandedPages
+            ?.takeIf { it.isNotEmpty() }
+            ?.let { expanded ->
+                sanitizePageList(
+                    pages = expanded,
+                    dockAppKeys = dockAppKeys,
+                    maxProfileCols = maxProfileCols,
+                    maxProfileRows = maxProfileRows,
+                    autoDeleteEmpty = autoDeleteEmpty
+                )
+            }
+        return state.copy(
+            pages = finalPages,
+            expandedPages = finalExpandedPages,
+            dockItems = sanitizedDock,
+            dockConfigsByProfile = normDockConfigs
+        )
+    }
+
+    private fun sanitizePageList(
+        pages: List<HomePageModel>,
+        dockAppKeys: Set<String>,
+        maxProfileCols: Int,
+        maxProfileRows: Int,
+        autoDeleteEmpty: Boolean
+    ): List<HomePageModel> {
+        val seenPageIds = mutableSetOf<String>()
+        val seenItemIds = mutableSetOf<String>()
+        val seenWidgetIds = mutableSetOf<Int>()
+        val seenAppKeys = dockAppKeys.toMutableSet()
         val overflowItems = mutableListOf<GridItem>()
-        val sanitizedPages = state.pages.ifEmpty { listOf(HomePageModel(id = "page-1")) }.map { page ->
+        val sanitizedPages = pages.ifEmpty { listOf(HomePageModel(id = "page-1")) }.map { page ->
             val safePageId = uniqueId(page.id, "page", seenPageIds)
             val placedOnPage = mutableListOf<GridItem>()
             val pageCols = maxOf(maxProfileCols, page.items.maxOfOrNull { it.col + it.colSpan } ?: maxProfileCols)
@@ -762,12 +797,7 @@ object GridEngine {
             }
         }
 
-        val finalPages = sanitizedPages.toList().ifEmpty { listOf(HomePageModel(id = "page-1")) }
-        return state.copy(
-            pages = finalPages,
-            dockItems = sanitizedDock,
-            dockConfigsByProfile = normDockConfigs
-        )
+        return sanitizedPages.toList().ifEmpty { listOf(HomePageModel(id = "page-1")) }
     }
 
     private fun uniqueId(rawId: String, prefix: String, seen: MutableSet<String>): String {

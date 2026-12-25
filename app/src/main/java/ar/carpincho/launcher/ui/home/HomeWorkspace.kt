@@ -75,7 +75,6 @@ internal fun HomePagerWorkspace(
     scope: CoroutineScope,
     pagerState: PagerState,
     displayPages: List<HomePageModel>,
-    activeProfile: LayoutProfile,
     gridConfig: GridConfig,
     appsByKey: ImmutableMap<String, InstalledApp>,
     appearance: AppearanceConfig,
@@ -321,23 +320,19 @@ internal fun HomePagerWorkspace(
                                         )
                                     },
                                     onMoveItem = { id, col, row ->
-                                        if (!activeProfile.isDerivedOnlyLayout) {
-                                            vm.workspace.moveGridItem(page.id, id, page.id, col, row)
-                                        }
+                                        vm.workspace.moveGridItem(page.id, id, page.id, col, row)
                                     },
                                     onMoveItemToPageDelta = { id, delta ->
-                                        if (!activeProfile.isDerivedOnlyLayout) {
-                                            if (shouldOfferNewPageOnEdgeMove(isCyclic, pageCount, pageIdx, delta)) {
-                                                overlayState.pendingNewPageMove = PendingNewPageMove(pageId = page.id, itemId = id)
+                                        if (shouldOfferNewPageOnEdgeMove(isCyclic, pageCount, pageIdx, delta)) {
+                                            overlayState.pendingNewPageMove = PendingNewPageMove(pageId = page.id, itemId = id)
+                                        } else {
+                                            val targetIdx = if (isCyclic) {
+                                                GridEngine.cyclicPageIndex(pageIdx + delta, displayPages.size)
                                             } else {
-                                                val targetIdx = if (isCyclic) {
-                                                    GridEngine.cyclicPageIndex(pageIdx + delta, displayPages.size)
-                                                } else {
-                                                    (pageIdx + delta).coerceIn(0, displayPages.lastIndex)
-                                                }
-                                                if (targetIdx != pageIdx && vm.workspace.moveItemToPage(page.id, id, targetIdx)) {
-                                                    scope.launch { animateToRealPage(targetIdx) }
-                                                }
+                                                (pageIdx + delta).coerceIn(0, displayPages.lastIndex)
+                                            }
+                                            if (targetIdx != pageIdx && vm.workspace.moveItemToPage(page.id, id, targetIdx)) {
+                                                scope.launch { animateToRealPage(targetIdx) }
                                             }
                                         }
                                     },
