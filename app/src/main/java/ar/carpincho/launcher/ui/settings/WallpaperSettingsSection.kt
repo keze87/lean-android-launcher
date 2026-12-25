@@ -450,32 +450,69 @@ private fun WallpaperHubHeaderCard(
                 }
             }
 
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+            Surface(
+                shape = RoundedCornerShape(SettingsTokens.RowRadius),
+                color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.72f),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                val chipColors = carpinchoFilterChipColors()
-                WallpaperHubTab.entries.forEach { tab ->
-                    val tabLabel = stringResource(tab.labelResId())
-                    val label = if (tab == WallpaperHubTab.GALLERY) "$tabLabel ($savedCount)" else tabLabel
-                    FilterChip(
-                        selected = activeTab == tab,
-                        onClick = { onSelectTab(tab) },
-                        colors = chipColors,
-                        leadingIcon = {
-                            Icon(
-                                imageVector = when (tab) {
-                                    WallpaperHubTab.EXPLORE -> Icons.Rounded.Wallpaper
-                                    WallpaperHubTab.GALLERY -> Icons.Rounded.PhotoLibrary
-                                    WallpaperHubTab.SETTINGS -> Icons.Rounded.Settings
-                                },
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        },
-                        label = { Text(label) }
-                    )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    WallpaperHubTab.entries.forEach { tab ->
+                        val isSelected = activeTab == tab
+                        val tabLabel = stringResource(tab.labelResId())
+                        val label = if (tab == WallpaperHubTab.GALLERY) "$tabLabel ($savedCount)" else tabLabel
+                        Surface(
+                            onClick = { onSelectTab(tab) },
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (isSelected) {
+                                MaterialTheme.colorScheme.primaryContainer
+                            } else {
+                                androidx.compose.ui.graphics.Color.Transparent
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 8.dp, vertical = 10.dp),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = when (tab) {
+                                        WallpaperHubTab.EXPLORE -> Icons.Rounded.Wallpaper
+                                        WallpaperHubTab.GALLERY -> Icons.Rounded.PhotoLibrary
+                                        WallpaperHubTab.SETTINGS -> Icons.Rounded.Tune
+                                    },
+                                    contentDescription = null,
+                                    tint = if (isSelected) {
+                                        MaterialTheme.colorScheme.onPrimaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                    color = if (isSelected) {
+                                        MaterialTheme.colorScheme.onPrimaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }

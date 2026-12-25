@@ -919,11 +919,13 @@ private fun FolderOverlayHeader(
                 keyboardActions = KeyboardActions(onDone = { onSaveName() }),
                 shape = RoundedCornerShape(20.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White,
-                    focusedBorderColor = Color.White.copy(alpha = 0.85f),
-                    unfocusedBorderColor = Color.White.copy(alpha = 0.45f),
-                    cursorColor = Color.White
+                    focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                    focusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.84f),
+                    focusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
+                    cursorColor = MaterialTheme.colorScheme.primary
                 ),
                 modifier = Modifier
                     .weight(1f)
@@ -1022,7 +1024,10 @@ private fun HeaderActionPill(
             .clip(CircleShape)
             .clickable(onClick = onClick)
     ) {
-        Box(contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
             content()
         }
     }
