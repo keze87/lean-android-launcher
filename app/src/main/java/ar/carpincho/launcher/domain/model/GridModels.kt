@@ -21,51 +21,6 @@ enum class WindowWidthTier {
     EXPANDED
 }
 
-@Immutable
-data class AdaptiveWindowMetrics(
-    val tier: WindowWidthTier,
-    val maxGridWidthDp: Int,
-    val dockMaxWidthDp: Int,
-    val folderMaxWidthDp: Int,
-    val searchMaxWidthDp: Int
-) {
-    companion object {
-        fun resolve(widthDp: Int, heightDp: Int): AdaptiveWindowMetrics {
-            val safeWidth = widthDp.coerceAtLeast(320)
-            val safeHeight = heightDp.coerceAtLeast(320)
-            val shortestSide = minOf(safeWidth, safeHeight)
-            val tier = when {
-                shortestSide < 600 -> WindowWidthTier.COMPACT
-                safeWidth < 840 -> WindowWidthTier.MEDIUM
-                else -> WindowWidthTier.EXPANDED
-            }
-            return when (tier) {
-                WindowWidthTier.COMPACT -> AdaptiveWindowMetrics(
-                    tier = tier,
-                    maxGridWidthDp = safeWidth,
-                    dockMaxWidthDp = minOf(safeWidth, 580),
-                    folderMaxWidthDp = minOf(safeWidth - 32, 560),
-                    searchMaxWidthDp = safeWidth
-                )
-                WindowWidthTier.MEDIUM -> AdaptiveWindowMetrics(
-                    tier = tier,
-                    maxGridWidthDp = minOf(safeWidth, 800),
-                    dockMaxWidthDp = minOf(safeWidth, 760),
-                    folderMaxWidthDp = 640,
-                    searchMaxWidthDp = 720
-                )
-                WindowWidthTier.EXPANDED -> AdaptiveWindowMetrics(
-                    tier = tier,
-                    maxGridWidthDp = minOf(safeWidth, 1120),
-                    dockMaxWidthDp = minOf(safeWidth, 1120),
-                    folderMaxWidthDp = 760,
-                    searchMaxWidthDp = 860
-                )
-            }
-        }
-    }
-}
-
 /**
  * Perfiles adaptativos según dimensiones reales de la ventana: teléfono vertical/horizontal o tablet vertical/horizontal.
  */
@@ -118,19 +73,75 @@ data class FoldInfo(
 )
 
 /**
- * Fuente única de información de ventana para layout adaptativo y restricciones de bisagra.
- * No clasifica modelos físicos: solo dimensiones reales y postura separadora opcional.
+ * Fuente única de información de ventana por Activity: dimensiones, densidad, pantalla externa,
+ * postura separadora opcional y cotas adaptativas derivadas sin depender de modelos físicos.
  */
 @Immutable
-data class WindowLayoutInfo(
+data class WindowSpec(
     val widthDp: Int,
     val heightDp: Int,
-    val isExpandedWidth: Boolean,
-    val isCompactHeight: Boolean,
-    val separatingFold: FoldInfo? = null
+    val density: Float = 1f,
+    val isExternalDisplay: Boolean = false,
+    val fold: FoldInfo? = null
 ) {
-    val layoutProfile: LayoutProfile
+    val profile: LayoutProfile
         get() = LayoutProfile.resolve(widthDp, heightDp)
+
+    val isExpandedWidth: Boolean
+        get() = widthDp >= EXPANDED_WIDTH_MIN_DP
+
+    val isCompactHeight: Boolean
+        get() = heightDp < COMPACT_HEIGHT_MAX_DP
+
+    val hasVerticalFold: Boolean
+        get() = fold?.orientation == FoldOrientation.VERTICAL
+
+    val hasHorizontalFold: Boolean
+        get() = fold?.orientation == FoldOrientation.HORIZONTAL
+
+    private val safeWidthDp: Int
+        get() = widthDp.coerceAtLeast(320)
+
+    private val safeHeightDp: Int
+        get() = heightDp.coerceAtLeast(320)
+
+    val widthTier: WindowWidthTier
+        get() {
+            val shortestSide = minOf(safeWidthDp, safeHeightDp)
+            return when {
+                shortestSide < 600 -> WindowWidthTier.COMPACT
+                safeWidthDp < EXPANDED_WIDTH_MIN_DP -> WindowWidthTier.MEDIUM
+                else -> WindowWidthTier.EXPANDED
+            }
+        }
+
+    val maxGridWidthDp: Int
+        get() = when (widthTier) {
+            WindowWidthTier.COMPACT -> safeWidthDp
+            WindowWidthTier.MEDIUM -> minOf(safeWidthDp, 800)
+            WindowWidthTier.EXPANDED -> minOf(safeWidthDp, 1120)
+        }
+
+    val dockMaxWidthDp: Int
+        get() = when (widthTier) {
+            WindowWidthTier.COMPACT -> minOf(safeWidthDp, 580)
+            WindowWidthTier.MEDIUM -> minOf(safeWidthDp, 760)
+            WindowWidthTier.EXPANDED -> minOf(safeWidthDp, 1120)
+        }
+
+    val folderMaxWidthDp: Int
+        get() = when (widthTier) {
+            WindowWidthTier.COMPACT -> minOf(safeWidthDp - 32, 560)
+            WindowWidthTier.MEDIUM -> 640
+            WindowWidthTier.EXPANDED -> 760
+        }
+
+    val searchMaxWidthDp: Int
+        get() = when (widthTier) {
+            WindowWidthTier.COMPACT -> safeWidthDp
+            WindowWidthTier.MEDIUM -> 720
+            WindowWidthTier.EXPANDED -> 860
+        }
 
     companion object {
         const val EXPANDED_WIDTH_MIN_DP = 840
@@ -139,18 +150,16 @@ data class WindowLayoutInfo(
         fun resolve(
             widthDp: Int,
             heightDp: Int,
-            separatingFold: FoldInfo? = null
-        ): WindowLayoutInfo {
-            val safeWidth = widthDp.coerceAtLeast(0)
-            val safeHeight = heightDp.coerceAtLeast(0)
-            return WindowLayoutInfo(
-                widthDp = safeWidth,
-                heightDp = safeHeight,
-                isExpandedWidth = safeWidth >= EXPANDED_WIDTH_MIN_DP,
-                isCompactHeight = safeHeight < COMPACT_HEIGHT_MAX_DP,
-                separatingFold = separatingFold
-            )
-        }
+            density: Float = 1f,
+            isExternalDisplay: Boolean = false,
+            fold: FoldInfo? = null
+        ): WindowSpec = WindowSpec(
+            widthDp = widthDp.coerceAtLeast(0),
+            heightDp = heightDp.coerceAtLeast(0),
+            density = density.coerceAtLeast(0f),
+            isExternalDisplay = isExternalDisplay,
+            fold = fold
+        )
     }
 }
 

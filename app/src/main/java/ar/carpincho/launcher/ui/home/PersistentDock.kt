@@ -84,7 +84,7 @@ import androidx.compose.ui.zIndex
 import kotlin.math.roundToInt
 import ar.carpincho.launcher.data.apps.IconLoadPriority
 import ar.carpincho.launcher.data.apps.IconLoader
-import ar.carpincho.launcher.domain.model.AdaptiveWindowMetrics
+import ar.carpincho.launcher.domain.model.WindowSpec
 import ar.carpincho.launcher.domain.model.AppSortMode
 import ar.carpincho.launcher.domain.model.AppearanceConfig
 import ar.carpincho.launcher.domain.model.DockConfig
@@ -118,7 +118,7 @@ data class DockLayoutMetrics(
  */
 fun computeMaxDockWidthDp(availableWidthDp: Float): Float {
     val safe = availableWidthDp.coerceAtLeast(160f)
-    return AdaptiveWindowMetrics.resolve(safe.toInt(), safe.toInt()).dockMaxWidthDp.toFloat()
+    return WindowSpec.resolve(safe.toInt(), safe.toInt()).dockMaxWidthDp.toFloat()
 }
 
 /**

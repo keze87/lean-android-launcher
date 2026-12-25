@@ -400,12 +400,9 @@ fun LauncherRoot(
     ) {
         val wDp = maxWidth.value.toInt()
         val hDp = maxHeight.value.toInt()
-        val separatingFold = ar.carpincho.launcher.ui.components.rememberSeparatingFoldInfo()
-        val windowLayoutInfo = remember(wDp, hDp, separatingFold) {
-            ar.carpincho.launcher.domain.model.WindowLayoutInfo.resolve(wDp, hDp, separatingFold)
-        }
-        LaunchedEffect(windowLayoutInfo.widthDp, windowLayoutInfo.heightDp) {
-            vm.updateWindowMetrics(windowLayoutInfo.widthDp, windowLayoutInfo.heightDp)
+        val windowSpec = ar.carpincho.launcher.ui.components.rememberWindowSpec(wDp, hDp)
+        LaunchedEffect(windowSpec.widthDp, windowSpec.heightDp) {
+            vm.updateWindowMetrics(windowSpec.widthDp, windowSpec.heightDp)
         }
 
         val layoutDir = LocalLayoutDirection.current
@@ -743,7 +740,7 @@ fun LauncherRoot(
             LocalHighContrastText provides isHighContrastText,
             LocalScrollableWidgetTouchHandler provides scrollableWidgetTouchHandler,
             LocalIconThemeColors provides iconThemeColors,
-            ar.carpincho.launcher.ui.components.LocalWindowLayoutInfo provides windowLayoutInfo
+            ar.carpincho.launcher.ui.components.LocalWindowSpec provides windowSpec
         ) {
         Box(
             modifier = Modifier
@@ -886,7 +883,7 @@ fun LauncherRoot(
                     weatherConfig = weatherConfig,
                     sortMode = sortMode,
                     launchCountsImmutable = launchCountsImmutable,
-                    labelFontSp = homeLayout.labelFontSp,
+                    homeLayout = homeLayout,
                     pageCount = pageCount,
                     currentRealPage = currentRealPage,
                     isCyclic = isCyclic,
@@ -984,7 +981,7 @@ fun LauncherRoot(
             LocalReducedMotion provides isReducedMotion,
             LocalHighContrastText provides isHighContrastText,
             LocalIconThemeColors provides iconThemeColors,
-            ar.carpincho.launcher.ui.components.LocalWindowLayoutInfo provides windowLayoutInfo
+            ar.carpincho.launcher.ui.components.LocalWindowSpec provides windowSpec
         ) {
         HomeOverlayGlassHost(
             vm = vm,

@@ -5,10 +5,10 @@
 package ar.carpincho.launcher.ui.home
 
 import androidx.compose.runtime.Immutable
-import ar.carpincho.launcher.domain.model.AdaptiveWindowMetrics
 import ar.carpincho.launcher.domain.model.DockConfig
 import ar.carpincho.launcher.domain.model.DockPlacement
 import ar.carpincho.launcher.domain.model.GridConfig
+import ar.carpincho.launcher.domain.model.WindowSpec
 import ar.carpincho.launcher.domain.model.resolveEffectiveDockPlacement
 
 @Immutable
@@ -84,7 +84,7 @@ fun computeHomeLayout(
     val safeH = (windowHeightDp - insets.top - insets.bottom).coerceAtLeast(160f)
     val normalizedGrid = gridConfig.normalized()
     val normalizedDock = dockConfig.normalized()
-    val windowMetrics = AdaptiveWindowMetrics.resolve(
+    val windowMetrics = WindowSpec.resolve(
         widthDp = safeW.toInt(),
         heightDp = safeH.toInt()
     )
@@ -157,6 +157,65 @@ fun computeHomeLayout(
         folderMaxWidthDp = windowMetrics.folderMaxWidthDp.toFloat(),
         searchMaxWidthDp = windowMetrics.searchMaxWidthDp.toFloat(),
         shapes = LauncherShapeTokens.forWidth(safeW)
+    )
+}
+
+@Immutable
+data class GridRenderMetrics(
+    val cellWidthDp: Float,
+    val cellHeightDp: Float,
+    val hGapDp: Float,
+    val vGapDp: Float,
+    val effectiveIconSizeDp: Float
+)
+
+/**
+ * Reutiliza el HomeLayoutSpec precalculado en LauncherRoot cuando cabe dentro del contenedor real
+ * de la página, y solo recomputa si el alto/ancho medido es menor (por ejemplo con la barra de búsqueda visible).
+ */
+fun resolveGridRenderMetrics(
+    maxWidthDp: Float,
+    maxHeightDp: Float,
+    gridConfig: GridConfig,
+    homeLayout: HomeLayoutSpec?,
+    fontScale: Float
+): GridRenderMetrics {
+    val cfg = gridConfig.normalized()
+    if (homeLayout != null) {
+        val requiredW = homeLayout.cellWidthDp * cfg.columns + homeLayout.hGapDp * (cfg.columns - 1).coerceAtLeast(0)
+        val requiredH = homeLayout.cellHeightDp * cfg.rows + homeLayout.vGapDp * (cfg.rows - 1).coerceAtLeast(0)
+        if (requiredW <= maxWidthDp + 0.5f && requiredH <= maxHeightDp + 0.5f) {
+            return GridRenderMetrics(
+                cellWidthDp = homeLayout.cellWidthDp,
+                cellHeightDp = homeLayout.cellHeightDp,
+                hGapDp = homeLayout.hGapDp,
+                vGapDp = homeLayout.vGapDp,
+                effectiveIconSizeDp = homeLayout.effectiveIconSizeDp
+            )
+        }
+    }
+    val cellMetrics = computeGridCellMetrics(
+        maxWidthDp = maxWidthDp,
+        maxHeightDp = maxHeightDp,
+        columns = cfg.columns,
+        rows = cfg.rows,
+        desiredHGapDp = cfg.horizontalSpacingDp.toFloat(),
+        desiredVGapDp = cfg.verticalSpacingDp.toFloat()
+    )
+    val effectiveIconSizeDp = computeEffectiveGridIconSizeDp(
+        configuredIconSizeDp = cfg.iconSizeDp,
+        cellWidthDp = cellMetrics.cellWidthDp,
+        cellHeightDp = cellMetrics.cellHeightDp,
+        showLabels = cfg.showLabels,
+        labelGapDp = cfg.iconLabelGapDp,
+        fontScale = fontScale
+    )
+    return GridRenderMetrics(
+        cellWidthDp = cellMetrics.cellWidthDp,
+        cellHeightDp = cellMetrics.cellHeightDp,
+        hGapDp = cellMetrics.hGapDp,
+        vGapDp = cellMetrics.vGapDp,
+        effectiveIconSizeDp = effectiveIconSizeDp
     )
 }
 

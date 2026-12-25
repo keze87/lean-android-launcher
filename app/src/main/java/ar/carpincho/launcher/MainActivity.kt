@@ -251,16 +251,20 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun buildPendingWidgetTransaction(activeStep: PendingWidgetStep): PendingWidgetTransaction? {
-        val activeProfile = viewModel.activeProfile.value
         val state = viewModel.state.value
-        val cfg = state.gridConfigFor(activeProfile)
         val screenW = resources.configuration.screenWidthDp.takeIf { it > 0 }?.toFloat()
-            ?: WidgetManagerController.DEFAULT_CELL_WIDTH_DP * cfg.columns
         val screenH = resources.configuration.screenHeightDp.takeIf { it > 0 }?.toFloat()
-            ?: WidgetManagerController.DEFAULT_CELL_HEIGHT_DP * cfg.rows
+        val activeProfile = if (screenW != null && screenH != null) {
+            ar.carpincho.launcher.domain.model.LayoutProfile.resolve(screenW.toInt(), screenH.toInt())
+        } else {
+            viewModel.activeProfile.value
+        }
+        val cfg = state.gridConfigFor(activeProfile)
+        val effectiveW = screenW ?: (WidgetManagerController.DEFAULT_CELL_WIDTH_DP * cfg.columns)
+        val effectiveH = screenH ?: (WidgetManagerController.DEFAULT_CELL_HEIGHT_DP * cfg.rows)
         val layout = computeHomeLayout(
-            windowWidthDp = screenW,
-            windowHeightDp = screenH,
+            windowWidthDp = effectiveW,
+            windowHeightDp = effectiveH,
             gridConfig = cfg,
             dockConfig = state.dockConfigFor(activeProfile),
             fontScale = resources.configuration.fontScale

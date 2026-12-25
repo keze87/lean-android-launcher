@@ -101,7 +101,7 @@ import ar.carpincho.launcher.data.apps.IconLoader
 import ar.carpincho.launcher.domain.grid.GridEngine
 import ar.carpincho.launcher.domain.model.AppSortMode
 import ar.carpincho.launcher.domain.model.AppearanceConfig
-import ar.carpincho.launcher.domain.model.AdaptiveWindowMetrics
+import ar.carpincho.launcher.domain.model.WindowSpec
 import ar.carpincho.launcher.domain.model.CellBounds
 import ar.carpincho.launcher.domain.model.GridConfig
 import ar.carpincho.launcher.domain.model.GridItem
@@ -156,7 +156,8 @@ fun HomeGridPage(
     appLaunchCounts: ImmutableMap<String, Int> = persistentMapOf(),
     restoreFocusItemId: String? = null,
     restoreFocusTrigger: Int = 0,
-    labelFontSp: Float = 12f,
+    homeLayout: HomeLayoutSpec? = null,
+    labelFontSp: Float = homeLayout?.labelFontSp ?: 12f,
     modifier: Modifier = Modifier
 ) {
     val onEnterEditMode = callbacks.onEnterEditMode
@@ -261,33 +262,29 @@ fun HomeGridPage(
             ),
         contentAlignment = Alignment.TopCenter
     ) {
-        val windowMetrics = AdaptiveWindowMetrics.resolve(maxWidth.value.toInt(), maxHeight.value.toInt())
         val notificationCounts = if (appearance.showNotificationBadges) {
             ar.carpincho.launcher.data.notifications.NotificationBadgeStore.counts.collectAsStateWithLifecycle().value
         } else {
             emptyMap()
         }
-        val boundedMaxWidth = minOf(maxWidth, windowMetrics.maxGridWidthDp.dp)
-        val cellMetrics = computeGridCellMetrics(
+        val boundedMaxWidth = if (homeLayout != null) {
+            minOf(maxWidth, homeLayout.gridWidthDp.dp)
+        } else {
+            val windowMetrics = WindowSpec.resolve(maxWidth.value.toInt(), maxHeight.value.toInt())
+            minOf(maxWidth, windowMetrics.maxGridWidthDp.dp)
+        }
+        val renderMetrics = resolveGridRenderMetrics(
             maxWidthDp = boundedMaxWidth.value,
             maxHeightDp = maxHeight.value,
-            columns = cfg.columns,
-            rows = cfg.rows,
-            desiredHGapDp = cfg.horizontalSpacingDp.toFloat(),
-            desiredVGapDp = cfg.verticalSpacingDp.toFloat()
-        )
-        val hGap = cellMetrics.hGapDp.dp
-        val vGap = cellMetrics.vGapDp.dp
-        val cellWidth = cellMetrics.cellWidthDp.dp
-        val cellHeight = cellMetrics.cellHeightDp.dp
-        val effectiveIconSize = computeEffectiveGridIconSizeDp(
-            configuredIconSizeDp = cfg.iconSizeDp,
-            cellWidthDp = cellWidth.value,
-            cellHeightDp = cellHeight.value,
-            showLabels = cfg.showLabels,
-            labelGapDp = cfg.iconLabelGapDp,
+            gridConfig = cfg,
+            homeLayout = homeLayout,
             fontScale = density.fontScale
-        ).dp
+        )
+        val hGap = renderMetrics.hGapDp.dp
+        val vGap = renderMetrics.vGapDp.dp
+        val cellWidth = renderMetrics.cellWidthDp.dp
+        val cellHeight = renderMetrics.cellHeightDp.dp
+        val effectiveIconSize = renderMetrics.effectiveIconSizeDp.dp
 
         val cellStepXPx = with(density) { (cellWidth + hGap).toPx() }
         val cellStepYPx = with(density) { (cellHeight + vGap).toPx() }

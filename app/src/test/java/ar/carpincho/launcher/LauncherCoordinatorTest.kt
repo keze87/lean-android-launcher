@@ -103,6 +103,39 @@ class LauncherCoordinatorTest {
     }
 
     @Test
+    fun `mutaciones que no alteran paginas ni grilla no recalculan displayPages`() = runTest {
+        val store = FakeStateStore(
+            LauncherPersistedState(
+                pages = listOf(
+                    HomePageModel(
+                        id = "p1",
+                        items = listOf(
+                            GridItem.AppItem("a1", "pkg/A", "pkg", 0, 0),
+                            GridItem.AppItem("a2", "pkg/B", "pkg", 1, 0)
+                        )
+                    )
+                )
+            )
+        )
+        val manager = LauncherStateManager(
+            store = store,
+            scope = backgroundScope,
+            onStartWeatherLoop = {},
+            nowMs = { testScheduler.currentTime }
+        )
+        manager.markLoaded(store.load())
+        val initialDisplayPages = manager.displayPages.value
+
+        manager.updateState(immediate = false) { current ->
+            current.copy(
+                wallpaperConfig = current.wallpaperConfig.copy(autoRotateMinutes = 15),
+                appLaunchCounts = mapOf("pkg/A" to 3)
+            )
+        }
+        assertTrue(manager.displayPages.value === initialDisplayPages)
+    }
+
+    @Test
     fun `A4 isForeground arranca en false y setForeground true inicia clima y autorotacion con cache fresco`() = runTest {
         val store = FakeStateStore(
             LauncherPersistedState(

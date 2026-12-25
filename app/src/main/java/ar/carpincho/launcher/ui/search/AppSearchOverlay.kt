@@ -73,7 +73,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import ar.carpincho.launcher.data.apps.IconLoadPriority
 import ar.carpincho.launcher.data.apps.IconLoader
-import ar.carpincho.launcher.domain.model.AdaptiveWindowMetrics
+import ar.carpincho.launcher.domain.model.WindowSpec
 import ar.carpincho.launcher.domain.model.AppearanceConfig
 import ar.carpincho.launcher.domain.model.IconShape
 import ar.carpincho.launcher.domain.model.InstalledApp
@@ -278,7 +278,7 @@ fun AppSearchOverlay(
             .testTag("launcher_search_overlay")
     ) {
         val containerWidthDp = maxWidth.value
-        val windowMetrics = AdaptiveWindowMetrics.resolve(containerWidthDp.toInt(), maxHeight.value.toInt())
+        val windowMetrics = WindowSpec.resolve(containerWidthDp.toInt(), maxHeight.value.toInt())
         val isTablet = containerWidthDp >= 600f
         val searchSpec = remember(containerWidthDp, preferredIconSizeDp) {
             computeAppSearchGridSpec(

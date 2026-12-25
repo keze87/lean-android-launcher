@@ -64,6 +64,7 @@ class LauncherStateManager(
 
     private val _displayPages = MutableStateFlow(LauncherPersistedState().pages)
     val displayPages: StateFlow<List<HomePageModel>> = _displayPages.asStateFlow()
+    private var lastDisplayPagesKey: DisplayPagesKey? = null
 
     private val _isLoaded = MutableStateFlow(false)
     val isLoaded: StateFlow<Boolean> = _isLoaded.asStateFlow()
@@ -768,10 +769,25 @@ class LauncherStateManager(
         private val ROTATE_BACKOFF_MS = longArrayOf(15_000L, 30_000L, 60_000L, 120_000L, 300_000L)
     }
 
+    private data class DisplayPagesKey(
+        val pages: List<HomePageModel>,
+        val columns: Int,
+        val rows: Int
+    )
+
     private fun recomputeDisplayPagesLocked(current: LauncherPersistedState) {
         val profile = _activeProfile.value
         val cfg = current.gridConfigFor(profile)
-        _displayPages.value = GridEngine.adaptPagesForGrid(current.pagesFor(profile), cfg.columns, cfg.rows)
+        val sourcePages = current.pagesFor(profile)
+        val key = DisplayPagesKey(pages = sourcePages, columns = cfg.columns, rows = cfg.rows)
+        val prev = lastDisplayPagesKey
+        if (prev != null && prev.columns == key.columns && prev.rows == key.rows &&
+            (prev.pages === key.pages || prev.pages == key.pages)
+        ) {
+            return
+        }
+        lastDisplayPagesKey = key
+        _displayPages.value = GridEngine.adaptPagesForGrid(sourcePages, cfg.columns, cfg.rows)
     }
 
     private fun scheduleSaveLocked(immediate: Boolean) {

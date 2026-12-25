@@ -83,7 +83,7 @@ internal fun HomePagerWorkspace(
     weatherConfig: WeatherWidgetConfig,
     sortMode: AppSortMode,
     launchCountsImmutable: ImmutableMap<String, Int>,
-    labelFontSp: Float,
+    homeLayout: HomeLayoutSpec,
     pageCount: Int,
     currentRealPage: Int,
     isCyclic: Boolean,
@@ -373,7 +373,8 @@ internal fun HomePagerWorkspace(
                                 canDragToNextPage = if (isCyclic) pageCount > 1 else pageIdx < displayPages.lastIndex,
                                 restoreFocusItemId = lastFocusedGridItemId,
                                 restoreFocusTrigger = restoreFocusTrigger,
-                                labelFontSp = labelFontSp,
+                                homeLayout = homeLayout,
+                                labelFontSp = homeLayout.labelFontSp,
                                 sortMode = sortMode,
                                 appLaunchCounts = launchCountsImmutable
                             )

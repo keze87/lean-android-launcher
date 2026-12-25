@@ -6,7 +6,8 @@ package ar.carpincho.launcher.ui.settings
 
 import androidx.compose.ui.res.stringResource
 import ar.carpincho.launcher.R
-import ar.carpincho.launcher.domain.model.WindowLayoutInfo
+import ar.carpincho.launcher.domain.model.WindowSpec
+import ar.carpincho.launcher.ui.components.LocalWindowSpec
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -105,16 +106,16 @@ object SettingsTokens {
     val CompactMaxContentWidth = 720.dp
     val ExpandedDetailMaxWidth = 760.dp
     val SidebarWidth = 320.dp
-    const val TwoPaneBreakpointDp = WindowLayoutInfo.EXPANDED_WIDTH_MIN_DP
-    const val TwoPaneMinHeightDp = WindowLayoutInfo.COMPACT_HEIGHT_MAX_DP
+    const val TwoPaneBreakpointDp = WindowSpec.EXPANDED_WIDTH_MIN_DP
+    const val TwoPaneMinHeightDp = WindowSpec.COMPACT_HEIGHT_MAX_DP
 }
 
 /**
  * Usa diseño de dos paneles en Ajustes solo cuando el ancho es expandido y la altura no es compacta.
  */
-fun shouldUseSettingsTwoPane(windowLayout: WindowLayoutInfo): Boolean =
-    windowLayout.widthDp >= SettingsTokens.TwoPaneBreakpointDp &&
-        windowLayout.heightDp >= SettingsTokens.TwoPaneMinHeightDp
+fun shouldUseSettingsTwoPane(windowSpec: WindowSpec): Boolean =
+    windowSpec.widthDp >= SettingsTokens.TwoPaneBreakpointDp &&
+        windowSpec.heightDp >= SettingsTokens.TwoPaneMinHeightDp
 
 /**
  * Habilita el encabezado colapsable grande estilo One UI solo cuando la altura de ventana no es compacta.
@@ -164,8 +165,8 @@ fun SettingsScaffold(
     content: @Composable (Modifier) -> Unit
 ) {
     val palette = rememberSettingsSurfacePalette()
-    val config = LocalConfiguration.current
-    val useLargeHeader = shouldUseLargeSettingsHeader(config.screenHeightDp)
+    val windowHeightDp = LocalWindowSpec.current?.heightDp ?: LocalConfiguration.current.screenHeightDp
+    val useLargeHeader = shouldUseLargeSettingsHeader(windowHeightDp)
     val scrollBehavior = if (useLargeHeader) {
         TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     } else {
@@ -299,7 +300,8 @@ fun SettingsCard(
 ) {
     val palette = rememberSettingsSurfacePalette()
     val effectivePadding = if (horizontalPadding == Dp.Unspecified) {
-        resolveSettingsHorizontalPaddingDp(LocalConfiguration.current.screenWidthDp).dp
+        val windowWidthDp = LocalWindowSpec.current?.widthDp ?: LocalConfiguration.current.screenWidthDp
+        resolveSettingsHorizontalPaddingDp(windowWidthDp).dp
     } else {
         horizontalPadding
     }

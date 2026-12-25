@@ -95,7 +95,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import ar.carpincho.launcher.data.apps.IconLoadPriority
 import ar.carpincho.launcher.data.apps.IconLoader
-import ar.carpincho.launcher.domain.model.AdaptiveWindowMetrics
+import ar.carpincho.launcher.domain.model.WindowSpec
 import ar.carpincho.launcher.domain.model.AppSortMode
 import ar.carpincho.launcher.domain.model.AppearanceConfig
 import ar.carpincho.launcher.domain.model.GridItem
@@ -167,7 +167,7 @@ fun computeFolderOverlayLayoutSpec(
     val gridSpacing = if (effectiveCols >= 4 && !isTablet) 6 else 8
     val cellPad = if (effectiveCols >= 4 && !isTablet) 2 else 4
 
-    val windowMetrics = AdaptiveWindowMetrics.resolve(safeWidth.toInt(), safeWidth.toInt())
+    val windowMetrics = WindowSpec.resolve(safeWidth.toInt(), safeWidth.toInt())
     val desiredIcon = gridIconSizeDp.coerceIn(48, 96)
     val fullMaxCardWidth = maxOf(460, safeCols * (desiredIcon + 38) + 56).coerceAtMost(windowMetrics.folderMaxWidthDp)
     val minCompactWidth = if (isEditMode) 280 else 220

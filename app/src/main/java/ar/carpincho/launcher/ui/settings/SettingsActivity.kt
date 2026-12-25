@@ -66,11 +66,10 @@ import ar.carpincho.launcher.data.security.HiddenAppsLockStore
 import ar.carpincho.launcher.ui.components.LocalHighContrastText
 import ar.carpincho.launcher.ui.components.LocalReducedGlassEffects
 import ar.carpincho.launcher.ui.components.LocalReducedMotion
-import ar.carpincho.launcher.ui.components.LocalWindowLayoutInfo
-import ar.carpincho.launcher.ui.components.rememberSeparatingFoldInfo
+import ar.carpincho.launcher.ui.components.LocalWindowSpec
+import ar.carpincho.launcher.ui.components.rememberWindowSpec
 import ar.carpincho.launcher.ui.components.rememberSystemEffectsState
 import ar.carpincho.launcher.ui.components.resolveSettingsPaneLayout
-import ar.carpincho.launcher.domain.model.WindowLayoutInfo
 import ar.carpincho.launcher.ui.home.LauncherViewModel
 import ar.carpincho.launcher.ui.resolveEffectiveOrientation
 import ar.carpincho.launcher.ui.theme.CarpinchoTheme
@@ -190,12 +189,10 @@ class SettingsActivity : ComponentActivity() {
             } else {
                 config.screenHeightDp
             }
-            val separatingFold = rememberSeparatingFoldInfo()
-            val windowLayoutInfo = remember(screenWidthDp, screenHeightDp, separatingFold) {
-                WindowLayoutInfo.resolve(screenWidthDp, screenHeightDp, separatingFold)
-            }
-            val activeProfile = windowLayoutInfo.layoutProfile
-            val isTwoPaneTablet = shouldUseSettingsTwoPane(windowLayoutInfo)
+            val windowSpec = rememberWindowSpec(screenWidthDp, screenHeightDp)
+            val separatingFold = windowSpec.fold
+            val activeProfile = windowSpec.profile
+            val isTwoPaneTablet = shouldUseSettingsTwoPane(windowSpec)
             val twoPaneMetrics = remember(screenWidthDp, separatingFold, density.density) {
                 resolveSettingsPaneLayout(
                     windowWidthDp = screenWidthDp,
@@ -226,15 +223,12 @@ class SettingsActivity : ComponentActivity() {
             val systemEffects = rememberSystemEffectsState(this@SettingsActivity)
             val isReducedGlass = systemEffects.reducedGlass(state.appearance.reduceGlassEffects)
 
-            androidx.compose.runtime.LaunchedEffect(state.appearance.orientationMode, screenWidthDp, screenHeightDp) {
-                val isExternal = runCatching {
-                    display?.displayId != android.view.Display.DEFAULT_DISPLAY
-                }.getOrDefault(false)
+            androidx.compose.runtime.LaunchedEffect(state.appearance.orientationMode, windowSpec.widthDp, windowSpec.heightDp, windowSpec.isExternalDisplay) {
                 requestedOrientation = resolveEffectiveOrientation(
                     mode = state.appearance.orientationMode,
-                    widthDp = screenWidthDp,
-                    heightDp = screenHeightDp,
-                    isExternalDisplay = isExternal
+                    widthDp = windowSpec.widthDp,
+                    heightDp = windowSpec.heightDp,
+                    isExternalDisplay = windowSpec.isExternalDisplay
                 )
             }
 
@@ -279,7 +273,7 @@ class SettingsActivity : ComponentActivity() {
                     LocalReducedMotion provides systemEffects.reducedMotion,
                     LocalHighContrastText provides systemEffects.isHighContrastTextEnabled,
                     LocalSettingsHighlight provides highlightState,
-                    LocalWindowLayoutInfo provides windowLayoutInfo
+                    LocalWindowSpec provides windowSpec
                 ) {
                 val subtitle = resolveSettingsDestinationSubtitle(
                     destination = detailDestination,

@@ -1,27 +1,58 @@
 /**
- * Qué hace: Observa FoldingFeature con androidx.window y calcula áreas seguras para evitar ubicar controles sobre una bisagra separadora.
- * Cómo se usa: Llamar rememberSeparatingFoldInfo() en LauncherRoot/SettingsActivity y alimentar WindowLayoutInfo.resolve(...).
+ * Qué hace: Observa FoldingFeature con androidx.window, construye el WindowSpec unificado por Activity
+ * y calcula áreas seguras para evitar ubicar controles sobre una bisagra separadora.
+ * Cómo se usa: Llamar rememberWindowSpec(widthDp, heightDp) en LauncherRoot/SettingsActivity y proveer LocalWindowSpec.
  */
 package ar.carpincho.launcher.ui.components
 
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.view.Display
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.layout.FoldingFeature
 import androidx.window.layout.WindowInfoTracker
 import ar.carpincho.launcher.domain.model.FoldBoundsPx
 import ar.carpincho.launcher.domain.model.FoldInfo
 import ar.carpincho.launcher.domain.model.FoldOrientation
-import ar.carpincho.launcher.domain.model.WindowLayoutInfo
+import ar.carpincho.launcher.domain.model.WindowSpec
 import kotlinx.coroutines.flow.map
 
-val LocalWindowLayoutInfo = compositionLocalOf<WindowLayoutInfo?> { null }
+val LocalWindowSpec = compositionLocalOf<WindowSpec?> { null }
+
+/**
+ * Construye un WindowSpec reactivo a tamaño, densidad, pantalla externa y bisagra separadora de la Activity actual.
+ */
+@Composable
+fun rememberWindowSpec(widthDp: Int, heightDp: Int): WindowSpec {
+    val density = LocalDensity.current.density
+    val configuration = LocalConfiguration.current
+    val view = LocalView.current
+    val isExternalDisplay = remember(view, configuration, widthDp, heightDp) {
+        runCatching {
+            val display = view.display
+            display != null && display.displayId != Display.DEFAULT_DISPLAY
+        }.getOrDefault(false)
+    }
+    val fold = rememberSeparatingFoldInfo()
+    return remember(widthDp, heightDp, density, isExternalDisplay, fold) {
+        WindowSpec.resolve(
+            widthDp = widthDp,
+            heightDp = heightDp,
+            density = density,
+            isExternalDisplay = isExternalDisplay,
+            fold = fold
+        )
+    }
+}
 
 data class SettingsTwoPaneMetrics(
     val sidebarWidthDp: Int,

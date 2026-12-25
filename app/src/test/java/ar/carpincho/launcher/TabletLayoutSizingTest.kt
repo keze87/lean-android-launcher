@@ -281,13 +281,13 @@ class TabletLayoutSizingTest {
         val compactLandscapeDock = DockConfig.defaultFor(LayoutProfile.COMPACT_LANDSCAPE)
         assertEquals(5, compactLandscapeDock.maxSlots)
 
-        val landscapePhoneMetrics = ar.carpincho.launcher.domain.model.AdaptiveWindowMetrics.resolve(
+        val landscapePhoneMetrics = ar.carpincho.launcher.domain.model.WindowSpec.resolve(
             widthDp = 900,
             heightDp = 400
         )
         assertEquals(
             ar.carpincho.launcher.domain.model.WindowWidthTier.COMPACT,
-            landscapePhoneMetrics.tier
+            landscapePhoneMetrics.widthTier
         )
 
         val portraitGrid = GridConfig.defaultFor(LayoutProfile.EXPANDED_PORTRAIT)
@@ -392,14 +392,14 @@ class TabletLayoutSizingTest {
     }
 
     @Test
-    fun `AdaptiveWindowMetrics limita ancho maximo de grilla y dock en pantallas ultra anchas`() {
-        val compact = ar.carpincho.launcher.domain.model.AdaptiveWindowMetrics.resolve(390, 844)
-        val medium = ar.carpincho.launcher.domain.model.AdaptiveWindowMetrics.resolve(768, 1024)
-        val expanded = ar.carpincho.launcher.domain.model.AdaptiveWindowMetrics.resolve(1440, 900)
+    fun `WindowSpec limita ancho maximo de grilla y dock en pantallas ultra anchas`() {
+        val compact = ar.carpincho.launcher.domain.model.WindowSpec.resolve(390, 844)
+        val medium = ar.carpincho.launcher.domain.model.WindowSpec.resolve(768, 1024)
+        val expanded = ar.carpincho.launcher.domain.model.WindowSpec.resolve(1440, 900)
 
-        assertEquals(ar.carpincho.launcher.domain.model.WindowWidthTier.COMPACT, compact.tier)
-        assertEquals(ar.carpincho.launcher.domain.model.WindowWidthTier.MEDIUM, medium.tier)
-        assertEquals(ar.carpincho.launcher.domain.model.WindowWidthTier.EXPANDED, expanded.tier)
+        assertEquals(ar.carpincho.launcher.domain.model.WindowWidthTier.COMPACT, compact.widthTier)
+        assertEquals(ar.carpincho.launcher.domain.model.WindowWidthTier.MEDIUM, medium.widthTier)
+        assertEquals(ar.carpincho.launcher.domain.model.WindowWidthTier.EXPANDED, expanded.widthTier)
         assertTrue(expanded.maxGridWidthDp <= 1120)
         assertEquals(1120f, ar.carpincho.launcher.ui.home.computeMaxDockWidthDp(1440f), 0.1f)
         assertEquals(720f, ar.carpincho.launcher.ui.home.computeMaxDockWidthDp(720f), 0.1f)
@@ -474,5 +474,38 @@ class TabletLayoutSizingTest {
         assertTrue("slotWidthDp=${metrics.slotWidthDp} debe ser >= 48dp", metrics.slotWidthDp >= 48f)
         assertTrue("iconSizeDp=${metrics.iconSizeDp} no debe achicarse a 22dp", metrics.iconSizeDp >= 40f)
         assertTrue("Con 12 ítems en 340dp debe activar scroll", metrics.isScrollable)
+    }
+
+    @Test
+    fun `resolveGridRenderMetrics reutiliza HomeLayoutSpec cuando entra y ajusta solo si el contenedor real es menor`() {
+        val cfg = GridConfig.defaultFor(LayoutProfile.COMPACT_PORTRAIT)
+        val dockCfg = DockConfig.defaultFor(LayoutProfile.COMPACT_PORTRAIT)
+        val homeLayout = ar.carpincho.launcher.ui.home.computeHomeLayout(
+            windowWidthDp = 412f,
+            windowHeightDp = 915f,
+            gridConfig = cfg,
+            dockConfig = dockCfg
+        )
+        val reused = ar.carpincho.launcher.ui.home.resolveGridRenderMetrics(
+            maxWidthDp = homeLayout.gridWidthDp + 4f,
+            maxHeightDp = homeLayout.gridHeightDp + 4f,
+            gridConfig = cfg,
+            homeLayout = homeLayout,
+            fontScale = 1f
+        )
+        assertEquals(homeLayout.cellWidthDp, reused.cellWidthDp, 0.001f)
+        assertEquals(homeLayout.cellHeightDp, reused.cellHeightDp, 0.001f)
+        assertEquals(homeLayout.effectiveIconSizeDp, reused.effectiveIconSizeDp, 0.001f)
+
+        val constrained = ar.carpincho.launcher.ui.home.resolveGridRenderMetrics(
+            maxWidthDp = homeLayout.gridWidthDp,
+            maxHeightDp = homeLayout.gridHeightDp - 80f,
+            gridConfig = cfg,
+            homeLayout = homeLayout,
+            fontScale = 1f
+        )
+        val totalHeight = constrained.cellHeightDp * cfg.rows + constrained.vGapDp * (cfg.rows - 1)
+        assertTrue("La grilla no debe desbordar la altura real del contenedor: $totalHeight", totalHeight <= homeLayout.gridHeightDp - 80f + 0.5f)
+        assertTrue(constrained.effectiveIconSizeDp <= homeLayout.effectiveIconSizeDp + 0.001f)
     }
 }
