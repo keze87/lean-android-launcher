@@ -932,7 +932,7 @@ private fun ScrollableDualWeatherCharts(
                         }
                 )
 
-                // Eje de horas compartido + ícono del clima debajo de cada hora
+                // Eje de horas compartido + ícono del clima arriba de cada hora
                 Row(modifier = Modifier.fillMaxWidth()) {
                     timeline.forEachIndexed { idx, entry ->
                         val isCurrent = idx == currentSlotIndex
@@ -947,6 +947,16 @@ private fun ScrollableDualWeatherCharts(
                             verticalArrangement = Arrangement.spacedBy(3.dp),
                             modifier = Modifier.width(TimelineSlotWidth)
                         ) {
+                            Icon(
+                                imageVector = weatherIconForCode(entry.slot.weatherCode, isNight = isNightSlot),
+                                contentDescription = null,
+                                tint = if (isCurrent) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
+                                },
+                                modifier = Modifier.size(18.dp)
+                            )
                             Text(
                                 text = formatHourlyChartLabel(entry.slot.hour24, use24HourFormat),
                                 style = MaterialTheme.typography.labelSmall.copy(
@@ -961,16 +971,6 @@ private fun ScrollableDualWeatherCharts(
                                 textAlign = TextAlign.Center,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
-                            )
-                            Icon(
-                                imageVector = weatherIconForCode(entry.slot.weatherCode, isNight = isNightSlot),
-                                contentDescription = null,
-                                tint = if (isCurrent) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
-                                },
-                                modifier = Modifier.size(18.dp)
                             )
                         }
                     }
