@@ -13,7 +13,7 @@
 - Every file/script must have a header comment explaining what it does (`Qué hace`) and how to use it (`Cómo se usa`).
 - Comments and commits in Argentine Spanish.
 - Carpincho-inspired warm amber/dark colorscheme + dynamic wallpaper palette.
-- Conventional commits with friendly Argentine tone; never add `Co-Authored-By` or AI attribution.
+- Conventional commits with title AND body in Argentine Spanish (friendly Argentine tone); never add `Co-Authored-By` or AI attribution.
 - One UI-inspired ergonomic principles (clear hierarchy, generous spacing, reachable primary actions, grouped surfaces) are welcome; never copy proprietary branding, icons, or visual elements from One UI / iOS.
 
 ---
@@ -40,7 +40,7 @@ Whenever changes are made to Kotlin/Android code, **always** execute before fina
 2. **Build**: `./gradlew assembleDebug` (y `./gradlew assembleRelease` cuando `keystore.properties` esté configurado)
 3. **Lint**: `./gradlew lintDebug`
 4. **Security Hygiene**: Never commit `keystore.properties` or `local.properties`.
-5. **Commit**: Create a commit per phase of changes.
+5. **Commit**: After completing and verifying each change (or phase of changes), create a conventional commit with both title and body in Argentine Spanish.
 
 ### Force TDD
 
