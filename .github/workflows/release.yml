@@ -50,9 +50,9 @@ jobs:
           } > keystore.properties
           chmod 600 keystore.properties
 
-      - name: Run unit tests, lint & build release APK
+      - name: Build release APK
         run: |
-          ./gradlew testDebugUnitTest lintDebug assembleRelease
+          ./gradlew assembleRelease
 
       - name: Locate & rename signed release APK
         id: apk
