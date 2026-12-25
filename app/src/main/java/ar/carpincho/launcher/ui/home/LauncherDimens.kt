@@ -78,7 +78,8 @@ fun computeHomeLayout(
     gridConfig: GridConfig,
     dockConfig: DockConfig,
     fontScale: Float = 1f,
-    isEditMode: Boolean = false
+    isEditMode: Boolean = false,
+    showPageIndicator: Boolean = true
 ): HomeLayoutSpec {
     val safeW = (windowWidthDp - insets.start - insets.end).coerceAtLeast(160f)
     val safeH = (windowHeightDp - insets.top - insets.bottom).coerceAtLeast(160f)
@@ -100,7 +101,7 @@ fun computeHomeLayout(
         LauncherDimens.computeDockReservedHeightDp(normalizedDock, fontScale)
     }
     val editReserveDp = if (isEditMode) 56f else 0f
-    val indicatorReserveDp = 28f
+    val indicatorReserveDp = if (showPageIndicator) 28f else 0f
 
     val rawGridW = if (isSideDock) {
         safeW - dockThicknessDp - normalizedGrid.marginHorizontalDp * 2f
@@ -184,7 +185,7 @@ fun resolveGridRenderMetrics(
     if (homeLayout != null) {
         val requiredW = homeLayout.cellWidthDp * cfg.columns + homeLayout.hGapDp * (cfg.columns - 1).coerceAtLeast(0)
         val requiredH = homeLayout.cellHeightDp * cfg.rows + homeLayout.vGapDp * (cfg.rows - 1).coerceAtLeast(0)
-        if (requiredW <= maxWidthDp + 0.5f && requiredH <= maxHeightDp + 0.5f) {
+        if (kotlin.math.abs(requiredW - maxWidthDp) <= 8f && kotlin.math.abs(requiredH - maxHeightDp) <= 8f) {
             return GridRenderMetrics(
                 cellWidthDp = homeLayout.cellWidthDp,
                 cellHeightDp = homeLayout.cellHeightDp,

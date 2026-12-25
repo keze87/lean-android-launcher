@@ -347,7 +347,9 @@ fun LauncherRoot(
             gridConfig = gridConfig,
             dockConfig = dockConfig,
             fontScale = density.fontScale,
-            isEditMode = overlayState.isEditMode
+            isEditMode = overlayState.isEditMode,
+            showPageIndicator = pageCount > 1 &&
+                gridConfig.pageIndicatorStyle != ar.carpincho.launcher.domain.model.PageIndicatorStyle.HIDDEN
         )
         val approxCellWidthDp = homeLayout.cellWidthDp
         val approxCellHeightDp = homeLayout.cellHeightDp

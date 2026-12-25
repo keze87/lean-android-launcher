@@ -345,8 +345,7 @@ fun PersistentDock(
         } else {
             BoxWithConstraints(
                 modifier = Modifier
-                    .then(if (isSideDock) Modifier.fillMaxHeight() else Modifier.fillMaxWidth())
-                    .padding(vertical = 4.dp),
+                    .then(if (isSideDock) Modifier.fillMaxHeight() else Modifier.fillMaxWidth()),
                 contentAlignment = Alignment.Center
             ) {
                 val maxDockSpan = if (isSideDock) maxHeight else computeMaxDockWidthDp(maxWidth.value).dp

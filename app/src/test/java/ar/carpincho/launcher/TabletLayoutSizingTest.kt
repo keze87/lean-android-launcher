@@ -507,5 +507,39 @@ class TabletLayoutSizingTest {
         val totalHeight = constrained.cellHeightDp * cfg.rows + constrained.vGapDp * (cfg.rows - 1)
         assertTrue("La grilla no debe desbordar la altura real del contenedor: $totalHeight", totalHeight <= homeLayout.gridHeightDp - 80f + 0.5f)
         assertTrue(constrained.effectiveIconSizeDp <= homeLayout.effectiveIconSizeDp + 0.001f)
+
+        // Si el contenedor real es más alto (por ejemplo, 1 sola página sin indicador ni barra de búsqueda),
+        // la grilla debe llenar la altura real y no dejar un hueco fantasma arriba del dock
+        val tallerHeight = homeLayout.gridHeightDp + 72f
+        val expanded = ar.carpincho.launcher.ui.home.resolveGridRenderMetrics(
+            maxWidthDp = homeLayout.gridWidthDp,
+            maxHeightDp = tallerHeight,
+            gridConfig = cfg,
+            homeLayout = homeLayout,
+            fontScale = 1f
+        )
+        val expandedTotalHeight = expanded.cellHeightDp * cfg.rows + expanded.vGapDp * (cfg.rows - 1)
+        assertEquals(tallerHeight, expandedTotalHeight, 1f)
+    }
+
+    @Test
+    fun `computeHomeLayout no reserva espacio para indicador de pagina cuando no corresponde mostrarlo`() {
+        val cfg = GridConfig.defaultFor(LayoutProfile.COMPACT_PORTRAIT)
+        val dockCfg = DockConfig.defaultFor(LayoutProfile.COMPACT_PORTRAIT)
+        val withIndicator = ar.carpincho.launcher.ui.home.computeHomeLayout(
+            windowWidthDp = 412f,
+            windowHeightDp = 915f,
+            gridConfig = cfg,
+            dockConfig = dockCfg,
+            showPageIndicator = true
+        )
+        val withoutIndicator = ar.carpincho.launcher.ui.home.computeHomeLayout(
+            windowWidthDp = 412f,
+            windowHeightDp = 915f,
+            gridConfig = cfg,
+            dockConfig = dockCfg,
+            showPageIndicator = false
+        )
+        assertEquals(28f, withoutIndicator.gridHeightDp - withIndicator.gridHeightDp, 0.1f)
     }
 }
