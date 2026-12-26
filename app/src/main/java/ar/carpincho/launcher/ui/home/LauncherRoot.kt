@@ -693,6 +693,7 @@ fun LauncherRoot(
                     }
                 }
         ) {
+        var isDraggingOnGrid by remember { mutableStateOf(false) }
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -715,7 +716,8 @@ fun LauncherRoot(
                                 verticalGestureTriggered = false
                             },
                             onVerticalDrag = { _, dragAmount ->
-                                if (!shouldTriggerHomeVerticalGesture(
+                                // Con un ícono en la mano no hay gestos verticales del Home
+                                if (isDraggingOnGrid || !shouldTriggerHomeVerticalGesture(
                                         isEditMode = overlayState.isEditMode,
                                         isTouchingScrollableWidget = isTouchingScrollableWidget,
                                         alreadyTriggered = verticalGestureTriggered
@@ -737,7 +739,6 @@ fun LauncherRoot(
                 }
         ) {
             // Área de páginas (una página a la vez en todos los factores de forma)
-            var isDraggingOnGrid by remember { mutableStateOf(false) }
             var lastFocusedGridItemId by remember { mutableStateOf<String?>(null) }
             var restoreFocusTrigger by remember { mutableIntStateOf(0) }
             var hadOverlayOpen by remember { mutableStateOf(false) }

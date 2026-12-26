@@ -1171,9 +1171,6 @@ fun WallpaperPreferencesContent(
                         OutlinedSecureTextField(
                             state = apiKeyState,
                             label = { Text(stringResource(R.string.wallpaper_api_key_label)) },
-                            supportingText = {
-                                Text(stringResource(R.string.wallpaper_api_key_autosave_hint))
-                            },
                             textObfuscationMode = if (showApiKey) {
                                 TextObfuscationMode.Visible
                             } else {

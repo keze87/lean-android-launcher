@@ -1,6 +1,6 @@
 /**
  * Qué hace: Widget propio integrado a la cuadrícula que muestra hora, fecha configurable y el clima actual/pronóstico de wttr.in.
- * Cómo se usa: Renderizar en HomeGridPage para GridItem.WeatherClockWidgetItem; click abre WeatherDetailSheet.
+ * Cómo se usa: Renderizar en HomeGridPage para GridItem.WeatherClockWidgetItem; los gestos (tap, long press, drag) los maneja la grilla.
  */
 package ar.carpincho.launcher.ui.components
 
@@ -52,7 +52,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -72,7 +71,6 @@ import ar.carpincho.launcher.domain.model.WeatherWidgetConfig
 import ar.carpincho.launcher.domain.model.buildUpcomingHourlyForecast
 import ar.carpincho.launcher.domain.model.isNightNow
 import ar.carpincho.launcher.ui.home.LauncherDimens
-import ar.carpincho.launcher.widgets.resolveWidgetLongPressTimeoutMs
 import ar.carpincho.launcher.ui.weather.formatShortDayLabel
 import ar.carpincho.launcher.ui.weather.weatherIconForCode
 import kotlinx.coroutines.delay
@@ -90,9 +88,6 @@ fun BuiltInWeatherClockWidget(
     weather: WeatherState,
     config: WeatherWidgetConfig,
     isForegroundFlow: StateFlow<Boolean>,
-    isEditMode: Boolean,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
     appearance: AppearanceConfig = AppearanceConfig()
 ) {
@@ -264,18 +259,8 @@ fun BuiltInWeatherClockWidget(
         }
 
     val widgetBody: @Composable () -> Unit = {
-        val widgetLongPressMs = resolveWidgetLongPressTimeoutMs(
-            LocalViewConfiguration.current.longPressTimeoutMillis
-        )
         BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxSize()
-                .strictTapOrLongPress(
-                    enabled = !isEditMode,
-                    longPressTimeoutMs = widgetLongPressMs,
-                    onTap = onClick,
-                    onLongPress = onLongClick
-                )
+            modifier = Modifier.fillMaxSize()
         ) {
             val fontScale = LocalDensity.current.fontScale
             when {

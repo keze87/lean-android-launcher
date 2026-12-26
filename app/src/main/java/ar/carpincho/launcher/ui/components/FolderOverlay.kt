@@ -12,7 +12,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -71,14 +70,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -308,7 +305,6 @@ fun FolderOverlay(
     var showAddAppPicker by remember { mutableStateOf(false) }
     var menuForKey by remember { mutableStateOf<String?>(null) }
     var focusedIndex by remember(folder.id) { mutableIntStateOf(-1) }
-    val haptics = LocalHapticFeedback.current
     val backdropInteraction = remember { MutableInteractionSource() }
     val cardInteraction = remember { MutableInteractionSource() }
     val gridState = rememberLazyGridState()
@@ -531,6 +527,20 @@ fun FolderOverlay(
                             itemsIndexed(sortedKeys, key = { _, key -> key }) { index, key ->
                                 val app = appsByKey[key]
                                 val isKeyFocused = index == focusedIndex
+                                fun openApp() {
+                                    if (app != null) {
+                                        onDismiss()
+                                        onLaunchApp(app)
+                                    }
+                                }
+                                fun openAppMenu() {
+                                    if (isEditMode) {
+                                        menuForKey = key
+                                    } else if (app != null) {
+                                        onDismiss()
+                                        onAppLongPress(app)
+                                    }
+                                }
                                 Box(contentAlignment = Alignment.TopCenter) {
                                     Column(
                                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -550,32 +560,17 @@ fun FolderOverlay(
                                                     Modifier
                                                 }
                                             )
-                                            .onSecondaryClick(key) {
-                                                if (isEditMode) {
-                                                    menuForKey = key
-                                                } else if (app != null) {
-                                                    onDismiss()
-                                                    onAppLongPress(app)
-                                                }
-                                            }
-                                            .combinedClickable(
-                                                onClickLabel = "Abrir ${app?.label ?: key.substringBefore('/')}",
-                                                onClick = {
-                                                    if (app != null) {
-                                                        onDismiss()
-                                                        onLaunchApp(app)
-                                                    }
-                                                },
-                                                onLongClickLabel = if (isEditMode) "Opciones en carpeta" else "Atajos y opciones",
-                                                onLongClick = {
-                                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                    if (isEditMode) {
-                                                        menuForKey = key
-                                                    } else if (app != null) {
-                                                        onDismiss()
-                                                        onAppLongPress(app)
-                                                    }
-                                                }
+                                            .onSecondaryClick(key) { openAppMenu() }
+                                            .launcherItemGestures(
+                                                itemKey = key,
+                                                onTap = { openApp() },
+                                                onLongPressMenu = { openAppMenu() }
+                                            )
+                                            .launcherItemSemantics(
+                                                clickLabel = "Abrir ${app?.label ?: key.substringBefore('/')}",
+                                                click = { openApp() },
+                                                longClickLabel = if (isEditMode) "Opciones en carpeta" else "Atajos y opciones",
+                                                longClick = { openAppMenu() }
                                             )
                                             .padding(
                                                 horizontal = folderLayoutSpec.cellHorizontalPaddingDp.dp,

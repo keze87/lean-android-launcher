@@ -5,7 +5,18 @@
  */
 package ar.carpincho.launcher.ui.home
 
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
+import ar.carpincho.launcher.ui.components.PressMoveOutcome
+import ar.carpincho.launcher.ui.components.evaluatePressMovement
+import ar.carpincho.launcher.ui.components.launcherItemGestures
+import ar.carpincho.launcher.ui.components.launcherItemSemantics
+import ar.carpincho.launcher.ui.components.resolveHoldSlopPx
+import ar.carpincho.launcher.ui.components.resolveUnifiedLongPressMs
 import androidx.compose.ui.res.stringResource
 import ar.carpincho.launcher.R
 
@@ -21,12 +32,9 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -222,6 +230,7 @@ fun HomeGridPage(
         val action = dragState.edgeAction
         if (action == EdgeDragAction.NONE) return@LaunchedEffect
         delay(450L)
+        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
         dragState.reset()
         val delta = when (action) {
             EdgeDragAction.MOVE_PREV -> -1
@@ -364,8 +373,8 @@ fun HomeGridPage(
                                 if (GridEngine.hasCollision(CellBounds(downCol, downRow, 1, 1), currentPageItems)) {
                                     return@awaitEachGesture
                                 }
-                                val slop = minOf(viewConfiguration.touchSlop, with(density) { 4.dp.toPx() })
-                                val longPressMs = resolveEditModeLongPressMs(viewConfiguration.longPressTimeoutMillis)
+                                val slop = resolveHoldSlopPx(viewConfiguration.touchSlop, density.density)
+                                val longPressMs = resolveUnifiedLongPressMs(viewConfiguration.longPressTimeoutMillis)
                                 val cancelled = withTimeoutOrNull(longPressMs) {
                                     while (true) {
                                         val event = awaitPointerEvent()
@@ -374,7 +383,7 @@ fun HomeGridPage(
                                                 val delta = it.position - downPos
                                                 !it.pressed ||
                                                     it.isConsumed ||
-                                                    !isStillWithinStrictLongPressSlop(delta.x, delta.y, slop)
+                                                    evaluatePressMovement(delta.x, delta.y, slop) == PressMoveOutcome.CANCEL_TO_SWIPE
                                             }
                                         ) {
                                             return@withTimeoutOrNull true
@@ -496,15 +505,159 @@ fun HomeGridPage(
                         (item is GridItem.AppItem || item is GridItem.FolderItem) &&
                         item.id != draggedItem.id &&
                         hoverCell?.let { (hc, hr) -> item.col == hc && item.row == hr } == true
+                    // El resalte de carpeta espera a que el dedo se detenga, así no parpadea al pasar por encima
+                    var showMergeHighlight by remember(item.id) { mutableStateOf(false) }
+                    LaunchedEffect(isFolderMergeTarget) {
+                        if (isFolderMergeTarget) delay(150L)
+                        showMergeHighlight = isFolderMergeTarget
+                    }
                     val targetScale by animateFloatAsState(
                         targetValue = when {
-                            isDragging -> 1.07f
-                            isFolderMergeTarget -> 1.12f
+                            isDragging -> 1.08f
+                            showMergeHighlight -> 1.12f
                             else -> 1f
                         },
                         animationSpec = tween(durationMillis = 120),
                         label = "gridItemScale"
                     )
+
+                    // Al soltar, el ítem viaja desde donde quedó el dedo hasta su celda
+                    val settle = remember(item.id) { Animatable(Offset.Zero, Offset.VectorConverter) }
+                    val releasedAt = remember(item.id) { arrayOfNulls<Offset>(1) }
+                    LaunchedEffect(isDragging, baseX, baseY) {
+                        val from = releasedAt[0]
+                        if (!isDragging && from != null) {
+                            settle.snapTo(from - Offset(baseX, baseY))
+                            releasedAt[0] = null
+                            settle.animateTo(Offset.Zero, spring(stiffness = Spring.StiffnessMedium))
+                        }
+                    }
+
+                    val isDockEligible = item is GridItem.AppItem || item is GridItem.FolderItem
+                    var itemOriginInRoot by remember(item.id) { mutableStateOf(Offset.Zero) }
+                    var lastDragPointerInRoot by remember(item.id) { mutableStateOf<Offset?>(null) }
+                    val anchorHolder = remember(item.id) { arrayOfNulls<FolderAnchorBoundsPx>(1) }
+
+                    val executeGridDrop: () -> Unit = {
+                        when (
+                            val outcome = resolveGridDropOutcome(
+                                item = item,
+                                dest = hoverCellState.value,
+                                pageItems = currentPageItems
+                            )
+                        ) {
+                            is GridDropOutcome.DropIntoFolder -> {
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onDropAppIntoFolder(outcome.sourceAppId, outcome.targetFolderId)
+                            }
+                            is GridDropOutcome.MergeIntoFolder -> {
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onMergeIntoFolder(outcome.sourceAppId, outcome.targetAppId)
+                            }
+                            is GridDropOutcome.MoveItem -> {
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onMoveItem(outcome.itemId, outcome.targetCol, outcome.targetRow)
+                            }
+                            GridDropOutcome.None -> Unit
+                        }
+                    }
+                    fun updateDragTargets(pointerInRoot: Offset, localX: Float) {
+                        val overDock = isDockEligible && isPointOverDock(pointerInRoot)
+                        onDockDropHoverChanged(overDock)
+                        val globalX = baseX + dragState.dragDelta.x + localX
+                        dragState.edgeAction = if (overDock) {
+                            EdgeDragAction.NONE
+                        } else {
+                            resolveEdgeDragAction(
+                                globalX = globalX,
+                                gridWidthPx = gridWidthPx,
+                                edgeZonePx = edgeZonePx,
+                                canMovePrev = canDragToPrevPage,
+                                canMoveNext = canDragToNextPage
+                            )
+                        }
+                    }
+                    fun cancelGridDrag() {
+                        onDockDropHoverChanged(false)
+                        if (dragState.draggingItemId == item.id) dragState.reset()
+                        lastDragPointerInRoot = null
+                    }
+                    fun finishGridDrag() {
+                        onDockDropHoverChanged(false)
+                        val dropPointer = lastDragPointerInRoot
+                        if (dragState.draggingItemId == item.id) {
+                            releasedAt[0] = Offset(baseX, baseY) + dragState.dragDelta
+                            if (isDockEligible &&
+                                dropPointer != null &&
+                                isPointOverDock(dropPointer) &&
+                                onDropItemToDock?.invoke(item.id) == true
+                            ) {
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            } else if (dragState.edgeAction == EdgeDragAction.CREATE_PAGE_NEXT) {
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                dragState.reset()
+                                lastDragPointerInRoot = null
+                                onMoveItemToPageDelta(item.id, 1)
+                                return
+                            } else {
+                                executeGridDrop()
+                            }
+                        }
+                        dragState.reset()
+                        lastDragPointerInRoot = null
+                    }
+
+                    fun openItem() {
+                        when (item) {
+                            is GridItem.AppItem -> {
+                                val app = appsByKey[item.componentKey] ?: return
+                                if (currentIsEditMode) {
+                                    onCaptureAppMenuAnchor(anchorHolder[0])
+                                    onAppLongPress(app, item)
+                                } else {
+                                    onLaunchApp(app)
+                                }
+                            }
+                            is GridItem.FolderItem -> onOpenFolder(item, anchorHolder[0])
+                            is GridItem.WeatherClockWidgetItem ->
+                                if (currentIsEditMode) onSelectWidgetForResize(item.id) else onOpenWeatherDetail()
+                            is GridItem.NativeWidgetItem -> onSelectWidgetForResize(item.id)
+                        }
+                    }
+                    // Mantener y soltar: siempre opciones del ítem; el modo edición llega arrastrando
+                    fun openItemMenu() {
+                        when (item) {
+                            is GridItem.AppItem -> {
+                                val app = appsByKey[item.componentKey]
+                                if (app == null) {
+                                    onEnterEditMode()
+                                    return
+                                }
+                                onCaptureAppMenuAnchor(anchorHolder[0])
+                                if (!currentIsEditMode && onAppQuickMenu != null) {
+                                    onAppQuickMenu(app, item)
+                                } else {
+                                    onAppLongPress(app, item)
+                                }
+                            }
+                            is GridItem.FolderItem ->
+                                if (onFolderEditMenu != null) onFolderEditMenu(item, anchorHolder[0]) else onEnterEditMode()
+                            is GridItem.WeatherClockWidgetItem, is GridItem.NativeWidgetItem -> {
+                                val action = resolveWidgetLongPressAction(currentIsEditMode, item.id)
+                                if (action.enterEditMode) onEnterEditMode()
+                                onSelectWidgetForResize(action.selectedWidgetId)
+                            }
+                        }
+                    }
+
+                    val coverApp = if (item is GridItem.FolderItem) {
+                        remember(item.appKeys, item.coverAppKey, appsByKey) {
+                            ar.carpincho.launcher.domain.model.resolveEffectiveCoverAppKey(item.appKeys, item.coverAppKey)
+                                ?.let { appsByKey[it] }
+                        }
+                    } else {
+                        null
+                    }
 
                     Box(
                         modifier = Modifier
@@ -514,13 +667,53 @@ fun HomeGridPage(
                                 if (isDragging) {
                                     IntOffset(baseXInt + dragState.dragDelta.x.roundToInt(), baseYInt + dragState.dragDelta.y.roundToInt())
                                 } else {
-                                    IntOffset(baseXInt, baseYInt)
+                                    // settle.value se lee siempre para que el layout quede suscripto a la animación
+                                    val settleOffset = settle.value
+                                    val released = releasedAt[0]
+                                    val x = released?.x ?: (baseX + settleOffset.x)
+                                    val y = released?.y ?: (baseY + settleOffset.y)
+                                    IntOffset(x.roundToInt(), y.roundToInt())
                                 }
                             }
+                            .onGloballyPositioned { coords -> itemOriginInRoot = coords.positionInRoot() }
+                            // Los gestos van antes de las transformaciones para medir el dedo sin escala ni rotación
+                            .launcherItemGestures(
+                                itemKey = item.id,
+                                // En modo normal los widgets nativos manejan su propio toque
+                                enabled = (item !is GridItem.NativeWidgetItem || isEditMode) &&
+                                    (dragState.draggingItemId == null || isDragging),
+                                isEditMode = isEditMode,
+                                dragEnabled = true,
+                                onTap = { openItem() },
+                                onLongPressMenu = { openItemMenu() },
+                                onSwipeUp = if (coverApp != null && !isEditMode) {
+                                    { onLaunchApp(coverApp) }
+                                } else {
+                                    null
+                                },
+                                onDragStart = { pointer, totalDelta ->
+                                    dragState.begin(item.id)
+                                    dragState.addDelta(totalDelta)
+                                    val pointerInRoot = itemOriginInRoot + pointer
+                                    lastDragPointerInRoot = pointerInRoot
+                                    if (!currentIsEditMode) onEnterEditMode()
+                                    updateDragTargets(pointerInRoot, pointer.x)
+                                },
+                                onDrag = { pointer, amount ->
+                                    if (dragState.draggingItemId == item.id) {
+                                        dragState.addDelta(amount)
+                                        val pointerInRoot = itemOriginInRoot + pointer
+                                        lastDragPointerInRoot = pointerInRoot
+                                        updateDragTargets(pointerInRoot, pointer.x)
+                                    }
+                                },
+                                onDragEnd = { finishGridDrag() },
+                                onDragCancel = { cancelGridDrag() }
+                            )
                             .graphicsLayer {
                                 scaleX = targetScale
                                 scaleY = targetScale
-                                rotationZ = if (!isDragging && !isFolderMergeTarget && (item is GridItem.AppItem || item is GridItem.FolderItem)) {
+                                rotationZ = if (!isDragging && !showMergeHighlight && (item is GridItem.AppItem || item is GridItem.FolderItem)) {
                                     resolveEditJiggleDegrees(
                                         isEditMode = isEditMode,
                                         isCurrentPage = isCurrentPage,
@@ -532,170 +725,20 @@ fun HomeGridPage(
                                 }
                             }
                             .size(itemWidth, itemHeight)
-                            .let { baseMod ->
-                                val isDockEligible = item is GridItem.AppItem || item is GridItem.FolderItem
-                                var itemOriginInRoot by remember(item.id) { mutableStateOf(Offset.Zero) }
-                                var lastDragPointerInRoot by remember(item.id) { mutableStateOf<Offset?>(null) }
-                                val executeGridDrop: () -> Unit = {
-                                    when (
-                                        val outcome = resolveGridDropOutcome(
-                                            item = item,
-                                            dest = hoverCellState.value,
-                                            pageItems = currentPageItems
-                                        )
-                                    ) {
-                                        is GridDropOutcome.DropIntoFolder -> {
-                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            onDropAppIntoFolder(outcome.sourceAppId, outcome.targetFolderId)
-                                        }
-                                        is GridDropOutcome.MergeIntoFolder -> {
-                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            onMergeIntoFolder(outcome.sourceAppId, outcome.targetAppId)
-                                        }
-                                        is GridDropOutcome.MoveItem -> {
-                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            onMoveItem(outcome.itemId, outcome.targetCol, outcome.targetRow)
-                                        }
-                                        GridDropOutcome.None -> Unit
-                                    }
-                                }
-                                fun updateDragTargets(pointerInRoot: Offset, localX: Float) {
-                                    val overDock = isDockEligible && isPointOverDock(pointerInRoot)
-                                    onDockDropHoverChanged(overDock)
-                                    val globalX = baseX + dragState.dragDelta.x + localX
-                                    dragState.edgeAction = if (overDock) {
-                                        EdgeDragAction.NONE
-                                    } else {
-                                        resolveEdgeDragAction(
-                                            globalX = globalX,
-                                            gridWidthPx = gridWidthPx,
-                                            edgeZonePx = edgeZonePx,
-                                            canMovePrev = canDragToPrevPage,
-                                            canMoveNext = canDragToNextPage
+                            .then(
+                                if (isDragging) {
+                                    // Sombra suave bajo el ícono levantado
+                                    Modifier.drawBehind {
+                                        drawCircle(
+                                            brush = Brush.radialGradient(
+                                                listOf(Color.Black.copy(alpha = 0.28f), Color.Transparent)
+                                            )
                                         )
                                     }
+                                } else {
+                                    Modifier
                                 }
-                                fun finishGridDrag() {
-                                    onDockDropHoverChanged(false)
-                                    val dropPointer = lastDragPointerInRoot
-                                    if (dragState.draggingItemId == item.id) {
-                                        if (isDockEligible &&
-                                            dropPointer != null &&
-                                            isPointOverDock(dropPointer) &&
-                                            onDropItemToDock?.invoke(item.id) == true
-                                        ) {
-                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        } else if (dragState.edgeAction == EdgeDragAction.CREATE_PAGE_NEXT) {
-                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            dragState.reset()
-                                            lastDragPointerInRoot = null
-                                            onMoveItemToPageDelta(item.id, 1)
-                                            return
-                                        } else {
-                                            executeGridDrop()
-                                        }
-                                    }
-                                    dragState.reset()
-                                    lastDragPointerInRoot = null
-                                }
-                                baseMod
-                                    .onGloballyPositioned { coords -> itemOriginInRoot = coords.positionInRoot() }
-                                    .then(
-                                        if (isEditMode) {
-                                            Modifier.pointerInput(
-                                                item.id,
-                                                item.col,
-                                                item.row,
-                                                item.colSpan,
-                                                item.rowSpan,
-                                                cfg.columns,
-                                                cfg.rows,
-                                                cellStepXPx,
-                                                cellStepYPx,
-                                                gridWidthPx,
-                                                canDragToPrevPage,
-                                                canDragToNextPage
-                                            ) {
-                                                detectDragGestures(
-                                                    onDragStart = { startOffset ->
-                                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                        dragState.begin(item.id)
-                                                        lastDragPointerInRoot = itemOriginInRoot + startOffset
-                                                    },
-                                                    onDrag = { change, amount ->
-                                                        if (dragState.draggingItemId != item.id) return@detectDragGestures
-                                                        change.consume()
-                                                        dragState.addDelta(amount)
-                                                        val pointerInRoot = itemOriginInRoot + change.position
-                                                        lastDragPointerInRoot = pointerInRoot
-                                                        updateDragTargets(pointerInRoot, change.position.x)
-                                                    },
-                                                    onDragEnd = { finishGridDrag() },
-                                                    onDragCancel = {
-                                                        onDockDropHoverChanged(false)
-                                                        dragState.reset()
-                                                        lastDragPointerInRoot = null
-                                                    }
-                                                )
-                                            }
-                                        } else if (isDockEligible) {
-                                            Modifier.pointerInput(
-                                                item.id,
-                                                item.col,
-                                                item.row,
-                                                cfg.columns,
-                                                cfg.rows,
-                                                cellStepXPx,
-                                                cellStepYPx,
-                                                gridWidthPx,
-                                                canDragToPrevPage,
-                                                canDragToNextPage
-                                            ) {
-                                                var directDragStarted = false
-                                                detectDragGesturesAfterLongPress(
-                                                    onDragStart = { startOffset ->
-                                                        directDragStarted = false
-                                                        dragState.reset()
-                                                        lastDragPointerInRoot = itemOriginInRoot + startOffset
-                                                    },
-                                                    onDrag = { change, amount ->
-                                                        change.consume()
-                                                        dragState.addDelta(amount)
-                                                        val pointerInRoot = itemOriginInRoot + change.position
-                                                        lastDragPointerInRoot = pointerInRoot
-                                                        if (!directDragStarted && shouldStartDirectDrag(dragState.dragDelta.getDistance(), viewConfiguration.touchSlop)) {
-                                                            directDragStarted = true
-                                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                            onEnterEditMode()
-                                                            dragState.draggingItemId = item.id
-                                                        }
-                                                        if (directDragStarted && dragState.draggingItemId == item.id) {
-                                                            updateDragTargets(pointerInRoot, change.position.x)
-                                                        }
-                                                    },
-                                                    onDragEnd = {
-                                                        if (directDragStarted) {
-                                                            finishGridDrag()
-                                                        } else {
-                                                            onDockDropHoverChanged(false)
-                                                            dragState.reset()
-                                                            lastDragPointerInRoot = null
-                                                        }
-                                                        directDragStarted = false
-                                                    },
-                                                    onDragCancel = {
-                                                        onDockDropHoverChanged(false)
-                                                        dragState.reset()
-                                                        directDragStarted = false
-                                                        lastDragPointerInRoot = null
-                                                    }
-                                                )
-                                            }
-                                        } else {
-                                            Modifier
-                                        }
-                                    )
-                            },
+                            ),
                         contentAlignment = Alignment.Center
                     ) {
                         val zoneShadowAlpha = zonePalette?.let {
@@ -712,7 +755,6 @@ fun HomeGridPage(
                                 Box(contentAlignment = Alignment.TopEnd) {
                                     val tileHoverSource = remember { MutableInteractionSource() }
                                     val isTileHovered by tileHoverSource.collectIsHoveredAsState()
-                                    val appAnchorHolder = remember(item.id) { arrayOfNulls<FolderAnchorBoundsPx>(1) }
                                     AppIconTile(
                                         componentKey = item.componentKey,
                                         label = displayLabel,
@@ -728,7 +770,7 @@ fun HomeGridPage(
                                         modifier = Modifier
                                             .onGloballyPositioned { coords ->
                                                 val r = coords.boundsInRoot()
-                                                appAnchorHolder[0] = FolderAnchorBoundsPx(
+                                                anchorHolder[0] = FolderAnchorBoundsPx(
                                                     left = r.left,
                                                     top = r.top,
                                                     right = r.right,
@@ -755,7 +797,7 @@ fun HomeGridPage(
                                                 if (keyEvent.key == Key.Enter || keyEvent.key == Key.NumPadEnter || keyEvent.key == Key.DirectionCenter || keyEvent.key == Key.Spacebar) {
                                                     if (isEditMode) {
                                                         if (app != null) {
-                                                            onCaptureAppMenuAnchor(appAnchorHolder[0])
+                                                            onCaptureAppMenuAnchor(anchorHolder[0])
                                                             onAppLongPress(app, item)
                                                         }
                                                     } else if (app != null) {
@@ -764,7 +806,7 @@ fun HomeGridPage(
                                                     return@onPreviewKeyEvent true
                                                 }
                                                 if (keyEvent.key == Key.Menu && app != null) {
-                                                    onCaptureAppMenuAnchor(appAnchorHolder[0])
+                                                    onCaptureAppMenuAnchor(anchorHolder[0])
                                                     if (!isEditMode && onAppQuickMenu != null) {
                                                         onAppQuickMenu(app, item)
                                                     } else {
@@ -809,7 +851,7 @@ fun HomeGridPage(
                                             .then(
                                                 if (app != null) {
                                                     Modifier.onSecondaryClick(item.id) {
-                                                        onCaptureAppMenuAnchor(appAnchorHolder[0])
+                                                        onCaptureAppMenuAnchor(anchorHolder[0])
                                                         if (!isEditMode && onAppQuickMenu != null) {
                                                             onAppQuickMenu(app, item)
                                                         } else {
@@ -820,25 +862,12 @@ fun HomeGridPage(
                                                     Modifier
                                                 }
                                             )
-                                            .combinedClickable(
-                                                onClickLabel = if (isEditMode) "Opciones de $displayLabel" else "Abrir $displayLabel",
-                                                onClick = {
-                                                    if (isEditMode) {
-                                                        if (app != null) {
-                                                            onCaptureAppMenuAnchor(appAnchorHolder[0])
-                                                            onAppLongPress(app, item)
-                                                        }
-                                                    } else if (app != null) {
-                                                        onLaunchApp(app)
-                                                    }
-                                                },
-                                                onLongClickLabel = if (isEditMode) null else "Atajos y opciones",
-                                                onLongClick = {
-                                                    if (!isEditMode && app != null && onAppQuickMenu != null) {
-                                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                        onCaptureAppMenuAnchor(appAnchorHolder[0])
-                                                        onAppQuickMenu(app, item)
-                                                    }
+                                            .launcherItemSemantics(
+                                                clickLabel = if (isEditMode) "Opciones de $displayLabel" else "Abrir $displayLabel",
+                                                click = { openItem() },
+                                                longClickLabel = "Atajos y opciones",
+                                                longClick = if (isEditMode) null else {
+                                                    { openItemMenu() }
                                                 }
                                             )
                                     )
@@ -874,15 +903,10 @@ fun HomeGridPage(
                             }
 
                             is GridItem.FolderItem -> {
-                                val anchorBoundsHolder = remember(item.id) { arrayOfNulls<FolderAnchorBoundsPx>(1) }
                                 val folderFocusRequester = remember(item.id) {
                                     itemFocusRequesters.getOrPut(item.id) { FocusRequester() }
                                 }
                                 var isFolderFocused by remember(item.id) { mutableStateOf(false) }
-                                val effectiveCoverApp = remember(item.appKeys, item.coverAppKey, appsByKey) {
-                                    ar.carpincho.launcher.domain.model.resolveEffectiveCoverAppKey(item.appKeys, item.coverAppKey)
-                                        ?.let { appsByKey[it] }
-                                }
                                 Box(contentAlignment = Alignment.TopEnd) {
                                     FolderIconTile(
                                         name = item.name,
@@ -914,7 +938,7 @@ fun HomeGridPage(
                                                     return@onPreviewKeyEvent handleGridDirection(item.id, dir)
                                                 }
                                                 if (keyEvent.key == Key.Enter || keyEvent.key == Key.NumPadEnter || keyEvent.key == Key.DirectionCenter || keyEvent.key == Key.Spacebar) {
-                                                    onOpenFolder(item, anchorBoundsHolder[0])
+                                                    onOpenFolder(item, anchorHolder[0])
                                                     return@onPreviewKeyEvent true
                                                 }
                                                 false
@@ -931,7 +955,7 @@ fun HomeGridPage(
                                             )
                                             .onGloballyPositioned { coords ->
                                                 val r = coords.boundsInRoot()
-                                                anchorBoundsHolder[0] = FolderAnchorBoundsPx(
+                                                anchorHolder[0] = FolderAnchorBoundsPx(
                                                     left = r.left,
                                                     top = r.top,
                                                     right = r.right,
@@ -942,7 +966,7 @@ fun HomeGridPage(
                                                 customActions = listOfNotNull(
                                                     if (isEditMode && onFolderEditMenu != null) {
                                                         CustomAccessibilityAction("Opciones de carpeta ${item.name}") {
-                                                            onFolderEditMenu(item, anchorBoundsHolder[0])
+                                                            onFolderEditMenu(item, anchorHolder[0])
                                                             true
                                                         }
                                                     } else null,
@@ -966,36 +990,11 @@ fun HomeGridPage(
                                                     } else null
                                                 )
                                             }
-                                            .then(
-                                                if (effectiveCoverApp != null && !isEditMode) {
-                                                    Modifier.pointerInput(item.id, effectiveCoverApp.componentKey) {
-                                                        var dragY = 0f
-                                                        var launched = false
-                                                        detectVerticalDragGestures(
-                                                            onDragStart = { dragY = 0f; launched = false },
-                                                            onVerticalDrag = { _, dy ->
-                                                                dragY += dy
-                                                                if (!launched && dragY < -24.dp.toPx()) {
-                                                                    launched = true
-                                                                    onLaunchApp(effectiveCoverApp)
-                                                                }
-                                                            }
-                                                        )
-                                                    }
-                                                } else {
-                                                    Modifier
-                                                }
-                                            )
-                                            .combinedClickable(
-                                                onClickLabel = "Abrir carpeta ${item.name}",
-                                                onClick = { onOpenFolder(item, anchorBoundsHolder[0]) },
-                                                onLongClickLabel = if (isEditMode) null else "Editar pantalla",
-                                                onLongClick = {
-                                                    if (resolveFolderLongPressAction(currentIsEditMode)) {
-                                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                        onEnterEditMode()
-                                                    }
-                                                }
+                                            .launcherItemSemantics(
+                                                clickLabel = "Abrir carpeta ${item.name}",
+                                                click = { openItem() },
+                                                longClickLabel = "Opciones de carpeta ${item.name}",
+                                                longClick = { openItemMenu() }
                                             )
                                     )
                                     if (shouldShowFolderEditBadge(isEditMode)) {
@@ -1003,8 +1002,8 @@ fun HomeGridPage(
                                             modifier = Modifier
                                                 .size(48.dp)
                                                 .clickable {
-                                                    onFolderEditMenu?.invoke(item, anchorBoundsHolder[0])
-                                                        ?: onOpenFolder(item, anchorBoundsHolder[0])
+                                                    onFolderEditMenu?.invoke(item, anchorHolder[0])
+                                                        ?: onOpenFolder(item, anchorHolder[0])
                                                 },
                                             contentAlignment = Alignment.TopEnd
                                         ) {
@@ -1033,12 +1032,6 @@ fun HomeGridPage(
                             }
 
                             is GridItem.WeatherClockWidgetItem -> {
-                                val handleWidgetLongPress = {
-                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    val action = resolveWidgetLongPressAction(currentIsEditMode, item.id)
-                                    if (action.enterEditMode) onEnterEditMode()
-                                    onSelectWidgetForResize(action.selectedWidgetId)
-                                }
                                 val widgetFocusRequester = remember(item.id) {
                                     itemFocusRequesters.getOrPut(item.id) { FocusRequester() }
                                 }
@@ -1052,6 +1045,12 @@ fun HomeGridPage(
                                             if (it.isFocused) onGridItemFocused(item.id)
                                         }
                                         .focusable()
+                                        .launcherItemSemantics(
+                                            clickLabel = if (isEditMode) "Ajustar widget" else "Ver el clima",
+                                            click = { openItem() },
+                                            longClickLabel = "Editar widget",
+                                            longClick = { openItemMenu() }
+                                        )
                                         .onPreviewKeyEvent { keyEvent ->
                                             if (keyEvent.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                                             val dir = resolveGridDirectionKey(keyEvent.key)
@@ -1080,13 +1079,7 @@ fun HomeGridPage(
                                         weather = weather,
                                         config = weatherConfig,
                                         isForegroundFlow = isForegroundFlow,
-                                        isEditMode = isEditMode,
-                                        appearance = appearance,
-                                        onClick = {
-                                            if (isEditMode) onSelectWidgetForResize(item.id)
-                                            else onOpenWeatherDetail()
-                                        },
-                                        onLongClick = handleWidgetLongPress
+                                        appearance = appearance
                                     )
                                 }
                             }

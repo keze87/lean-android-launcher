@@ -15,9 +15,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -47,7 +45,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -70,15 +67,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import kotlin.math.roundToInt
@@ -100,6 +94,8 @@ import ar.carpincho.launcher.ui.components.FolderIconTile
 import ar.carpincho.launcher.ui.components.GlassBackdropZone
 import ar.carpincho.launcher.ui.components.GlassContentKind
 import ar.carpincho.launcher.ui.components.GlassSurfaceContainer
+import ar.carpincho.launcher.ui.components.launcherItemGestures
+import ar.carpincho.launcher.ui.components.launcherItemSemantics
 import ar.carpincho.launcher.ui.components.onSecondaryClick
 import ar.carpincho.launcher.ui.theme.LocalWallpaperPalette
 import ar.carpincho.launcher.ui.theme.WallpaperColorExtractor
@@ -394,7 +390,6 @@ fun PersistentDock(
                         WallpaperColorExtractor.adaptiveTextShadowAlpha(it.bottomLuminance)
                     } ?: 0.75f
                     val density = LocalDensity.current
-                    val haptics = LocalHapticFeedback.current
                     val slotStepPx = with(density) { (metrics.slotWidthDp + metrics.spacingDp).dp.toPx() }
                     var draggingItemId by remember { mutableStateOf<String?>(null) }
                     var dragOffsetAxis by remember { mutableFloatStateOf(0f) }
@@ -424,9 +419,9 @@ fun PersistentDock(
                     dockItems.forEachIndexed { index, item ->
                         key(item.id) {
                         val isSuggested = ar.carpincho.launcher.domain.search.AppSuggestionsEngine.isSuggestedDockItemId(item.id)
-                        val isDraggingThis = isEditMode && draggingItemId == item.id
-                        val isDropTarget = isEditMode && draggingItemId != null && !isDraggingThis && index == dragTargetIdx
-                        val shiftSlots = if (isEditMode && draggingIndex >= 0 && !isDraggingThis) {
+                        val isDraggingThis = draggingItemId == item.id
+                        val isDropTarget = draggingItemId != null && !isDraggingThis && index == dragTargetIdx
+                        val shiftSlots = if (draggingIndex >= 0 && !isDraggingThis) {
                             computeDockLiveShiftSlots(
                                 itemIndex = index,
                                 draggingIndex = draggingIndex,
@@ -442,89 +437,118 @@ fun PersistentDock(
                         )
                         var itemOriginInRoot by remember(item.id) { mutableStateOf(Offset.Zero) }
                         var lastDragPointerInRoot by remember(item.id) { mutableStateOf<Offset?>(null) }
-                        val dragReorderModifier = if (isEditMode && dockItems.size > 1 || isEditMode && onDropItemToGrid != null) {
-                            Modifier
-                                .onGloballyPositioned { coords ->
-                                    itemOriginInRoot = coords.positionInRoot()
-                                }
-                                .zIndex(if (isDraggingThis) 10f else 0f)
-                                .graphicsLayer {
-                                    if (isDraggingThis) {
-                                        if (isSideDock) {
-                                            translationY = dragOffsetAxis
-                                        } else {
-                                            translationX = dragOffsetAxis
-                                        }
-                                        scaleX = 1.06f
-                                        scaleY = 1.06f
-                                    } else if (animatedShiftPx != 0f) {
-                                        if (isSideDock) {
-                                            translationY = animatedShiftPx
-                                        } else {
-                                            translationX = animatedShiftPx
-                                        }
+                        val anchorHolder = remember(item.id) { arrayOfNulls<FolderAnchorBoundsPx>(1) }
+                        val dockApp = (item as? DockItem.DockApp)?.let { appsByKey[it.componentKey] }
+                        val dockCoverApp = if (item is DockItem.DockFolder) {
+                            remember(item.appKeys, item.coverAppKey, appsByKey) {
+                                ar.carpincho.launcher.domain.model.resolveEffectiveCoverAppKey(item.appKeys, item.coverAppKey)
+                                    ?.let { appsByKey[it] }
+                            }
+                        } else {
+                            null
+                        }
+                        fun openItemMenu() {
+                            if (dockApp != null && onAppLongPress != null) {
+                                onAppLongPress(dockApp, item as DockItem.DockApp, anchorHolder[0])
+                            } else if (!isSuggested) {
+                                menuForDockId = item.id
+                            }
+                        }
+                        fun openItem() {
+                            when (item) {
+                                is DockItem.DockApp ->
+                                    if (isEditMode) openItemMenu() else if (dockApp != null) onLaunchApp(dockApp)
+                                is DockItem.DockFolder -> onOpenDockFolder(item.toFolderItem(), anchorHolder[0])
+                            }
+                        }
+                        fun resetDockDrag() {
+                            draggingItemId = null
+                            dragOffsetAxis = 0f
+                            lastDragPointerInRoot = null
+                        }
+                        fun finishDockDrag() {
+                            val dropPointer = lastDragPointerInRoot
+                            val handledExternal = if (
+                                dropPointer != null &&
+                                dockBoundsInRoot?.contains(dropPointer) == false
+                            ) {
+                                onDropItemToGrid?.invoke(item.id, dropPointer) == true
+                            } else {
+                                false
+                            }
+                            if (!handledExternal) {
+                                val targetIdx = computeDockDragTargetIndex(
+                                    startIndex = index,
+                                    dragOffsetXPx = dragOffsetAxis,
+                                    slotStepPx = slotStepPx,
+                                    itemCount = dockItems.size
+                                )
+                                if (isSuggested) {
+                                    if (dockApp != null) {
+                                        onPinSuggestedApp?.invoke(dockApp, targetIdx.coerceAtMost(pinnedCount))
+                                    }
+                                } else {
+                                    val clampedTarget = targetIdx.coerceAtMost((pinnedCount - 1).coerceAtLeast(0))
+                                    if (clampedTarget != index) {
+                                        currentOnReorder(index, clampedTarget)
                                     }
                                 }
-                                .pointerInput(isEditMode, isSideDock, item.id, index, dockItems.size, slotStepPx) {
-                                    detectDragGestures(
-                                        onDragStart = { startOffset ->
-                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            draggingItemId = item.id
-                                            dragOffsetAxis = 0f
-                                            lastDragPointerInRoot = itemOriginInRoot + startOffset
-                                        },
-                                        onDrag = { change, dragAmount ->
-                                            change.consume()
-                                            dragOffsetAxis += resolveDockDragAxisDelta(
-                                                isSideDock = isSideDock,
-                                                dragAmountX = dragAmount.x,
-                                                dragAmountY = dragAmount.y
-                                            )
-                                            lastDragPointerInRoot = itemOriginInRoot + change.position
-                                        },
-                                        onDragEnd = {
-                                            val dropPointer = lastDragPointerInRoot
-                                            val handledExternal = if (
-                                                dropPointer != null &&
-                                                dockBoundsInRoot?.contains(dropPointer) == false
-                                            ) {
-                                                onDropItemToGrid?.invoke(item.id, dropPointer) == true
-                                            } else {
-                                                false
-                                            }
-                                            if (!handledExternal) {
-                                                val targetIdx = computeDockDragTargetIndex(
-                                                    startIndex = index,
-                                                    dragOffsetXPx = dragOffsetAxis,
-                                                    slotStepPx = slotStepPx,
-                                                    itemCount = dockItems.size
-                                                )
-                                                if (isSuggested) {
-                                                    val suggestedApp = (item as? DockItem.DockApp)?.let { appsByKey[it.componentKey] }
-                                                    if (suggestedApp != null) {
-                                                        onPinSuggestedApp?.invoke(suggestedApp, targetIdx.coerceAtMost(pinnedCount))
-                                                    }
-                                                } else {
-                                                    val clampedTarget = targetIdx.coerceAtMost((pinnedCount - 1).coerceAtLeast(0))
-                                                    if (clampedTarget != index) {
-                                                        currentOnReorder(index, clampedTarget)
-                                                    }
-                                                }
-                                            }
-                                            draggingItemId = null
-                                            dragOffsetAxis = 0f
-                                            lastDragPointerInRoot = null
-                                        },
-                                        onDragCancel = {
-                                            draggingItemId = null
-                                            dragOffsetAxis = 0f
-                                            lastDragPointerInRoot = null
-                                        }
-                                    )
-                                }
-                        } else {
-                            Modifier
+                            }
+                            resetDockDrag()
                         }
+                        val itemGestureModifier = Modifier
+                            .onGloballyPositioned { coords -> itemOriginInRoot = coords.positionInRoot() }
+                            .zIndex(if (isDraggingThis) 10f else 0f)
+                            // Los gestos van antes del graphicsLayer: el desplazamiento visual no altera la posición del dedo
+                            .launcherItemGestures(
+                                itemKey = item.id,
+                                enabled = draggingItemId == null || isDraggingThis,
+                                isEditMode = isEditMode,
+                                dragEnabled = dockItems.size > 1 || onDropItemToGrid != null,
+                                onTap = { openItem() },
+                                onLongPressMenu = { openItemMenu() },
+                                onSwipeUp = if (dockCoverApp != null && !isEditMode) {
+                                    { onLaunchApp(dockCoverApp) }
+                                } else {
+                                    null
+                                },
+                                onDragStart = { pointer, totalDelta ->
+                                    draggingItemId = item.id
+                                    dragOffsetAxis = resolveDockDragAxisDelta(
+                                        isSideDock = isSideDock,
+                                        dragAmountX = totalDelta.x,
+                                        dragAmountY = totalDelta.y
+                                    )
+                                    lastDragPointerInRoot = itemOriginInRoot + pointer
+                                },
+                                onDrag = { pointer, amount ->
+                                    dragOffsetAxis += resolveDockDragAxisDelta(
+                                        isSideDock = isSideDock,
+                                        dragAmountX = amount.x,
+                                        dragAmountY = amount.y
+                                    )
+                                    lastDragPointerInRoot = itemOriginInRoot + pointer
+                                },
+                                onDragEnd = { finishDockDrag() },
+                                onDragCancel = { resetDockDrag() }
+                            )
+                            .graphicsLayer {
+                                if (isDraggingThis) {
+                                    if (isSideDock) {
+                                        translationY = dragOffsetAxis
+                                    } else {
+                                        translationX = dragOffsetAxis
+                                    }
+                                    scaleX = 1.08f
+                                    scaleY = 1.08f
+                                } else if (animatedShiftPx != 0f) {
+                                    if (isSideDock) {
+                                        translationY = animatedShiftPx
+                                    } else {
+                                        translationX = animatedShiftPx
+                                    }
+                                }
+                            }
                         Box(
                             modifier = Modifier
                                 .width(metrics.slotWidthDp.dp)
@@ -539,7 +563,7 @@ fun PersistentDock(
                                         Modifier
                                     }
                                 )
-                                .then(dragReorderModifier),
+                                .then(itemGestureModifier),
                             contentAlignment = Alignment.TopEnd
                         ) {
                             when (item) {
@@ -549,16 +573,6 @@ fun PersistentDock(
                                     var isFocused by remember(item.id) { mutableStateOf(false) }
                                     val dockHoverSource = remember(item.id) { MutableInteractionSource() }
                                     val isHovered by dockHoverSource.collectIsHoveredAsState()
-                                    val dockAppAnchorHolder = remember(item.id) {
-                                        arrayOfNulls<FolderAnchorBoundsPx>(1)
-                                    }
-                                    val openDockAppMenu: () -> Unit = {
-                                        if (app != null && onAppLongPress != null) {
-                                            onAppLongPress(app, item, dockAppAnchorHolder[0])
-                                        } else if (!ar.carpincho.launcher.domain.search.AppSuggestionsEngine.isSuggestedDockItemId(item.id)) {
-                                            menuForDockId = item.id
-                                        }
-                                    }
                                     AppIconTile(
                                         componentKey = item.componentKey,
                                         label = appLabel,
@@ -573,7 +587,7 @@ fun PersistentDock(
                                         modifier = Modifier
                                             .onGloballyPositioned { coords ->
                                                 val r = coords.boundsInRoot()
-                                                dockAppAnchorHolder[0] = FolderAnchorBoundsPx(
+                                                anchorHolder[0] = FolderAnchorBoundsPx(
                                                     left = r.left,
                                                     top = r.top,
                                                     right = r.right,
@@ -592,12 +606,12 @@ fun PersistentDock(
                                                 if (keyEvent.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                                                 when (keyEvent.key) {
                                                     Key.Enter, Key.NumPadEnter, Key.DirectionCenter, Key.Spacebar -> {
-                                                        if (isEditMode) openDockAppMenu()
+                                                        if (isEditMode) openItemMenu()
                                                         else if (app != null) onLaunchApp(app)
                                                         true
                                                     }
                                                     Key.Menu -> {
-                                                        openDockAppMenu()
+                                                        openItemMenu()
                                                         true
                                                     }
                                                     else -> false
@@ -613,30 +627,20 @@ fun PersistentDock(
                                                     Modifier
                                                 }
                                             )
-                                            .onSecondaryClick(item.id) { openDockAppMenu() }
-                                            .combinedClickable(
-                                                onClickLabel = if (isEditMode) "Opciones de $appLabel" else "Abrir $appLabel",
-                                                onLongClickLabel = "Opciones de $appLabel",
-                                                onClick = {
-                                                    if (isEditMode) openDockAppMenu()
-                                                    else if (app != null) onLaunchApp(app)
-                                                },
-                                                onLongClick = { openDockAppMenu() }
+                                            .onSecondaryClick(item.id) { openItemMenu() }
+                                            .launcherItemSemantics(
+                                                clickLabel = if (isEditMode) "Opciones de $appLabel" else "Abrir $appLabel",
+                                                click = { openItem() },
+                                                longClickLabel = "Opciones de $appLabel",
+                                                longClick = { openItemMenu() }
                                             )
                                     )
                                 }
 
                                 is DockItem.DockFolder -> {
-                                    val dockFolderAnchorHolder = remember(item.id) {
-                                        arrayOfNulls<FolderAnchorBoundsPx>(1)
-                                    }
                                     var isFocused by remember(item.id) { mutableStateOf(false) }
                                     val folderHoverSource = remember(item.id) { MutableInteractionSource() }
                                     val isFolderHovered by folderHoverSource.collectIsHoveredAsState()
-                                    val dockCoverApp = remember(item.appKeys, item.coverAppKey, appsByKey) {
-                                        ar.carpincho.launcher.domain.model.resolveEffectiveCoverAppKey(item.appKeys, item.coverAppKey)
-                                            ?.let { appsByKey[it] }
-                                    }
                                     FolderIconTile(
                                         name = item.name,
                                         appKeys = item.appKeys,
@@ -656,7 +660,7 @@ fun PersistentDock(
                                         modifier = Modifier
                                             .onGloballyPositioned { coords ->
                                                 val r = coords.boundsInRoot()
-                                                dockFolderAnchorHolder[0] = FolderAnchorBoundsPx(
+                                                anchorHolder[0] = FolderAnchorBoundsPx(
                                                     left = r.left,
                                                     top = r.top,
                                                     right = r.right,
@@ -677,7 +681,7 @@ fun PersistentDock(
                                                     Key.Enter, Key.NumPadEnter, Key.DirectionCenter, Key.Spacebar -> {
                                                         onOpenDockFolder(
                                                             item.toFolderItem(),
-                                                            dockFolderAnchorHolder[0]
+                                                            anchorHolder[0]
                                                         )
                                                         true
                                                     }
@@ -699,36 +703,11 @@ fun PersistentDock(
                                                 }
                                             )
                                             .onSecondaryClick(item.id) { menuForDockId = item.id }
-                                            .then(
-                                                if (dockCoverApp != null && !isEditMode) {
-                                                    Modifier.pointerInput(item.id, dockCoverApp.componentKey) {
-                                                        var dragY = 0f
-                                                        var launched = false
-                                                        detectVerticalDragGestures(
-                                                            onDragStart = { dragY = 0f; launched = false },
-                                                            onVerticalDrag = { _, dy ->
-                                                                dragY += dy
-                                                                if (!launched && dragY < -24.dp.toPx()) {
-                                                                    launched = true
-                                                                    onLaunchApp(dockCoverApp)
-                                                                }
-                                                            }
-                                                        )
-                                                    }
-                                                } else {
-                                                    Modifier
-                                                }
-                                            )
-                                            .combinedClickable(
-                                                onClickLabel = "Abrir carpeta ${item.name}",
-                                                onLongClickLabel = "Opciones de carpeta ${item.name}",
-                                                onClick = {
-                                                    onOpenDockFolder(
-                                                        item.toFolderItem(),
-                                                        dockFolderAnchorHolder[0]
-                                                    )
-                                                },
-                                                onLongClick = { menuForDockId = item.id }
+                                            .launcherItemSemantics(
+                                                clickLabel = "Abrir carpeta ${item.name}",
+                                                click = { openItem() },
+                                                longClickLabel = "Opciones de carpeta ${item.name}",
+                                                longClick = { openItemMenu() }
                                             )
                                     )
                                 }

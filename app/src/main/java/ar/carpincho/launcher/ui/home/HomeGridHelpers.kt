@@ -35,11 +35,6 @@ fun resolveWidgetLongPressAction(
 )
 
 /**
- * Resuelve si una pulsación larga sobre una carpeta de la grilla debe activar el modo edición.
- */
-fun resolveFolderLongPressAction(isEditMode: Boolean): Boolean = !isEditMode
-
-/**
  * Ubica la barra de edición siempre sobre/arriba del widget: encima si hay lugar arriba, o sobre el borde superior en fila 0.
  */
 internal fun resolveWidgetToolbarOffsetY(
@@ -69,18 +64,6 @@ internal fun resolveWidgetToolbarOffsetX(
  * Indica si las carpetas en grilla deben mostrar el badge de menú/edición en modo edición.
  */
 internal fun shouldShowFolderEditBadge(isEditMode: Boolean): Boolean = isEditMode
-
-/**
- * Ajusta el tiempo de pulsación larga para entrar al modo edición exigiendo una espera sostenida (650–850 ms).
- */
-fun resolveEditModeLongPressMs(platformTimeoutMs: Long): Long =
-    platformTimeoutMs.coerceIn(650L, 850L)
-
-/**
- * Verifica que el dedo permanezca quieto dentro del umbral estricto antes de disparar long press.
- */
-fun isStillWithinStrictLongPressSlop(dx: Float, dy: Float, strictSlopPx: Float): Boolean =
-    (dx * dx + dy * dy) <= (strictSlopPx * strictSlopPx)
 
 data class GridCellMetrics(
     val cellWidthDp: Float,
@@ -202,9 +185,6 @@ internal fun resolveDragDropState(
     }
     return DragDropTargetState.COLLISION
 }
-
-internal fun shouldStartDirectDrag(dragDistancePx: Float, touchSlopPx: Float): Boolean =
-    dragDistancePx >= touchSlopPx.coerceAtLeast(1f)
 
 enum class EdgeDragAction {
     NONE,

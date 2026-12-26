@@ -10,12 +10,8 @@ import ar.carpincho.launcher.ui.home.computeDragTargetCell
 import ar.carpincho.launcher.ui.home.computeEffectiveGridIconSizeDp
 import ar.carpincho.launcher.ui.home.resolveDragDropState
 import ar.carpincho.launcher.ui.home.resolveEdgeDragAction
-import ar.carpincho.launcher.ui.home.isStillWithinStrictLongPressSlop
-import ar.carpincho.launcher.ui.home.resolveEditModeLongPressMs
-import ar.carpincho.launcher.ui.home.resolveFolderLongPressAction
 import ar.carpincho.launcher.ui.home.resolveWidgetLongPressAction
 import ar.carpincho.launcher.ui.home.shouldOfferNewPageOnEdgeMove
-import ar.carpincho.launcher.ui.home.shouldStartDirectDrag
 import ar.carpincho.launcher.ui.home.shouldTriggerHomeVerticalGesture
 import ar.carpincho.launcher.widgets.isWidgetLongPressMovedBeyondSlop
 import ar.carpincho.launcher.widgets.resolveWidgetLongPressTimeoutMs
@@ -42,20 +38,6 @@ class HomeGridEdgeTest {
             rowSpan = 1
         )
         assertEquals(2 to 3, cell)
-    }
-
-    @Test
-    fun `resolveEditModeLongPressMs acota el timeout de plataforma entre 650 y 850 ms`() {
-        assertEquals(650L, resolveEditModeLongPressMs(250L))
-        assertEquals(700L, resolveEditModeLongPressMs(700L))
-        assertEquals(850L, resolveEditModeLongPressMs(1100L))
-    }
-
-    @Test
-    fun `isStillWithinStrictLongPressSlop rechaza desplazamientos verticales u horizontales mayores al umbral`() {
-        assertTrue(isStillWithinStrictLongPressSlop(dx = 2f, dy = -3f, strictSlopPx = 6f))
-        assertFalse(isStillWithinStrictLongPressSlop(dx = 0f, dy = -8f, strictSlopPx = 6f))
-        assertFalse(isStillWithinStrictLongPressSlop(dx = 7f, dy = 1f, strictSlopPx = 6f))
     }
 
     @Test
@@ -107,12 +89,6 @@ class HomeGridEdgeTest {
         val fromEdit = resolveWidgetLongPressAction(isEditMode = true, widgetId = "widget-nativo-7")
         assertFalse(fromEdit.enterEditMode)
         assertEquals("widget-nativo-7", fromEdit.selectedWidgetId)
-    }
-
-    @Test
-    fun `resolveFolderLongPressAction entra en modo edicion fuera de edicion y cede al drag en modo edicion`() {
-        assertTrue(resolveFolderLongPressAction(isEditMode = false))
-        assertFalse(resolveFolderLongPressAction(isEditMode = true))
     }
 
     @Test
@@ -238,7 +214,5 @@ class HomeGridEdgeTest {
                 rows = 5
             )
         )
-        assertTrue(shouldStartDirectDrag(dragDistancePx = 12f, touchSlopPx = 8f))
-        assertFalse(shouldStartDirectDrag(dragDistancePx = 4f, touchSlopPx = 8f))
     }
 }
