@@ -4,6 +4,7 @@
  */
 package ar.carpincho.launcher.ui.home
 
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
 import ar.carpincho.launcher.R
 
@@ -194,7 +195,17 @@ fun computeDockMetrics(
 }
 
 /**
- * Calcula el índice destino al arrastrar horizontalmente un ítem del dock en modo edición.
+ * Distancia entre un slot y el siguiente: por ancho en el dock inferior y por alto en el lateral.
+ */
+internal fun resolveDockSlotStepPx(
+    isSideDock: Boolean,
+    slotWidthPx: Float,
+    slotHeightPx: Float,
+    spacingPx: Float
+): Float = (if (isSideDock && slotHeightPx > 0f) slotHeightPx else slotWidthPx) + spacingPx
+
+/**
+ * Calcula el índice destino al arrastrar un ítem del dock sobre su eje principal.
  */
 internal fun resolveDockDragAxisDelta(
     isSideDock: Boolean,
@@ -390,7 +401,16 @@ fun PersistentDock(
                         WallpaperColorExtractor.adaptiveTextShadowAlpha(it.bottomLuminance)
                     } ?: 0.75f
                     val density = LocalDensity.current
-                    val slotStepPx = with(density) { (metrics.slotWidthDp + metrics.spacingDp).dp.toPx() }
+                    // En el dock lateral los slots se apilan: el paso sale del alto real, que incluye la etiqueta
+                    var slotHeightPx by remember { mutableFloatStateOf(0f) }
+                    val slotStepPx = with(density) {
+                        resolveDockSlotStepPx(
+                            isSideDock = isSideDock,
+                            slotWidthPx = metrics.slotWidthDp.dp.toPx(),
+                            slotHeightPx = slotHeightPx,
+                            spacingPx = metrics.spacingDp.dp.toPx()
+                        )
+                    }
                     var draggingItemId by remember { mutableStateOf<String?>(null) }
                     var dragOffsetAxis by remember { mutableFloatStateOf(0f) }
                     val currentOnReorder by rememberUpdatedState(onReorder)
@@ -552,6 +572,7 @@ fun PersistentDock(
                         Box(
                             modifier = Modifier
                                 .width(metrics.slotWidthDp.dp)
+                                .onSizeChanged { slotHeightPx = it.height.toFloat() }
                                 .then(
                                     if (isDropTarget) {
                                         Modifier.border(

@@ -216,8 +216,10 @@ fun HomeGridPage(
         }
     }
 
-    LaunchedEffect(dragState.draggingItemId) {
-        onDraggingChanged(dragState.draggingItemId != null)
+    // Un ítem sostenido (LONG_PRESSED) o arrastrado frena al pager y a los gestos del Home
+    var heldItemId by remember(page.id) { mutableStateOf<String?>(null) }
+    LaunchedEffect(dragState.draggingItemId, heldItemId) {
+        onDraggingChanged(dragState.draggingItemId != null || heldItemId != null)
     }
 
     DisposableEffect(page.id) {
@@ -691,6 +693,9 @@ fun HomeGridPage(
                                 } else {
                                     null
                                 },
+                                onHoldChanged = { held ->
+                                    if (held) heldItemId = item.id else if (heldItemId == item.id) heldItemId = null
+                                },
                                 onDragStart = { pointer, totalDelta ->
                                     dragState.begin(item.id)
                                     dragState.addDelta(totalDelta)
@@ -795,7 +800,7 @@ fun HomeGridPage(
                                                     return@onPreviewKeyEvent handleGridDirection(item.id, dir)
                                                 }
                                                 if (keyEvent.key == Key.Enter || keyEvent.key == Key.NumPadEnter || keyEvent.key == Key.DirectionCenter || keyEvent.key == Key.Spacebar) {
-                                                    if (isEditMode) {
+                                                    if (currentIsEditMode) {
                                                         if (app != null) {
                                                             onCaptureAppMenuAnchor(anchorHolder[0])
                                                             onAppLongPress(app, item)
@@ -807,7 +812,7 @@ fun HomeGridPage(
                                                 }
                                                 if (keyEvent.key == Key.Menu && app != null) {
                                                     onCaptureAppMenuAnchor(anchorHolder[0])
-                                                    if (!isEditMode && onAppQuickMenu != null) {
+                                                    if (!currentIsEditMode && onAppQuickMenu != null) {
                                                         onAppQuickMenu(app, item)
                                                     } else {
                                                         onAppLongPress(app, item)
@@ -852,7 +857,7 @@ fun HomeGridPage(
                                                 if (app != null) {
                                                     Modifier.onSecondaryClick(item.id) {
                                                         onCaptureAppMenuAnchor(anchorHolder[0])
-                                                        if (!isEditMode && onAppQuickMenu != null) {
+                                                        if (!currentIsEditMode && onAppQuickMenu != null) {
                                                             onAppQuickMenu(app, item)
                                                         } else {
                                                             onAppLongPress(app, item)
@@ -1058,7 +1063,7 @@ fun HomeGridPage(
                                                 return@onPreviewKeyEvent handleGridDirection(item.id, dir)
                                             }
                                             if (keyEvent.key == Key.Enter || keyEvent.key == Key.NumPadEnter || keyEvent.key == Key.DirectionCenter || keyEvent.key == Key.Spacebar) {
-                                                if (isEditMode) onSelectWidgetForResize(item.id)
+                                                if (currentIsEditMode) onSelectWidgetForResize(item.id)
                                                 else onOpenWeatherDetail()
                                                 return@onPreviewKeyEvent true
                                             }

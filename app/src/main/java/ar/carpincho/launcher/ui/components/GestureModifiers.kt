@@ -33,16 +33,21 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
+@Composable
 fun Modifier.onSecondaryClick(
     key: Any? = Unit,
     onSecondaryClick: () -> Unit
-): Modifier = pointerInput(key) {
-    awaitPointerEventScope {
-        while (true) {
-            val event = awaitPointerEvent()
-            if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed) {
-                event.changes.forEach { it.consume() }
-                onSecondaryClick()
+): Modifier {
+    // El pointerInput vive más que una composición: sin esto quedaría con el modo edición viejo
+    val currentOnSecondaryClick by rememberUpdatedState(onSecondaryClick)
+    return pointerInput(key) {
+        awaitPointerEventScope {
+            while (true) {
+                val event = awaitPointerEvent()
+                if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed) {
+                    event.changes.forEach { it.consume() }
+                    currentOnSecondaryClick()
+                }
             }
         }
     }
@@ -68,6 +73,7 @@ internal fun Modifier.launcherItemGestures(
     onTap: () -> Unit,
     onLongPressMenu: () -> Unit,
     onSwipeUp: (() -> Unit)? = null,
+    onHoldChanged: ((Boolean) -> Unit)? = null,
     onDragStart: ((pointer: Offset, totalDelta: Offset) -> Unit)? = null,
     onDrag: ((pointer: Offset, dragAmount: Offset) -> Unit)? = null,
     onDragEnd: (() -> Unit)? = null,
@@ -79,6 +85,7 @@ internal fun Modifier.launcherItemGestures(
     val currentOnTap by rememberUpdatedState(onTap)
     val currentOnLongPressMenu by rememberUpdatedState(onLongPressMenu)
     val currentOnSwipeUp by rememberUpdatedState(onSwipeUp)
+    val currentOnHoldChanged by rememberUpdatedState(onHoldChanged)
     val currentOnDragStart by rememberUpdatedState(onDragStart)
     val currentOnDrag by rememberUpdatedState(onDrag)
     val currentOnDragEnd by rememberUpdatedState(onDragEnd)
@@ -107,6 +114,12 @@ internal fun Modifier.launcherItemGestures(
                     swipeUpThresholdPx = if (currentOnSwipeUp != null) 24.dp.toPx() else null
                 )
 
+                fun setHeld(held: Boolean) {
+                    if (lifted == held) return
+                    lifted = held
+                    currentOnHoldChanged?.invoke(held)
+                }
+
                 fun run(action: GestureAction, pointer: Offset, total: Offset, amount: Offset) {
                     when (action) {
                         GestureAction.NONE -> Unit
@@ -114,14 +127,14 @@ internal fun Modifier.launcherItemGestures(
                         GestureAction.SWIPE_UP -> currentOnSwipeUp?.invoke()
                         GestureAction.LONG_PRESS_ACTIVATED -> {
                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            lifted = true
+                            setHeld(true)
                         }
                         GestureAction.LONG_PRESS_MENU -> currentOnLongPressMenu()
                         GestureAction.DRAG_START -> {
                             if (directDrag) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                             // Desde acá la escala la maneja el dueño del arrastre
-                            lifted = false
                             currentOnDragStart?.invoke(pointer, total)
+                            setHeld(false)
                         }
                         GestureAction.DRAG -> currentOnDrag?.invoke(pointer, amount)
                         GestureAction.DRAG_END -> currentOnDragEnd?.invoke()
@@ -159,7 +172,7 @@ internal fun Modifier.launcherItemGestures(
                 } finally {
                     // Si el nodo se descarta a mitad del arrastre, avisamos para limpiar el estado
                     run(machine.cancel().action, Offset.Zero, Offset.Zero, Offset.Zero)
-                    lifted = false
+                    setHeld(false)
                 }
             }
         }

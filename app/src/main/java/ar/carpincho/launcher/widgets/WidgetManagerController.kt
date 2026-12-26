@@ -4,6 +4,8 @@
  */
 package ar.carpincho.launcher.widgets
 
+import android.app.ActivityOptions
+import android.os.Build
 import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
@@ -281,9 +283,16 @@ private class AndroidWidgetPlatformBridge(context: Context) : WidgetPlatformBrid
         }.getOrDefault(false)
     }
 
+    // Desde Android 14 el sistema solo abre la configuración si el launcher presta su permiso de lanzamiento;
+    // sin esto queda bloqueada (BAL_BLOCK) y el widget se descarta como cancelado
+    private fun configureLaunchOptions(): Bundle? =
+        resolveConfigureLaunchStartMode(Build.VERSION.SDK_INT)?.let { mode ->
+            ActivityOptions.makeBasic().setPendingIntentBackgroundActivityStartMode(mode).toBundle()
+        }
+
     override fun startConfigureActivity(activity: Activity, appWidgetId: Int, requestCode: Int): Boolean {
         return runCatching {
-            host.startAppWidgetConfigureActivityForResult(activity, appWidgetId, 0, requestCode, null)
+            host.startAppWidgetConfigureActivityForResult(activity, appWidgetId, 0, requestCode, configureLaunchOptions())
             true
         }.onFailure {
             Log.w(TAG, "No se pudo lanzar configuración de widget appWidgetId=$appWidgetId", it)
@@ -596,4 +605,12 @@ class WidgetManagerController internal constructor(
         const val DEFAULT_CELL_HEIGHT_DP = 96f
         private const val MAX_PREVIEW_CACHE_ENTRIES = 24
     }
+}
+
+/** Modo con el que se presta el permiso de lanzamiento, o null si la versión no lo necesita. */
+@Suppress("DEPRECATION", "InlinedApi")
+internal fun resolveConfigureLaunchStartMode(sdkInt: Int): Int? = when {
+    sdkInt >= Build.VERSION_CODES.BAKLAVA -> ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_IF_VISIBLE
+    sdkInt >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE -> ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
+    else -> null
 }
