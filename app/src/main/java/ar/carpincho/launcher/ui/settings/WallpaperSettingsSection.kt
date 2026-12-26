@@ -7,6 +7,7 @@ package ar.carpincho.launcher.ui.settings
 import androidx.compose.ui.res.stringResource
 import ar.carpincho.launcher.R
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -39,11 +40,15 @@ import ar.carpincho.launcher.ui.components.Icons
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
@@ -63,6 +68,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -86,14 +93,59 @@ import ar.carpincho.launcher.ui.components.EmptyStateKind
 import ar.carpincho.launcher.state.PendingWallpaperSave
 import ar.carpincho.launcher.ui.theme.carpinchoFilterChipColors
 import coil3.compose.AsyncImage
+import kotlinx.coroutines.delay
 import java.util.Locale
+
+enum class WallpaperHeroBadge {
+    SYSTEM,
+    LOCAL,
+    ONLINE,
+    DEFAULT
+}
+
+/**
+ * Clasifica el origen actual del fondo para mostrar una insignia corta en la tarjeta Hero.
+ */
+fun resolveWallpaperHeroBadge(config: WallpaperConfig): WallpaperHeroBadge {
+    if (config.useSystemWallpaper) return WallpaperHeroBadge.SYSTEM
+    val cur = config.currentWallpaperUrl.trim()
+    val def = config.defaultWallpaperUri.trim()
+    return when {
+        cur.startsWith("file://") -> WallpaperHeroBadge.LOCAL
+        cur.startsWith("https://") -> WallpaperHeroBadge.ONLINE
+        def.isNotBlank() -> WallpaperHeroBadge.LOCAL
+        else -> WallpaperHeroBadge.DEFAULT
+    }
+}
+
+/**
+ * Cuenta cuántos filtros de búsqueda difieren del valor por defecto para mostrar un badge en el botón Filtros.
+ */
+fun countActiveWallpaperFilters(
+    filter: WallhavenFilter,
+    defaults: WallhavenFilter = WallhavenFilter()
+): Int {
+    var count = 0
+    if (filter.query.trim() != defaults.query.trim()) count++
+    if (filter.categories != defaults.categories) count++
+    if (filter.sorting != defaults.sorting) count++
+    if (filter.minDimension != defaults.minDimension) count++
+    return count
+}
+
+/**
+ * Normaliza la API key editada y devuelve el nuevo valor solo cuando difiere de la persistida.
+ */
+fun resolveDebouncedApiKeyUpdate(draftKey: String, persistedKey: String): String? {
+    val trimmed = draftKey.trim()
+    return if (trimmed != persistedKey.trim()) trimmed else null
+}
 
 @Composable
 fun WallpaperSettingsContent(
     wallpaperConfig: WallpaperConfig,
     wallpapers: List<WallpaperItem>,
     savedWallpapers: List<SavedWallpaperItem>,
-    storageStats: WallpaperStorage.WallpaperStorageStats,
     pageMeta: WallhavenPageMeta,
     isLoading: Boolean,
     statusMessage: String?,
@@ -101,6 +153,7 @@ fun WallpaperSettingsContent(
     pendingWallpaperSaveWarning: PendingWallpaperSave?,
     modifier: Modifier = Modifier,
     onSelectTab: (WallpaperHubTab) -> Unit,
+    onOpenWallpaperSettings: () -> Unit = {},
     onApplyFilter: (WallhavenFilter) -> Unit,
     onApplyWallpaperUrl: (String) -> Unit,
     onSaveAndSetDefault: (String) -> Unit,
@@ -108,11 +161,9 @@ fun WallpaperSettingsContent(
     onDeleteSavedWallpaper: (SavedWallpaperItem) -> Unit,
     onToggleFavoriteWallpaper: (SavedWallpaperItem) -> Unit,
     onImportLocal: () -> Unit,
-    onUpdateWallpaperConfig: (WallpaperConfig) -> Unit,
     onRotateWallpaperNow: () -> Unit,
     onRefreshGallery: () -> Unit,
     onEnsureExploreLoaded: () -> Unit,
-    onClearWallpaperCache: () -> Unit,
     onOpenPreviewUriChanged: (String?) -> Unit,
     onConfirmPendingWallpaperSave: () -> Unit,
     onDismissPendingWallpaperSave: () -> Unit
@@ -141,18 +192,19 @@ fun WallpaperSettingsContent(
     }
 
     Column(modifier = modifier.fillMaxSize()) {
-        WallpaperHubHeaderCard(
+        WallpaperHeroPreviewCard(
             wallpaperConfig = wallpaperConfig,
             savedCount = savedWallpapers.size,
             canRotateNow = wallpapers.isNotEmpty() || savedWallpapers.isNotEmpty(),
             activeTab = activeTab,
             onSelectTab = onSelectTab,
-            onRotateWallpaperNow = onRotateWallpaperNow
+            onRotateWallpaperNow = onRotateWallpaperNow,
+            onOpenWallpaperSettings = onOpenWallpaperSettings
         )
         Spacer(modifier = Modifier.height(10.dp))
 
         when (activeTab) {
-            WallpaperHubTab.EXPLORE -> ExploreWallhavenGrid(
+            WallpaperHubTab.EXPLORE, WallpaperHubTab.SETTINGS -> ExploreWallhavenGrid(
                 wallpaperConfig = wallpaperConfig,
                 wallpapers = wallpapers,
                 pageMeta = pageMeta,
@@ -169,14 +221,6 @@ fun WallpaperSettingsContent(
                 modifier = Modifier.weight(1f),
                 onImportLocal = onImportLocal,
                 onSelectIndex = { selectedSavedIndex = it }
-            )
-
-            WallpaperHubTab.SETTINGS -> WallpaperPreferencesColumn(
-                wallpaperConfig = wallpaperConfig,
-                storageStats = storageStats,
-                modifier = Modifier.weight(1f),
-                onUpdateWallpaper = onUpdateWallpaperConfig,
-                onClearWallpaperCache = onClearWallpaperCache
             )
         }
     }
@@ -362,94 +406,155 @@ fun WallpaperSettingsContent(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun WallpaperHubHeaderCard(
+private fun WallpaperHeroPreviewCard(
     wallpaperConfig: WallpaperConfig,
     savedCount: Int,
     canRotateNow: Boolean,
     activeTab: WallpaperHubTab,
     onSelectTab: (WallpaperHubTab) -> Unit,
-    onRotateWallpaperNow: () -> Unit
+    onRotateWallpaperNow: () -> Unit,
+    onOpenWallpaperSettings: () -> Unit
 ) {
     val activePreview = if (!wallpaperConfig.useSystemWallpaper) {
         wallpaperConfig.currentWallpaperUrl.ifBlank { wallpaperConfig.defaultWallpaperUri }
     } else {
         ""
     }
-    SettingsCard(modifier = Modifier.padding(top = 4.dp)) {
+    val heroBadge = resolveWallpaperHeroBadge(wallpaperConfig)
+    val badgeText = stringResource(
+        when (heroBadge) {
+            WallpaperHeroBadge.SYSTEM -> R.string.wallpaper_hero_badge_system
+            WallpaperHeroBadge.LOCAL -> R.string.wallpaper_hero_badge_local
+            WallpaperHeroBadge.ONLINE -> R.string.wallpaper_hero_badge_online
+            WallpaperHeroBadge.DEFAULT -> R.string.wallpaper_hero_badge_default
+        }
+    )
+    SettingsCard(modifier = Modifier.padding(top = 6.dp)) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
+                // Vista previa tipo pantalla de teléfono redondeada (One UI 9.5)
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+                    tonalElevation = 3.dp,
                     modifier = Modifier
-                        .size(48.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center
+                        .width(76.dp)
+                        .aspectRatio(0.56f)
                 ) {
-                    if (activePreview.isNotBlank()) {
-                        AsyncImage(
-                            model = activePreview,
-                            contentDescription = stringResource(R.string.wallpaper_active_desc),
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    } else {
-                        Icon(
-                            imageVector = Icons.Rounded.Wallpaper,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        if (activePreview.isNotBlank()) {
+                            AsyncImage(
+                                model = activePreview,
+                                contentDescription = stringResource(R.string.wallpaper_active_desc),
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(
+                                        Brush.verticalGradient(
+                                            listOf(
+                                                MaterialTheme.colorScheme.primaryContainer,
+                                                MaterialTheme.colorScheme.surfaceContainerHighest
+                                            )
+                                        )
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Wallpaper,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.size(26.dp)
+                                )
+                            }
+                        }
+                        // Simulación sutil de barra/dock para dar contexto de pantalla real
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = Color.Black.copy(alpha = 0.28f),
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(bottom = 8.dp, start = 8.dp, end = 8.dp)
+                                .fillMaxWidth()
+                                .height(10.dp)
+                        ) {}
                     }
                 }
+
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text(
-                        text = stringResource(R.string.wallpaper_active_heading),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold
-                    )
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f)
+                    ) {
+                        Text(
+                            text = badgeText,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
                     Text(
                         text = describeActiveWallpaper(wallpaperConfig),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Medium,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                     if (wallpaperConfig.defaultWallpaperUri.isNotBlank() && !wallpaperConfig.useSystemWallpaper) {
                         Text(
-                            text = stringResource(R.string.wallpaper_fallback_label, wallpaperConfig.defaultWallpaperUri.substringAfterLast('/')),
-                            style = MaterialTheme.typography.labelSmall,
+                            text = stringResource(
+                                R.string.wallpaper_fallback_label,
+                                wallpaperConfig.defaultWallpaperUri.substringAfterLast('/')
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                }
-                if (canRotateNow) {
-                    FilledTonalButton(
-                        onClick = onRotateWallpaperNow,
-                        contentPadding = PaddingValues(horizontal = 12.dp)
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Rounded.Refresh, null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(stringResource(R.string.wallpaper_action_rotate), maxLines = 1, softWrap = false)
+                        if (canRotateNow) {
+                            FilledTonalButton(
+                                onClick = onRotateWallpaperNow,
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+                            ) {
+                                Icon(Icons.Rounded.Refresh, null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(stringResource(R.string.wallpaper_action_rotate), maxLines = 1, softWrap = false)
+                            }
+                        }
+                        FilledTonalIconButton(onClick = onOpenWallpaperSettings) {
+                            Icon(
+                                imageVector = Icons.Rounded.Tune,
+                                contentDescription = stringResource(R.string.settings_wallpaper_prefs_title),
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                     }
                 }
             }
 
+            // Selector limpio de 2 destinos dentro de Galería de fondos
             Surface(
                 shape = RoundedCornerShape(SettingsTokens.RowRadius),
                 color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.72f),
@@ -462,8 +567,9 @@ private fun WallpaperHubHeaderCard(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    WallpaperHubTab.entries.forEach { tab ->
-                        val isSelected = activeTab == tab
+                    val galleryTabs = listOf(WallpaperHubTab.EXPLORE, WallpaperHubTab.GALLERY)
+                    galleryTabs.forEach { tab ->
+                        val isSelected = activeTab == tab || (activeTab == WallpaperHubTab.SETTINGS && tab == WallpaperHubTab.EXPLORE)
                         val tabLabel = stringResource(tab.labelResId())
                         val label = if (tab == WallpaperHubTab.GALLERY) "$tabLabel ($savedCount)" else tabLabel
                         Surface(
@@ -472,22 +578,22 @@ private fun WallpaperHubHeaderCard(
                             color = if (isSelected) {
                                 MaterialTheme.colorScheme.primaryContainer
                             } else {
-                                androidx.compose.ui.graphics.Color.Transparent
+                                Color.Transparent
                             },
                             modifier = Modifier.weight(1f)
                         ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 8.dp, vertical = 10.dp),
+                                    .padding(horizontal = 10.dp, vertical = 10.dp),
                                 horizontalArrangement = Arrangement.Center,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
-                                    imageVector = when (tab) {
-                                        WallpaperHubTab.EXPLORE -> Icons.Rounded.Wallpaper
-                                        WallpaperHubTab.GALLERY -> Icons.Rounded.PhotoLibrary
-                                        WallpaperHubTab.SETTINGS -> Icons.Rounded.Tune
+                                    imageVector = if (tab == WallpaperHubTab.EXPLORE) {
+                                        Icons.Rounded.Wallpaper
+                                    } else {
+                                        Icons.Rounded.PhotoLibrary
                                     },
                                     contentDescription = null,
                                     tint = if (isSelected) {
@@ -519,7 +625,7 @@ private fun WallpaperHubHeaderCard(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 private fun ExploreWallhavenGrid(
     wallpaperConfig: WallpaperConfig,
@@ -534,6 +640,8 @@ private fun ExploreWallhavenGrid(
     val currentFilter = wallpaperConfig.filter
     var draftFilter by remember(currentFilter) { mutableStateOf(currentFilter) }
     var minDimensionText by remember(currentFilter) { mutableStateOf(currentFilter.minDimension.toString()) }
+    var showFiltersSheet by remember { mutableStateOf(false) }
+    val activeFiltersCount = remember(currentFilter) { countActiveWallpaperFilters(currentFilter) }
 
     fun submitFilter(pageOverride: Int = 1, sortingOverride: String? = null) {
         val nextSorting = sortingOverride ?: draftFilter.sorting
@@ -548,6 +656,9 @@ private fun ExploreWallhavenGrid(
         onApplyFilter(next)
     }
 
+    val activeBadge = stringResource(R.string.wallpaper_badge_active)
+    val favBadge = stringResource(R.string.wallpaper_badge_favorite)
+    val defaultBadge = stringResource(R.string.wallpaper_badge_default)
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 148.dp),
         modifier = modifier.fillMaxSize(),
@@ -560,153 +671,76 @@ private fun ExploreWallhavenGrid(
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
-            SettingsCard(horizontalPadding = 0.dp) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        OutlinedTextField(
-                            value = draftFilter.query,
-                            onValueChange = { draftFilter = draftFilter.copy(query = it) },
-                            placeholder = { Text(stringResource(R.string.wallpaper_search_placeholder)) },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                            keyboardActions = KeyboardActions(onSearch = { submitFilter(pageOverride = 1) }),
-                            shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier.weight(1f)
-                        )
-                        Button(onClick = { submitFilter(pageOverride = 1) }) {
-                            Icon(Icons.Rounded.Search, contentDescription = stringResource(R.string.wallpaper_search_desc))
-                        }
-                        FilledTonalButton(
-                            onClick = { submitFilter(pageOverride = 1, sortingOverride = "random") },
-                            contentPadding = PaddingValues(horizontal = 10.dp)
-                        ) {
-                            Icon(Icons.Rounded.Casino, contentDescription = stringResource(R.string.wallpaper_random_desc), modifier = Modifier.size(18.dp))
-                        }
-                    }
-
-                    Text(stringResource(R.string.wallpaper_categories_label), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
-                    val exploreChipColors = carpinchoFilterChipColors()
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        WallhavenCategory.entries.forEach { cat ->
-                            val selected = cat in draftFilter.categories
-                            FilterChip(
-                                selected = selected,
-                                onClick = {
-                                    val nextCats = if (selected && draftFilter.categories.size > 1) {
-                                        draftFilter.categories - cat
-                                    } else {
-                                        draftFilter.categories + cat
-                                    }
-                                    draftFilter = draftFilter.copy(categories = nextCats)
-                                    submitFilter(pageOverride = 1)
-                                },
-                                colors = exploreChipColors,
-                                label = { Text(cat.label) }
-                            )
-                        }
-                    }
-
-                    Text(stringResource(R.string.wallpaper_sort_label), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        VALID_WALLHAVEN_SORTINGS.forEach { (key, label) ->
-                            FilterChip(
-                                selected = draftFilter.sorting == key,
-                                onClick = { submitFilter(pageOverride = 1, sortingOverride = key) },
-                                colors = exploreChipColors,
-                                label = { Text(label) }
-                            )
-                        }
-                    }
-
-                    Text(stringResource(R.string.wallpaper_min_side_label), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        MIN_RESOLUTION_PRESETS.forEach { (label, dim) ->
-                            FilterChip(
-                                selected = draftFilter.minDimension == dim,
-                                onClick = {
-                                    minDimensionText = dim.toString()
-                                    draftFilter = draftFilter.copy(minDimension = dim)
-                                    submitFilter(pageOverride = 1)
-                                },
-                                colors = exploreChipColors,
-                                label = { Text(label) }
-                            )
-                        }
-                    }
-
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        OutlinedTextField(
-                            value = minDimensionText,
-                            onValueChange = { minDimensionText = it.filter(Char::isDigit) },
-                            label = { Text(stringResource(R.string.wallpaper_min_side_px_label)) },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            modifier = Modifier.weight(1f)
-                        )
-                        OutlinedButton(onClick = { submitFilter(pageOverride = 1) }) {
-                            Text(stringResource(R.string.wallpaper_action_apply))
-                        }
-                    }
-
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            val origin = if (pageMeta.fromCache) "Caché local" else "Wallhaven en vivo"
-                            val countText = if (wallpapers.isNotEmpty()) {
-                                "Mostrando ${wallpapers.size} fondos de ${pageMeta.total} resultados ($origin)"
-                            } else {
-                                "Sin resultados visibles ($origin)"
-                            }
+                    OutlinedTextField(
+                        value = draftFilter.query,
+                        onValueChange = { draftFilter = draftFilter.copy(query = it) },
+                        placeholder = {
                             Text(
-                                text = countText,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface
+                                text = stringResource(R.string.wallpaper_search_placeholder),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
-                            Text(
-                                text = currentFilter.describeSummary(),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                        },
+                        singleLine = true,
+                        leadingIcon = {
+                            Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(18.dp))
+                        },
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(onSearch = { submitFilter(pageOverride = 1) }),
+                        shape = RoundedCornerShape(24.dp),
+                        modifier = Modifier.weight(1f)
+                    )
+                    FilledTonalButton(
+                        onClick = { showFiltersSheet = true },
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp)
+                    ) {
+                        Icon(Icons.Rounded.Tune, contentDescription = null, modifier = Modifier.size(18.dp))
+                        if (activeFiltersCount > 0) {
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(activeFiltersCount.toString(), style = MaterialTheme.typography.labelLarge)
                         }
                     }
-
-                    if (statusMessage != null) {
-                        Text(
-                            text = statusMessage,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error
+                    FilledTonalIconButton(
+                        onClick = { submitFilter(pageOverride = 1, sortingOverride = "random") }
+                    ) {
+                        Icon(
+                            Icons.Rounded.Casino,
+                            contentDescription = stringResource(R.string.wallpaper_random_desc),
+                            modifier = Modifier.size(18.dp)
                         )
                     }
+                }
+
+                val origin = stringResource(
+                    if (pageMeta.fromCache) R.string.wallpaper_origin_cache else R.string.wallpaper_origin_live
+                )
+                val countText = if (wallpapers.isNotEmpty()) {
+                    stringResource(R.string.wallpaper_explore_count, wallpapers.size, pageMeta.total, origin)
+                } else {
+                    stringResource(R.string.wallpaper_explore_no_results, origin)
+                }
+                Text(
+                    text = "$countText • ${currentFilter.describeSummary()}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
+
+                if (statusMessage != null) {
+                    Text(
+                        text = statusMessage,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(horizontal = 4.dp)
+                    )
                 }
             }
         }
@@ -727,7 +761,7 @@ private fun ExploreWallhavenGrid(
                 CarpinchoEmptyStateCard(
                     kind = EmptyStateKind.MISSING_WALLPAPER,
                     title = stringResource(R.string.wallpaper_empty_explore),
-                    description = "Probá ajustar los filtros o tocar Aleatorio para explorar nuevas imágenes."
+                    description = stringResource(R.string.wallpaper_explore_empty_hint)
                 )
             }
         } else {
@@ -737,7 +771,7 @@ private fun ExploreWallhavenGrid(
                 WallpaperGridTile(
                     imageModel = item.thumbUrl,
                     bottomLabel = item.resolutionLabel,
-                    badge = if (isActive) "Activo" else null,
+                    badge = if (isActive) activeBadge else null,
                     onClick = { onSelectIndex(idx) }
                 )
             }
@@ -758,7 +792,7 @@ private fun ExploreWallhavenGrid(
                     Icon(Icons.AutoMirrored.Rounded.NavigateBefore, contentDescription = stringResource(R.string.wallpaper_prev_page_desc))
                 }
                 Text(
-                    "Página ${pageMeta.currentPage} de ${pageMeta.lastPage}",
+                    text = stringResource(R.string.wallpaper_page_indicator, pageMeta.currentPage, pageMeta.lastPage),
                     style = MaterialTheme.typography.labelLarge
                 )
                 IconButton(
@@ -766,6 +800,122 @@ private fun ExploreWallhavenGrid(
                     onClick = { submitFilter(pageOverride = pageMeta.currentPage + 1) }
                 ) {
                     Icon(Icons.AutoMirrored.Rounded.NavigateNext, contentDescription = stringResource(R.string.wallpaper_next_page_desc))
+                }
+            }
+        }
+    }
+
+    if (showFiltersSheet) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(
+            onDismissRequest = { showFiltersSheet = false },
+            sheetState = sheetState
+        ) {
+            val exploreChipColors = carpinchoFilterChipColors()
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.wallpaper_filters_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold
+                )
+
+                Text(stringResource(R.string.wallpaper_categories_label), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    WallhavenCategory.entries.forEach { cat ->
+                        val selected = cat in draftFilter.categories
+                        FilterChip(
+                            selected = selected,
+                            onClick = {
+                                val nextCats = if (selected && draftFilter.categories.size > 1) {
+                                    draftFilter.categories - cat
+                                } else {
+                                    draftFilter.categories + cat
+                                }
+                                draftFilter = draftFilter.copy(categories = nextCats)
+                            },
+                            colors = exploreChipColors,
+                            label = { Text(cat.label) }
+                        )
+                    }
+                }
+
+                Text(stringResource(R.string.wallpaper_sort_label), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    VALID_WALLHAVEN_SORTINGS.forEach { (key, label) ->
+                        FilterChip(
+                            selected = draftFilter.sorting == key,
+                            onClick = { draftFilter = draftFilter.copy(sorting = key) },
+                            colors = exploreChipColors,
+                            label = { Text(label) }
+                        )
+                    }
+                }
+
+                Text(stringResource(R.string.wallpaper_min_side_label), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    MIN_RESOLUTION_PRESETS.forEach { (label, dim) ->
+                        FilterChip(
+                            selected = draftFilter.minDimension == dim,
+                            onClick = {
+                                minDimensionText = dim.toString()
+                                draftFilter = draftFilter.copy(minDimension = dim)
+                            },
+                            colors = exploreChipColors,
+                            label = { Text(label) }
+                        )
+                    }
+                }
+
+                OutlinedTextField(
+                    value = minDimensionText,
+                    onValueChange = { minDimensionText = it.filter(Char::isDigit) },
+                    label = { Text(stringResource(R.string.wallpaper_min_side_px_label)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            val defaults = WallhavenFilter()
+                            draftFilter = defaults
+                            minDimensionText = defaults.minDimension.toString()
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(stringResource(R.string.wallpaper_filters_reset))
+                    }
+                    Button(
+                        onClick = {
+                            submitFilter(pageOverride = 1)
+                            showFiltersSheet = false
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(stringResource(R.string.wallpaper_action_apply))
+                    }
                 }
             }
         }
@@ -780,6 +930,9 @@ private fun LocalGalleryGrid(
     onImportLocal: () -> Unit,
     onSelectIndex: (Int) -> Unit
 ) {
+    val activeBadge = stringResource(R.string.wallpaper_badge_active)
+    val favBadge = stringResource(R.string.wallpaper_badge_favorite)
+    val defaultBadge = stringResource(R.string.wallpaper_badge_default)
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 148.dp),
         modifier = modifier.fillMaxSize(),
@@ -827,7 +980,7 @@ private fun LocalGalleryGrid(
                 CarpinchoEmptyStateCard(
                     kind = EmptyStateKind.MISSING_WALLPAPER,
                     title = stringResource(R.string.wallpaper_gallery_empty_title),
-                    description = "Guardá cualquier fondo desde Explorar o importá una foto de tu teléfono para verla acá.",
+                    description = stringResource(R.string.wallpaper_gallery_empty_hint),
                     action = {
                         FilledTonalButton(onClick = onImportLocal) {
                             Icon(Icons.Rounded.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -843,9 +996,9 @@ private fun LocalGalleryGrid(
                 val isDefault = wallpaperConfig.defaultWallpaperUri == item.uriString
                 val isFav = item.uriString in wallpaperConfig.favoriteWallpaperUris
                 val badge = when {
-                    isActive -> "Activo"
-                    isFav -> "Favorito"
-                    isDefault -> "Por defecto"
+                    isActive -> activeBadge
+                    isFav -> favBadge
+                    isDefault -> defaultBadge
                     else -> null
                 }
                 WallpaperGridTile(
@@ -860,7 +1013,7 @@ private fun LocalGalleryGrid(
 }
 
 @Composable
-private fun WallpaperPreferencesColumn(
+fun WallpaperPreferencesContent(
     wallpaperConfig: WallpaperConfig,
     storageStats: WallpaperStorage.WallpaperStorageStats,
     modifier: Modifier = Modifier,
@@ -872,6 +1025,19 @@ private fun WallpaperPreferencesColumn(
         if (apiKeyState.text.toString() != wallpaperConfig.filter.apiKey) {
             apiKeyState.setTextAndPlaceCursorAtEnd(wallpaperConfig.filter.apiKey)
         }
+    }
+    // Autoguardado con debounce para eliminar el botón manual "Guardar API Key"
+    LaunchedEffect(apiKeyState.text.toString()) {
+        val nextKey = resolveDebouncedApiKeyUpdate(
+            draftKey = apiKeyState.text.toString(),
+            persistedKey = wallpaperConfig.filter.apiKey
+        ) ?: return@LaunchedEffect
+        delay(600L)
+        onUpdateWallpaper(
+            wallpaperConfig.copy(
+                filter = wallpaperConfig.filter.copy(apiKey = nextKey)
+            )
+        )
     }
     var showApiKey by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
@@ -1004,6 +1170,9 @@ private fun WallpaperPreferencesColumn(
                         OutlinedSecureTextField(
                             state = apiKeyState,
                             label = { Text(stringResource(R.string.wallpaper_api_key_label)) },
+                            supportingText = {
+                                Text(stringResource(R.string.wallpaper_api_key_autosave_hint))
+                            },
                             textObfuscationMode = if (showApiKey) {
                                 TextObfuscationMode.Visible
                             } else {
@@ -1021,17 +1190,6 @@ private fun WallpaperPreferencesColumn(
                             },
                             modifier = Modifier.fillMaxWidth()
                         )
-                        FilledTonalButton(
-                            onClick = {
-                                onUpdateWallpaper(
-                                    wallpaperConfig.copy(
-                                        filter = wallpaperConfig.filter.copy(apiKey = apiKeyState.text.toString().trim())
-                                    )
-                                )
-                            }
-                        ) {
-                            Text(stringResource(R.string.wallpaper_api_key_save))
-                        }
                     }
                 }
             }

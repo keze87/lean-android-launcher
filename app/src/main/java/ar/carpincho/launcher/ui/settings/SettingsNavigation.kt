@@ -24,7 +24,8 @@ enum class SettingsDestination(
     PAGES_DOCK("pages_dock", "Páginas y Dock"),
     GESTURES("gestures", "Gestos"),
     APPEARANCE("appearance", "Apariencia"),
-    WALLPAPERS("wallpapers", "Fondos de pantalla"),
+    WALLPAPERS("wallpapers", "Galería de fondos"),
+    WALLPAPER_SETTINGS("wallpaper_settings", "Ajustes de fondos"),
     WEATHER("weather", "Clima y reloj"),
     HIDDEN_APPS("hidden_apps", "Apps ocultas"),
     PRIVACY("privacy", "Privacidad y buscador"),
@@ -59,6 +60,7 @@ fun SettingsDestination.titleResId(): Int = when (this) {
     SettingsDestination.GESTURES -> R.string.settings_dest_gestures
     SettingsDestination.APPEARANCE -> R.string.settings_dest_appearance
     SettingsDestination.WALLPAPERS -> R.string.settings_dest_wallpapers
+    SettingsDestination.WALLPAPER_SETTINGS -> R.string.settings_dest_wallpaper_settings
     SettingsDestination.WEATHER -> R.string.settings_dest_weather
     SettingsDestination.HIDDEN_APPS -> R.string.settings_dest_hidden_apps
     SettingsDestination.PRIVACY -> R.string.settings_dest_privacy
@@ -209,6 +211,21 @@ object SettingsSummaryFormatter {
 
     fun wallpaperSummary(config: WallpaperConfig): String =
         describeActiveWallpaper(config)
+
+    fun wallpaperSettingsSummary(config: WallpaperConfig): String {
+        val rotationText = VALID_ROTATE_INTERVALS.firstOrNull { it.first == config.autoRotateMinutes }?.second
+        val rotationPart = if (config.autoRotateMinutes > 0 && rotationText != null) {
+            "Cada $rotationText"
+        } else {
+            "Rotación fija"
+        }
+        val motionPart = when {
+            config.useSystemWallpaper -> "Fondo del sistema"
+            !config.enableParallax -> "Sin parallax"
+            else -> "Parallax: ${config.parallaxMode.label}"
+        }
+        return "$rotationPart • $motionPart"
+    }
 
     fun weatherSummary(config: WeatherWidgetConfig): String {
         val cityLabel = config.city.trim().ifEmpty { "Automática" }

@@ -337,6 +337,7 @@ fun SettingsHomeContent(
                                         SettingsDestination.GESTURES -> Icons.Rounded.TouchApp
                                         SettingsDestination.APPEARANCE -> Icons.Rounded.Palette
                                         SettingsDestination.WALLPAPERS -> Icons.Rounded.Wallpaper
+                                        SettingsDestination.WALLPAPER_SETTINGS -> Icons.Rounded.Tune
                                         SettingsDestination.WEATHER -> Icons.Rounded.WbSunny
                                         SettingsDestination.HIDDEN_APPS -> Icons.Rounded.VisibilityOff
                                         SettingsDestination.PRIVACY -> Icons.Rounded.Shield
@@ -422,10 +423,10 @@ fun SettingsHomeContent(
                 SettingsCategoryRow(
                     icon = Icons.Rounded.Tune,
                     title = stringResource(R.string.settings_wallpaper_prefs_title),
-                    summary = stringResource(R.string.settings_wallpaper_prefs_summary),
-                    selected = false,
+                    summary = SettingsSummaryFormatter.wallpaperSettingsSummary(state.wallpaperConfig),
+                    selected = selectedDestination == SettingsDestination.WALLPAPER_SETTINGS,
                     showTrailingChevron = showTrailingChevrons,
-                    onClick = { onNavigateToTarget(SettingsDestination.WALLPAPERS, WallpaperHubTab.SETTINGS, null) }
+                    onClick = { onNavigate(SettingsDestination.WALLPAPER_SETTINGS) }
                 )
                 SettingsInsetDivider(startIndent = 72.dp)
                 SettingsCategoryRow(

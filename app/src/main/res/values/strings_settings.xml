@@ -14,7 +14,7 @@
     <string name="settings_pages_dock_title">Pages &amp; Dock</string>
     <string name="settings_gestures_title">Gestures</string>
     <string name="settings_appearance_title">Appearance</string>
-    <string name="settings_wallpapers_title">Wallpapers</string>
+    <string name="settings_wallpapers_title">Wallpaper gallery</string>
     <string name="settings_wallpaper_prefs_title">Wallpaper settings</string>
     <string name="settings_wallpaper_prefs_summary">Rotation, parallax, API key and storage</string>
     <string name="settings_weather_title">Weather &amp; clock</string>
@@ -182,7 +182,8 @@
     <string name="settings_dest_pages_dock">Pages &amp; Dock</string>
     <string name="settings_dest_gestures">Gestures</string>
     <string name="settings_dest_appearance">Appearance</string>
-    <string name="settings_dest_wallpapers">Wallpapers</string>
+    <string name="settings_dest_wallpapers">Wallpaper gallery</string>
+    <string name="settings_dest_wallpaper_settings">Wallpaper settings</string>
     <string name="settings_dest_weather">Weather &amp; clock</string>
     <string name="settings_dest_hidden_apps">Hidden apps</string>
     <string name="settings_dest_privacy">Privacy &amp; search</string>

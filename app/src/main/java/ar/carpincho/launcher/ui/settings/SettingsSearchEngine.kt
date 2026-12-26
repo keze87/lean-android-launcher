@@ -450,78 +450,69 @@ object SettingsSearchCatalog {
         ),
         SettingsSearchDocument(
             id = "wallpaper_rotation_source",
-            destination = SettingsDestination.WALLPAPERS,
+            destination = SettingsDestination.WALLPAPER_SETTINGS,
             titleResId = R.string.wallpaper_rotation_source,
             keywords = listOf("wallpaper", "fondo", "rotacion", "rotation", "origen", "source", "wallhaven", "galeria"),
-            targetId = SettingsTargetIds.WALLPAPER_ROTATION_SOURCE,
-            wallpaperTab = WallpaperHubTab.SETTINGS
+            targetId = SettingsTargetIds.WALLPAPER_ROTATION_SOURCE
         ),
         SettingsSearchDocument(
             id = "wallpaper_rotation_frequency",
-            destination = SettingsDestination.WALLPAPERS,
+            destination = SettingsDestination.WALLPAPER_SETTINGS,
             titleResId = R.string.wallpaper_rotation_frequency,
             keywords = listOf("wallpaper", "fondo", "rotacion", "rotation", "frecuencia", "intervalo", "timer", "auto"),
-            targetId = SettingsTargetIds.WALLPAPER_ROTATION_FREQUENCY,
-            wallpaperTab = WallpaperHubTab.SETTINGS
+            targetId = SettingsTargetIds.WALLPAPER_ROTATION_FREQUENCY
         ),
         SettingsSearchDocument(
             id = "wallpaper_rotation_unmetered",
-            destination = SettingsDestination.WALLPAPERS,
+            destination = SettingsDestination.WALLPAPER_SETTINGS,
             titleResId = R.string.wallpaper_rotation_unmetered_only,
             summaryResId = R.string.wallpaper_rotation_unmetered_sub,
             keywords = listOf("wifi", "unmetered", "datos", "mobile", "wallpaper", "fondo", "rotacion"),
-            targetId = SettingsTargetIds.WALLPAPER_ROTATION_UNMETERED,
-            wallpaperTab = WallpaperHubTab.SETTINGS
+            targetId = SettingsTargetIds.WALLPAPER_ROTATION_UNMETERED
         ),
         SettingsSearchDocument(
             id = "wallpaper_parallax_enabled",
-            destination = SettingsDestination.WALLPAPERS,
+            destination = SettingsDestination.WALLPAPER_SETTINGS,
             titleResId = R.string.wallpaper_parallax_enabled,
             keywords = listOf("parallax", "paralaje", "fondo", "wallpaper", "movimiento", "scroll", "tilt"),
-            targetId = SettingsTargetIds.WALLPAPER_PARALLAX_ENABLED,
-            wallpaperTab = WallpaperHubTab.SETTINGS
+            targetId = SettingsTargetIds.WALLPAPER_PARALLAX_ENABLED
         ),
         SettingsSearchDocument(
             id = "wallpaper_parallax_mode",
-            destination = SettingsDestination.WALLPAPERS,
+            destination = SettingsDestination.WALLPAPER_SETTINGS,
             titleResId = R.string.wallpaper_parallax_mode,
             keywords = listOf("parallax", "modo", "tilt", "inclinacion", "gyro", "giroscopio", "swipe", "fondo"),
-            targetId = SettingsTargetIds.WALLPAPER_PARALLAX_MODE,
-            wallpaperTab = WallpaperHubTab.SETTINGS
+            targetId = SettingsTargetIds.WALLPAPER_PARALLAX_MODE
         ),
         SettingsSearchDocument(
             id = "wallpaper_parallax_single_page",
-            destination = SettingsDestination.WALLPAPERS,
+            destination = SettingsDestination.WALLPAPER_SETTINGS,
             titleResId = R.string.wallpaper_parallax_single_page,
             summaryResId = R.string.wallpaper_parallax_single_page_sub,
             keywords = listOf("parallax", "una pagina", "single page", "fondo", "wallpaper"),
-            targetId = SettingsTargetIds.WALLPAPER_PARALLAX_SINGLE_PAGE,
-            wallpaperTab = WallpaperHubTab.SETTINGS
+            targetId = SettingsTargetIds.WALLPAPER_PARALLAX_SINGLE_PAGE
         ),
         SettingsSearchDocument(
             id = "wallpaper_use_system",
-            destination = SettingsDestination.WALLPAPERS,
+            destination = SettingsDestination.WALLPAPER_SETTINGS,
             titleResId = R.string.wallpaper_use_system,
             summaryResId = R.string.wallpaper_use_system_sub,
             keywords = listOf("system", "sistema", "android", "live wallpaper", "fondo animado", "wallpaper"),
-            targetId = SettingsTargetIds.WALLPAPER_USE_SYSTEM,
-            wallpaperTab = WallpaperHubTab.SETTINGS
+            targetId = SettingsTargetIds.WALLPAPER_USE_SYSTEM
         ),
         SettingsSearchDocument(
             id = "wallpaper_api_key",
-            destination = SettingsDestination.WALLPAPERS,
+            destination = SettingsDestination.WALLPAPER_SETTINGS,
             titleResId = R.string.wallpaper_api_key_label,
             keywords = listOf("api", "key", "clave", "token", "wallhaven", "nsfw", "wallpaper"),
-            targetId = SettingsTargetIds.WALLPAPER_API_KEY,
-            wallpaperTab = WallpaperHubTab.SETTINGS
+            targetId = SettingsTargetIds.WALLPAPER_API_KEY
         ),
         SettingsSearchDocument(
             id = "wallpaper_storage",
-            destination = SettingsDestination.WALLPAPERS,
+            destination = SettingsDestination.WALLPAPER_SETTINGS,
             titleResId = R.string.wallpaper_storage_section,
             keywords = listOf("storage", "almacenamiento", "cache", "espacio", "limpiar", "clear", "wallpaper", "fondo"),
-            targetId = SettingsTargetIds.WALLPAPER_STORAGE,
-            wallpaperTab = WallpaperHubTab.SETTINGS
+            targetId = SettingsTargetIds.WALLPAPER_STORAGE
         ),
 
         // Clima y reloj

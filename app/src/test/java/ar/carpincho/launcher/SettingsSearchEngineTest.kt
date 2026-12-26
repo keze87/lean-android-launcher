@@ -209,7 +209,9 @@ class SettingsSearchEngineTest {
         assertTrue(langMatches.any { it.opensLanguageDialog })
 
         val wallpaperParallax = searchSettings("parallax", SettingsSearchCatalog.entries, resolver)
-        assertTrue(wallpaperParallax.any { it.wallpaperTab == WallpaperHubTab.SETTINGS })
+        assertTrue(wallpaperParallax.any { it.destination == SettingsDestination.WALLPAPER_SETTINGS })
+        val wallpaperApiKey = searchSettings("api key", SettingsSearchCatalog.entries, resolver)
+        assertTrue(wallpaperApiKey.any { it.destination == SettingsDestination.WALLPAPER_SETTINGS })
     }
 
     @Test

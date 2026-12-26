@@ -37,6 +37,7 @@ class SettingsNavigationTest {
         assertEquals(SettingsDestination.PAGES_DOCK, SettingsDestination.fromRouteKey("pages_dock"))
         assertEquals(SettingsDestination.APPEARANCE, SettingsDestination.fromRouteKey("appearance"))
         assertEquals(SettingsDestination.WALLPAPERS, SettingsDestination.fromRouteKey("wallpapers"))
+        assertEquals(SettingsDestination.WALLPAPER_SETTINGS, SettingsDestination.fromRouteKey("wallpaper_settings"))
         assertEquals(SettingsDestination.WEATHER, SettingsDestination.fromRouteKey("weather"))
         assertEquals(SettingsDestination.HIDDEN_APPS, SettingsDestination.fromRouteKey("hidden_apps"))
         assertEquals(SettingsDestination.BACKUP, SettingsDestination.fromRouteKey("backup"))

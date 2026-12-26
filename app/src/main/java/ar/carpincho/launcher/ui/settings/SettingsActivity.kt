@@ -340,7 +340,6 @@ class SettingsActivity : ComponentActivity() {
                             SettingsDestination.WALLPAPERS -> {
                                 val wallpapers by viewModel.wallpapers.collectAsStateWithLifecycle()
                                 val savedWallpapers by viewModel.savedWallpapers.collectAsStateWithLifecycle()
-                                val storageStats by viewModel.wallpaperStorageStats.collectAsStateWithLifecycle()
                                 val wallhavenPageMeta by viewModel.wallhavenPageMeta.collectAsStateWithLifecycle()
                                 val wallhavenLoading by viewModel.wallhavenLoading.collectAsStateWithLifecycle()
                                 val wallhavenStatus by viewModel.wallhavenStatus.collectAsStateWithLifecycle()
@@ -349,16 +348,19 @@ class SettingsActivity : ComponentActivity() {
                                     wallpaperConfig = state.wallpaperConfig,
                                     wallpapers = wallpapers,
                                     savedWallpapers = savedWallpapers,
-                                    storageStats = storageStats,
                                     pageMeta = wallhavenPageMeta,
                                     isLoading = wallhavenLoading,
                                     statusMessage = wallhavenStatus,
-                                    activeTab = activeWallpaperTab,
+                                    activeTab = if (activeWallpaperTab == WallpaperHubTab.SETTINGS) WallpaperHubTab.EXPLORE else activeWallpaperTab,
                                     pendingWallpaperSaveWarning = pendingWallpaperSaveWarning,
                                     modifier = contentModifier,
                                     onSelectTab = { tab ->
                                         highlightTargetState.value = null
                                         wallpaperTabState.value = tab
+                                    },
+                                    onOpenWallpaperSettings = {
+                                        highlightTargetState.value = null
+                                        backStackState.value = backStackState.value.push(SettingsDestination.WALLPAPER_SETTINGS)
                                     },
                                     onApplyFilter = viewModel.wallpaper::applyWallhavenFilter,
                                     onApplyWallpaperUrl = viewModel.wallpaper::applyWallpaperUrl,
@@ -367,17 +369,26 @@ class SettingsActivity : ComponentActivity() {
                                     onDeleteSavedWallpaper = viewModel.wallpaper::deleteSavedWallpaper,
                                     onToggleFavoriteWallpaper = viewModel.wallpaper::toggleFavoriteWallpaper,
                                     onImportLocal = { localWallpaperPicker.launch(arrayOf("image/*")) },
-                                    onUpdateWallpaperConfig = { next ->
-                                        val resync = next.filter.apiKey != state.wallpaperConfig.filter.apiKey
-                                        viewModel.wallpaper.updateWallpaperConfig(next, resync = resync)
-                                    },
                                     onRotateWallpaperNow = viewModel.wallpaper::rotateWallpaperNow,
                                     onRefreshGallery = viewModel.wallpaper::refreshSavedWallpapers,
                                     onEnsureExploreLoaded = viewModel.wallpaper::ensureWallhavenExploreLoaded,
-                                    onClearWallpaperCache = viewModel.wallpaper::clearWallpaperCaches,
                                     onOpenPreviewUriChanged = viewModel.wallpaper::updateOpenHubWallpaperUri,
                                     onConfirmPendingWallpaperSave = viewModel.wallpaper::confirmPendingWallpaperSave,
                                     onDismissPendingWallpaperSave = viewModel.wallpaper::dismissPendingWallpaperSave
+                                )
+                            }
+
+                            SettingsDestination.WALLPAPER_SETTINGS -> {
+                                val storageStats by viewModel.wallpaperStorageStats.collectAsStateWithLifecycle()
+                                WallpaperPreferencesContent(
+                                    wallpaperConfig = state.wallpaperConfig,
+                                    storageStats = storageStats,
+                                    modifier = contentModifier,
+                                    onUpdateWallpaper = { next ->
+                                        val resync = next.filter.apiKey != state.wallpaperConfig.filter.apiKey
+                                        viewModel.wallpaper.updateWallpaperConfig(next, resync = resync)
+                                    },
+                                    onClearWallpaperCache = viewModel.wallpaper::clearWallpaperCaches
                                 )
                             }
 
@@ -629,8 +640,13 @@ class SettingsActivity : ComponentActivity() {
     }
 
     private fun applyLaunchIntent(launchIntent: Intent?) {
-        val dest = SettingsDestination.fromRouteKey(launchIntent?.getStringExtra(EXTRA_DESTINATION))
+        val rawDest = SettingsDestination.fromRouteKey(launchIntent?.getStringExtra(EXTRA_DESTINATION))
         val tab = WallpaperHubTab.fromRouteKey(launchIntent?.getStringExtra(EXTRA_WALLPAPER_TAB))
+        val dest = if (rawDest == SettingsDestination.WALLPAPERS && tab == WallpaperHubTab.SETTINGS) {
+            SettingsDestination.WALLPAPER_SETTINGS
+        } else {
+            rawDest
+        }
         backStackState.value = SettingsBackStack.initial(dest)
         wallpaperTabState.value = tab
     }
